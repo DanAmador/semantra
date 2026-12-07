@@ -12,20 +12,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-const tsconfigRootDir = path.dirname(fileURLToPath(import.meta.url));
-/** The packages this checkout has: the public repo has fewer than the private one. */
-const packageDirs = readdirSync(path.join(tsconfigRootDir, "packages")).filter((name) =>
-  existsSync(path.join(tsconfigRootDir, "packages", name, "package.json")),
-);
-const tsconfigsOf = (names) =>
-  names.map((name) => `./packages/${name}/tsconfig.json`).filter((file) => existsSync(path.join(tsconfigRootDir, file)));
-/**
- * A private Connector's packages (their package.json names a pack): web code too, under the web's
- * React rules. The private repo has them; the public one has none.
- */
-const privateConnectorDirs = packageDirs.filter(
-  (name) => JSON.parse(readFileSync(path.join(tsconfigRootDir, "packages", name, "package.json"), "utf8")).semantra?.privateConnector,
-);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const tsFiles = ["**/*.ts", "**/*.tsx"];
 const jsFiles = ["**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"];
 
@@ -111,364 +98,397 @@ const appLayerFence = {
     "app/ is the top composition layer — only AppRouter/main may import it. features/, entities/, and shared/ must not (WCA-148).",
 };
 
-export default [
-  {
-    ignores: [
-      "**/node_modules/**",
-      "**/dist/**",
-      // The Obsidian plugin's app builds (gitignored output, like dist/).
-      "packages/web/dist-plugin/**",
-      "packages/web/dist-plugin-public/**",
-      "**/build/**",
-      "**/coverage/**",
-      "**/.turbo/**",
-      "**/.next/**",
-      "**/.vite/**",
-      "**/mockServiceWorker.js",
-      "**/.*/**",
-      "**/.claude/**",
-      "**/.superpowers/**",
-      "**/.codegraph/**",
-      "**/.cursor/**",
-      "**/.gemini/**",
-      "**/.hallmark/**",
-      "**/.pnpm-store/**",
-    ],
-  },
-  js.configs.recommended,
-  {
-    files: [...jsFiles, ...tsFiles],
-    plugins: {
-      import: importPlugin,
-      "@typescript-eslint": tseslint.plugin,
-    },
-    settings: {
-      "import/resolver": {
-        typescript: {
-          project: tsconfigsOf(["web", "server", "core", "obsidian-plugin", "cli", ...privateConnectorDirs]),
-          alwaysTryTypes: true,
-          noWarnOnMultipleProjects: true,
-        },
-      },
-    },
-    rules: {
-      ...importRules,
-      // A virtual module is written by the build (`virtual:semantra/private-connector-packs`).
-      "import/no-unresolved": ["error", { ignore: ["^virtual:"] }],
-      "no-unused-vars": "off",
-      "no-shadow": "off",
-      "no-redeclare": "off",
-      // Use import plugin's rule instead - it's auto-fixable and handles TypeScript better
-      "no-duplicate-imports": "off",
-      "import/no-duplicates": ["error", { "prefer-inline": false, "considerQueryString": true }],
-      "@typescript-eslint/no-unused-vars": [
-        "warn",
-        { 
-          args: "all", 
-          argsIgnorePattern: "^_",
-          varsIgnorePattern: "^_",
-          ignoreRestSiblings: true 
-        },
+/**
+ * The lint config for a checkout rooted at `root`. A checkout that holds this repo in a folder (the
+ * private repo holds it as `open/`) passes that folder as `open`: each rule then follows its package
+ * to where it is, and the checkout's own packages (`packages/*` at its root) are linted beside them.
+ */
+export const semantraConfig = (root = here, open = "") => {
+  const tsconfigRootDir = root;
+  /** Each package's folder from the root, by its folder name: the root's own first. */
+  const dirOf = {};
+  for (const parent of new Set(["packages", path.posix.join(open, "packages")])) {
+    if (!existsSync(path.join(root, parent))) continue;
+    for (const name of readdirSync(path.join(root, parent)).sort()) {
+      if (!(name in dirOf) && existsSync(path.join(root, parent, name, "package.json"))) dirOf[name] = `${parent}/${name}`;
+    }
+  }
+  const at = (name) => dirOf[name] ?? `packages/${name}`;
+  /** The packages this checkout has: the public repo has fewer than the private one. */
+  const packageDirs = Object.keys(dirOf);
+  const tsconfigsOf = (names) =>
+    names.map((name) => `./${at(name)}/tsconfig.json`).filter((file) => existsSync(path.join(root, file)));
+  /**
+   * A private Connector's packages (their package.json names a pack): web code too, under the web's
+   * React rules. The private repo has them; the public one has none.
+   */
+  const privateConnectorDirs = packageDirs.filter(
+    (name) => JSON.parse(readFileSync(path.join(root, at(name), "package.json"), "utf8")).semantra?.privateConnector,
+  );
+
+  return [
+    {
+      ignores: [
+        "**/node_modules/**",
+        "**/dist/**",
+        // The Obsidian plugin's app builds (gitignored output, like dist/).
+        `${at("web")}/dist-plugin/**`,
+        `${at("web")}/dist-plugin-public/**`,
+        // Similar's embedding worker: a built, minified bundle, checked in so the site serves it.
+        `${at("web")}/public/similar/**`,
+        "**/build/**",
+        "**/coverage/**",
+        "**/.turbo/**",
+        "**/.next/**",
+        "**/.vite/**",
+        "**/mockServiceWorker.js",
+        "**/.*/**",
+        "**/.claude/**",
+        "**/.superpowers/**",
+        "**/.codegraph/**",
+        "**/.cursor/**",
+        "**/.gemini/**",
+        "**/.hallmark/**",
+        "**/.pnpm-store/**",
       ],
-      "@typescript-eslint/no-explicit-any": "error",
-      "@typescript-eslint/no-empty-object-type": "error",
-      "@typescript-eslint/consistent-type-definitions": ["error", "interface"],
-      "@typescript-eslint/member-ordering": [
-        "error",
-        {
-          default: {
-            memberTypes: [
-              "signature",
-              "field",
-              "constructor",
-              "method",
-            ],
-            order: "as-written",
+    },
+    js.configs.recommended,
+    {
+      files: [...jsFiles, ...tsFiles],
+      plugins: {
+        import: importPlugin,
+        "@typescript-eslint": tseslint.plugin,
+      },
+      settings: {
+        "import/resolver": {
+          typescript: {
+            project: tsconfigsOf(["web", "server", "core", "obsidian-plugin", "cli", ...privateConnectorDirs]),
+            alwaysTryTypes: true,
+            noWarnOnMultipleProjects: true,
           },
         },
-      ],
-      "@typescript-eslint/consistent-indexed-object-style": ["error", "record"],
-      "import/order": [
-        "warn",
-        {
-          "newlines-between": "always",
-          alphabetize: { order: "asc", caseInsensitive: true },
-        },
-      ],
-    },
-  },
-  {
-    files: tsFiles,
-    languageOptions: {
-      parser: tseslint.parser,
-      parserOptions: {
-        tsconfigRootDir,
       },
-    },
-    rules: {
-      "no-undef": "off",
-    },
-  },
-  {
-    files: ["packages/server/**/*.{ts,tsx,js}"],
-    languageOptions: {
-      parserOptions: {
-        project: ["./packages/server/tsconfig.json"],
-        tsconfigRootDir,
-      },
-      globals: {
-        ...globals.node,
-        NodeJS: "readonly",
-      },
-    },
-    rules: {
-      ...(tseslint.configs.recommendedTypeChecked?.rules ?? {}),
-      "@typescript-eslint/no-redundant-type-constituents": "error",
-      "@typescript-eslint/no-inferrable-types": "error",
-      "@typescript-eslint/no-shadow": [
-        "error",
-        {
-          ignoreTypeValueShadow: true,
-        },
-      ],
-    },
-  },
-  {
-    files: ["packages/web/**/*.{ts,tsx,js,jsx}", ...privateConnectorDirs.map((name) => `packages/${name}/**/*.{ts,tsx}`)],
-    languageOptions: {
-      parserOptions: {
-        project: [
-          "./packages/web/tsconfig.json",
-          "./packages/web/tsconfig.scripts.json",
-          ...tsconfigsOf(privateConnectorDirs),
+      rules: {
+        ...importRules,
+        // A virtual module is written by the build (`virtual:semantra/private-connector-packs`).
+        "import/no-unresolved": ["error", { ignore: ["^virtual:"] }],
+        "no-unused-vars": "off",
+        "no-shadow": "off",
+        "no-redeclare": "off",
+        // Use import plugin's rule instead - it's auto-fixable and handles TypeScript better
+        "no-duplicate-imports": "off",
+        "import/no-duplicates": ["error", { "prefer-inline": false, "considerQueryString": true }],
+        "@typescript-eslint/no-unused-vars": [
+          "warn",
+          { 
+            args: "all", 
+            argsIgnorePattern: "^_",
+            varsIgnorePattern: "^_",
+            ignoreRestSiblings: true 
+          },
         ],
-        tsconfigRootDir,
-      },
-      globals: {
-        ...globals.browser,
-        React: "readonly",
-        JSX: "readonly",
-        NodeJS: "readonly",
-      },
-    },
-    plugins: {
-      react,
-      "react-hooks": reactHooks,
-      "jsx-a11y": jsxA11y,
-      "@react-three": r3f,
-    },
-    settings: {
-      react: {
-        version: "detect",
-      },
-    },
-    rules: {
-      ...reactRules,
-      ...reactHooksRules,
-      ...jsxA11yRules,
-      ...(tseslint.configs.recommendedTypeChecked?.rules ?? {}),
-      "@typescript-eslint/no-redundant-type-constituents": "error",
-      "@typescript-eslint/no-inferrable-types": "error",
-      "@typescript-eslint/no-shadow": [
-        "error",
-        {
-          ignoreTypeValueShadow: true,
-        },
-      ],
-      "react-hooks/immutability": "off",
-      "react-hooks/preserve-manual-memoization": "off",
-      "react-hooks/purity": "off",
-      "react-hooks/refs": "off",
-      "react-hooks/set-state-in-effect": "off",
-      "react-hooks/static-components": "off",
-      "react/prop-types": "off",
-      "react/react-in-jsx-scope": "off",
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: restrictedWebImportPatterns,
-        },
-      ],
-      ...r3f.configs.recommended.rules,
-      "no-restricted-syntax": [
-        "warn",
-        noThreeNamespaceImport,
-        {
-          selector: "TSAsExpression[typeAnnotation.type='TSAnyKeyword']",
-          message: "Avoid type assertions to 'any'. Use type narrowing/guards or 'unknown' instead."
-        },
-        {
-          selector: "TSTypeAssertion[typeAnnotation.type='TSAnyKeyword']",
-          message: "Avoid type assertions to 'any'. Use type narrowing/guards or 'unknown' instead."
-        },
-        {
-          selector: "JSXAttribute[name.name='className'] Literal[value=/\\bspace-[xy]-\\d+/]",
-          message: "Avoid tailwind 'space-y-*' or 'space-x-*' utility classes. Use flexbox/grid gap instead."
-        },
-        {
-          selector: "JSXAttribute[name.name='className'] Literal[value=/\\bdark:/]",
-          message: "Avoid hard-coded 'dark:' variants. Prefer semantic color tokens or variables."
-        },
-        {
-          selector: "JSXAttribute[name.name='className'] Literal[value=/\\bz-\\[/]",
-          message: "Avoid arbitrary z-index 'z-[...]'. Use semantic z-index scale classes."
-        }
-      ],
-    },
-  },
-  {
-    // NOTE: this broad a11y suppression over live `interaction`/`scene` trees is
-    // retained as-is; re-enabling it incrementally is a behavior change filed as
-    // a Phase-5 ruling (WCA-160). The dead `features/graph` and `components/shad`
-    // globs were removed here.
-    files: [
-      "packages/web/src/features/interaction/**/*.{ts,tsx}",
-      "packages/web/src/features/scene/**/*.{ts,tsx}",
-    ],
-    rules: {
-      ...jsxA11yOffRules,
-    },
-  },
-  {
-    files: ["packages/web/src/features/interaction/ui/RadialMenu/SinkInspectors.tsx"],
-    rules: {
-      "react-hooks/rules-of-hooks": "off",
-    },
-  },
-  {
-    files: [
-      "packages/web/src/features/scene/canvas/**/*.{ts,tsx}",
-      "packages/web/src/features/scene/graph/**/*.{ts,tsx}",
-      "packages/web/src/features/scene/viewcube/**/*.{ts,tsx}",
-    ],
-    rules: {
-      "react/no-unknown-property": "off",
-    },
-  },
-  {
-    // 06-§1 de-literalize sweep / CU6: the connector registry's core promise is
-    // "feature code contains no connector-specific branches" — a bare
-    // `someConnectorId === "wikidata"` / `"trustgraph"` comparison (or switch
-    // case) must go through the registry seam (`connectorRegistry.get(id)` /
-    // `.forConnector(node)` / a capability check) instead. Scoped to equality
-    // comparisons and switch cases only — NOT every occurrence of the literal —
-    // so legitimate uses (fallback-owner default values like `?? "trustgraph"`,
-    // the registry's own `ConnectorId`-deriving type/const declarations, test
-    // fixtures) aren't relitigated by this rule; it targets new branching code.
-    // The operator regex /^[!=]==?$/ covers loose (`==`/`!=`) as well as strict
-    // (`===`/`!==`) equality so a loose-equality connector branch can't slip past.
-    files: ["packages/web/src/features/**/*.{ts,tsx}", "packages/web/src/entities/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.ts", "**/*.test.tsx"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        noThreeNamespaceImport,
-        {
-          selector:
-            "BinaryExpression[operator=/^[!=]==?$/] Literal[value='wikidata'], SwitchCase Literal[value='wikidata']",
-          message:
-            "Don't branch on the connector-id literal \"wikidata\". Use connectorRegistry.get(id) / .forConnector(node) / a capability check instead (06-§1).",
-        },
-        {
-          selector:
-            "BinaryExpression[operator=/^[!=]==?$/] Literal[value='trustgraph'], SwitchCase Literal[value='trustgraph']",
-          message:
-            "Don't branch on the connector-id literal \"trustgraph\". Use connectorRegistry.get(id) / .forConnector(node) / a capability check instead (06-§1).",
-        },
-      ],
-    },
-  },
-  {
-    // Exclusions (06-§1): the connectors' own implementation modules and the
-    // static registration file are the ONE place the literal ids are allowed to
-    // originate — everything else must consume them through the registry seam.
-    files: [
-      "packages/web/src/entities/query/lib/wikidataConnector/**/*.{ts,tsx}",
-      "packages/web/src/entities/query/lib/wikidataConnector.ts",
-      "packages/web/src/entities/query/lib/trustGraphConnector.ts",
-      "packages/web/src/entities/query/lib/connectors/index.ts",
-    ],
-    rules: {
-      "no-restricted-syntax": "off",
-    },
-  },
-  {
-    // WCA-143: apply the connectors-barrel value-import fence to production web
-    // code (not tests, which set up connectors deliberately and never reach the
-    // runtime bundle graph). This block re-declares no-restricted-imports so it
-    // wins over the web block's legacy-only patterns for non-test files; test
-    // files fall back to the web block's patterns (fence not applied).
-    files: ["packages/web/src/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.ts", "**/*.test.tsx"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        { patterns: [...restrictedWebImportPatterns, connectorsBarrelFence] },
-      ],
-    },
-  },
-  {
-    // WCA-148: shared/ may not import up (features/entities/app). Re-declares
-    // no-restricted-imports so it wins over the fence block above for shared/
-    // files; must therefore carry the legacy + connectors patterns too.
-    files: ["packages/web/src/shared/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.ts", "**/*.test.tsx"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        { patterns: [...restrictedWebImportPatterns, connectorsBarrelFence, sharedUpwardFence] },
-      ],
-    },
-  },
-  {
-    // WCA-148: features/ and entities/ may not import the app/ composition layer.
-    files: [
-      "packages/web/src/features/**/*.{ts,tsx}",
-      "packages/web/src/entities/**/*.{ts,tsx}",
-    ],
-    ignores: ["**/*.test.ts", "**/*.test.tsx"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        { patterns: [...restrictedWebImportPatterns, connectorsBarrelFence, appLayerFence] },
-      ],
-    },
-  },
-  {
-    // Obsidian plugin spec §6: core never imports obsidian. Re-declared per block (flat config
-    // replaces a rule's options), so core carries only this pattern.
-    files: ["packages/core/**/*.ts"],
-    rules: { "no-restricted-imports": ["error", { patterns: [obsidianSeamFence] }] },
-  },
-  {
-    // Obsidian plugin spec §6: inside the plugin, only the host adapter and the bundled entry.
-    files: ["packages/obsidian-plugin/**/*.{ts,mjs}"],
-    ignores: ["packages/obsidian-plugin/src/host/**", "packages/obsidian-plugin/src/bundled/main.ts"],
-    rules: { "no-restricted-imports": ["error", { patterns: [obsidianSeamFence] }] },
-  },
-  {
-    // Vendored shadcn/ui primitives are kept verbatim (mirrors the knip.config.ts
-    // ignore). Their `space-y-*`/`space-x-*` usage is shadcn's own convention, so
-    // don't flag styling in code we deliberately don't hand-edit.
-    files: ["packages/web/src/shared/ui/primitives/**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-syntax": "off",
-    },
-  },
-  {
-    files: [
-      "scripts/**/*.{mjs,js,cjs}",
-      "trustgraph/**/*.{mjs,js,cjs}",
-      "packages/web/scripts/**/*.{mjs,js,cjs}",
-      "packages/obsidian-plugin/scripts/**/*.{mjs,js,cjs}",
-      "packages/obsidian-plugin/*.mjs",
-      "packages/cli/*.mjs",
-    ],
-    languageOptions: {
-      globals: {
-        ...globals.node,
+        "@typescript-eslint/no-explicit-any": "error",
+        "@typescript-eslint/no-empty-object-type": "error",
+        "@typescript-eslint/consistent-type-definitions": ["error", "interface"],
+        "@typescript-eslint/member-ordering": [
+          "error",
+          {
+            default: {
+              memberTypes: [
+                "signature",
+                "field",
+                "constructor",
+                "method",
+              ],
+              order: "as-written",
+            },
+          },
+        ],
+        "@typescript-eslint/consistent-indexed-object-style": ["error", "record"],
+        "import/order": [
+          "warn",
+          {
+            "newlines-between": "always",
+            alphabetize: { order: "asc", caseInsensitive: true },
+          },
+        ],
       },
     },
-  },
-  eslintConfigPrettier,
-];
+    {
+      files: tsFiles,
+      languageOptions: {
+        parser: tseslint.parser,
+        parserOptions: {
+          tsconfigRootDir,
+        },
+      },
+      rules: {
+        "no-undef": "off",
+      },
+    },
+    {
+      files: [`${at("server")}/**/*.{ts,tsx,js}`],
+      languageOptions: {
+        parserOptions: {
+          project: [`./${at("server")}/tsconfig.json`],
+          tsconfigRootDir,
+        },
+        globals: {
+          ...globals.node,
+          NodeJS: "readonly",
+        },
+      },
+      rules: {
+        ...(tseslint.configs.recommendedTypeChecked?.rules ?? {}),
+        "@typescript-eslint/no-redundant-type-constituents": "error",
+        "@typescript-eslint/no-inferrable-types": "error",
+        "@typescript-eslint/no-shadow": [
+          "error",
+          {
+            ignoreTypeValueShadow: true,
+          },
+        ],
+      },
+    },
+    {
+      files: [`${at("web")}/**/*.{ts,tsx,js,jsx}`, ...privateConnectorDirs.map((name) => `${at(name)}/**/*.{ts,tsx}`)],
+      languageOptions: {
+        parserOptions: {
+          project: [
+            `./${at("web")}/tsconfig.json`,
+            `./${at("web")}/tsconfig.scripts.json`,
+            ...tsconfigsOf(privateConnectorDirs),
+          ],
+          tsconfigRootDir,
+        },
+        globals: {
+          ...globals.browser,
+          React: "readonly",
+          JSX: "readonly",
+          NodeJS: "readonly",
+        },
+      },
+      plugins: {
+        react,
+        "react-hooks": reactHooks,
+        "jsx-a11y": jsxA11y,
+        "@react-three": r3f,
+      },
+      settings: {
+        react: {
+          version: "detect",
+        },
+      },
+      rules: {
+        ...reactRules,
+        ...reactHooksRules,
+        ...jsxA11yRules,
+        ...(tseslint.configs.recommendedTypeChecked?.rules ?? {}),
+        "@typescript-eslint/no-redundant-type-constituents": "error",
+        "@typescript-eslint/no-inferrable-types": "error",
+        "@typescript-eslint/no-shadow": [
+          "error",
+          {
+            ignoreTypeValueShadow: true,
+          },
+        ],
+        "react-hooks/immutability": "off",
+        "react-hooks/preserve-manual-memoization": "off",
+        "react-hooks/purity": "off",
+        "react-hooks/refs": "off",
+        "react-hooks/set-state-in-effect": "off",
+        "react-hooks/static-components": "off",
+        "react/prop-types": "off",
+        "react/react-in-jsx-scope": "off",
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: restrictedWebImportPatterns,
+          },
+        ],
+        ...r3f.configs.recommended.rules,
+        "no-restricted-syntax": [
+          "warn",
+          noThreeNamespaceImport,
+          {
+            selector: "TSAsExpression[typeAnnotation.type='TSAnyKeyword']",
+            message: "Avoid type assertions to 'any'. Use type narrowing/guards or 'unknown' instead."
+          },
+          {
+            selector: "TSTypeAssertion[typeAnnotation.type='TSAnyKeyword']",
+            message: "Avoid type assertions to 'any'. Use type narrowing/guards or 'unknown' instead."
+          },
+          {
+            selector: "JSXAttribute[name.name='className'] Literal[value=/\\bspace-[xy]-\\d+/]",
+            message: "Avoid tailwind 'space-y-*' or 'space-x-*' utility classes. Use flexbox/grid gap instead."
+          },
+          {
+            selector: "JSXAttribute[name.name='className'] Literal[value=/\\bdark:/]",
+            message: "Avoid hard-coded 'dark:' variants. Prefer semantic color tokens or variables."
+          },
+          {
+            selector: "JSXAttribute[name.name='className'] Literal[value=/\\bz-\\[/]",
+            message: "Avoid arbitrary z-index 'z-[...]'. Use semantic z-index scale classes."
+          }
+        ],
+      },
+    },
+    {
+      // NOTE: this broad a11y suppression over live `interaction`/`scene` trees is
+      // retained as-is; re-enabling it incrementally is a behavior change filed as
+      // a Phase-5 ruling (WCA-160). The dead `features/graph` and `components/shad`
+      // globs were removed here.
+      files: [
+        `${at("web")}/src/features/interaction/**/*.{ts,tsx}`,
+        `${at("web")}/src/features/scene/**/*.{ts,tsx}`,
+      ],
+      rules: {
+        ...jsxA11yOffRules,
+      },
+    },
+    {
+      files: [`${at("web")}/src/features/interaction/ui/RadialMenu/SinkInspectors.tsx`],
+      rules: {
+        "react-hooks/rules-of-hooks": "off",
+      },
+    },
+    {
+      files: [
+        `${at("web")}/src/features/scene/canvas/**/*.{ts,tsx}`,
+        `${at("web")}/src/features/scene/graph/**/*.{ts,tsx}`,
+        `${at("web")}/src/features/scene/viewcube/**/*.{ts,tsx}`,
+      ],
+      rules: {
+        "react/no-unknown-property": "off",
+      },
+    },
+    {
+      // 06-§1 de-literalize sweep / CU6: the connector registry's core promise is
+      // "feature code contains no connector-specific branches" — a bare
+      // `someConnectorId === "wikidata"` / `"trustgraph"` comparison (or switch
+      // case) must go through the registry seam (`connectorRegistry.get(id)` /
+      // `.forConnector(node)` / a capability check) instead. Scoped to equality
+      // comparisons and switch cases only — NOT every occurrence of the literal —
+      // so legitimate uses (fallback-owner default values like `?? "trustgraph"`,
+      // the registry's own `ConnectorId`-deriving type/const declarations, test
+      // fixtures) aren't relitigated by this rule; it targets new branching code.
+      // The operator regex /^[!=]==?$/ covers loose (`==`/`!=`) as well as strict
+      // (`===`/`!==`) equality so a loose-equality connector branch can't slip past.
+      files: [`${at("web")}/src/features/**/*.{ts,tsx}`, `${at("web")}/src/entities/**/*.{ts,tsx}`],
+      ignores: ["**/*.test.ts", "**/*.test.tsx"],
+      rules: {
+        "no-restricted-syntax": [
+          "error",
+          noThreeNamespaceImport,
+          {
+            selector:
+              "BinaryExpression[operator=/^[!=]==?$/] Literal[value='wikidata'], SwitchCase Literal[value='wikidata']",
+            message:
+              "Don't branch on the connector-id literal \"wikidata\". Use connectorRegistry.get(id) / .forConnector(node) / a capability check instead (06-§1).",
+          },
+          {
+            selector:
+              "BinaryExpression[operator=/^[!=]==?$/] Literal[value='trustgraph'], SwitchCase Literal[value='trustgraph']",
+            message:
+              "Don't branch on the connector-id literal \"trustgraph\". Use connectorRegistry.get(id) / .forConnector(node) / a capability check instead (06-§1).",
+          },
+        ],
+      },
+    },
+    {
+      // Exclusions (06-§1): the connectors' own implementation modules and the
+      // static registration file are the ONE place the literal ids are allowed to
+      // originate — everything else must consume them through the registry seam.
+      files: [
+        `${at("web")}/src/entities/query/lib/wikidataConnector/**/*.{ts,tsx}`,
+        `${at("web")}/src/entities/query/lib/wikidataConnector.ts`,
+        `${at("web")}/src/entities/query/lib/trustGraphConnector.ts`,
+        `${at("web")}/src/entities/query/lib/connectors/index.ts`,
+      ],
+      rules: {
+        "no-restricted-syntax": "off",
+      },
+    },
+    {
+      // WCA-143: apply the connectors-barrel value-import fence to production web
+      // code (not tests, which set up connectors deliberately and never reach the
+      // runtime bundle graph). This block re-declares no-restricted-imports so it
+      // wins over the web block's legacy-only patterns for non-test files; test
+      // files fall back to the web block's patterns (fence not applied).
+      files: [`${at("web")}/src/**/*.{ts,tsx}`],
+      ignores: ["**/*.test.ts", "**/*.test.tsx"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { patterns: [...restrictedWebImportPatterns, connectorsBarrelFence] },
+        ],
+      },
+    },
+    {
+      // WCA-148: shared/ may not import up (features/entities/app). Re-declares
+      // no-restricted-imports so it wins over the fence block above for shared/
+      // files; must therefore carry the legacy + connectors patterns too.
+      files: [`${at("web")}/src/shared/**/*.{ts,tsx}`],
+      ignores: ["**/*.test.ts", "**/*.test.tsx"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { patterns: [...restrictedWebImportPatterns, connectorsBarrelFence, sharedUpwardFence] },
+        ],
+      },
+    },
+    {
+      // WCA-148: features/ and entities/ may not import the app/ composition layer.
+      files: [
+        `${at("web")}/src/features/**/*.{ts,tsx}`,
+        `${at("web")}/src/entities/**/*.{ts,tsx}`,
+      ],
+      ignores: ["**/*.test.ts", "**/*.test.tsx"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { patterns: [...restrictedWebImportPatterns, connectorsBarrelFence, appLayerFence] },
+        ],
+      },
+    },
+    {
+      // Obsidian plugin spec §6: core never imports obsidian. Re-declared per block (flat config
+      // replaces a rule's options), so core carries only this pattern.
+      files: [`${at("core")}/**/*.ts`],
+      rules: { "no-restricted-imports": ["error", { patterns: [obsidianSeamFence] }] },
+    },
+    {
+      // Obsidian plugin spec §6: inside the plugin, only the host adapter and the bundled entry.
+      files: [`${at("obsidian-plugin")}/**/*.{ts,mjs}`],
+      ignores: [`${at("obsidian-plugin")}/src/host/**`, `${at("obsidian-plugin")}/src/bundled/main.ts`],
+      rules: { "no-restricted-imports": ["error", { patterns: [obsidianSeamFence] }] },
+    },
+    {
+      // Vendored shadcn/ui primitives are kept verbatim (mirrors the knip.config.ts
+      // ignore). Their `space-y-*`/`space-x-*` usage is shadcn's own convention, so
+      // don't flag styling in code we deliberately don't hand-edit.
+      files: [`${at("web")}/src/shared/ui/primitives/**/*.{ts,tsx}`],
+      rules: {
+        "no-restricted-syntax": "off",
+      },
+    },
+    {
+      files: [
+        "scripts/**/*.{mjs,js,cjs}",
+        "trustgraph/**/*.{mjs,js,cjs}",
+        `${at("web")}/scripts/**/*.{mjs,js,cjs}`,
+        `${at("obsidian-plugin")}/scripts/**/*.{mjs,js,cjs}`,
+        `${at("obsidian-plugin")}/*.mjs`,
+        `${at("cli")}/*.mjs`,
+      ],
+      languageOptions: {
+        globals: {
+          ...globals.node,
+        },
+      },
+    },
+    eslintConfigPrettier,
+  ];
+};
+
+export default semantraConfig();

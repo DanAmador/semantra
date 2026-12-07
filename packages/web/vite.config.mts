@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -22,9 +23,23 @@ const thirdPartyNotices = () => ({
   },
 });
 
+/**
+ * The outermost workspace above the web: the folder with a pnpm-workspace.yaml farthest up. In this
+ * repo that is its root; in a checkout that holds this repo in a folder (the private repo holds it
+ * as `open/`), it is that checkout's root, where its `.env`, its private packages and its installed
+ * modules are.
+ */
+const outermostWorkspace = (): string => {
+  let found = fileURLToPath(new URL('../../', import.meta.url));
+  for (let dir = found; dirname(dir) !== dir; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) found = dir;
+  }
+  return found;
+};
+
 export default defineConfig(({ mode, command }) => {
   const staticBasePath = process.env.VITE_BASE_PATH ?? '/semantic-graph/';
-  const envDir = '../../';
+  const envDir = outermostWorkspace();
 
   // The private Connectors this build includes (#192): each is a package of the workspace that names
   // its pack (`privateConnectorBuild.ts`). A development run and a test run include every one found;
@@ -35,7 +50,7 @@ export default defineConfig(({ mode, command }) => {
   const privateConnectors =
     mode === 'test'
       ? ''
-      : loadEnv(mode, fileURLToPath(new URL(envDir, import.meta.url)), 'VITE_').VITE_PRIVATE_CONNECTORS;
+      : loadEnv(mode, envDir, 'VITE_').VITE_PRIVATE_CONNECTORS;
   const unknownPrivateConnectors = unknownPrivateConnectorsWarning(privateConnectors, privateConnectorPacks);
   if (unknownPrivateConnectors) console.warn(unknownPrivateConnectors);
   const includedPacks = includedPrivateConnectorPacks(privateConnectorPacks, privateConnectors, command === 'serve');
@@ -76,6 +91,8 @@ export default defineConfig(({ mode, command }) => {
     server: {
       port: 5173,
       host: process.env.HOST || '0.0.0.0', // Allow external connections (for mobile debugging)
+      // The whole outermost workspace: its private packages and installed modules may sit above this repo.
+      fs: { allow: [envDir] },
     },
     test: {
       environment: "node",

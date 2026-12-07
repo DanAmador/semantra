@@ -43,7 +43,7 @@ Done when [Walk the garden and say whether the paths work](issues/599-walk-the-g
 
 | Question | Who decides | Notes |
 |---|---|---|
-| How long a member may keep a tool | the committee | a week is the guess |
+| How long a member may keep a tool | the committee | a week is the guess; the sheet from #611 shows it |
 | Whether children's beds get their own row | the committee | see #600 |
 
 ## Out of scope
