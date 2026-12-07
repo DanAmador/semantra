@@ -1,0 +1,281 @@
+{
+  "repository": [
+    {
+      "id": "repo:acme/rocket",
+      "name": "acme/rocket",
+      "description": "A rocket.",
+      "url": "https://github.com/acme/rocket",
+      "stars": 42,
+      "fetchedAt": "2026-03-02T10:00:00Z"
+    }
+  ],
+  "releases": [
+    {
+      "id": "release:v1.0.0",
+      "repository": "repo:acme/rocket",
+      "name": "v1.0.0",
+      "tag": "v1.0.0",
+      "releaseOrder": 1,
+      "publishedAt": "2026-01-10T10:00:00Z",
+      "prerelease": false,
+      "body": "First.",
+      "url": "https://github.com/acme/rocket/releases/tag/v1.0.0"
+    },
+    {
+      "id": "release:v1.1.0",
+      "repository": "repo:acme/rocket",
+      "previous": "release:v1.0.0",
+      "name": "v1.1.0",
+      "tag": "v1.1.0",
+      "releaseOrder": 2,
+      "publishedAt": "2026-02-10T10:00:00Z",
+      "prerelease": false,
+      "body": "Second.",
+      "url": "https://github.com/acme/rocket/releases/tag/v1.1.0"
+    },
+    {
+      "id": "release:unreleased",
+      "repository": "repo:acme/rocket",
+      "previous": "release:v1.1.0",
+      "name": "Unreleased",
+      "tag": "",
+      "releaseOrder": 3,
+      "prerelease": false,
+      "body": "",
+      "url": "https://github.com/acme/rocket"
+    }
+  ],
+  "pulls": [
+    {
+      "id": "pull:1",
+      "release": "release:v1.0.0",
+      "author": "person:ada",
+      "name": "Add engine",
+      "number": 1,
+      "releaseOrder": 1,
+      "mergedAt": "2026-01-05T10:00:00Z",
+      "labels": "feature",
+      "additions": 120,
+      "deletions": 3,
+      "url": "https://github.com/acme/rocket/pull/1",
+      "label": "feature",
+      "mergeCommit": "m1",
+      "commitsLoaded": false,
+      "labelIds": [
+        "label:feature"
+      ],
+      "assignees": [
+        "person:ada"
+      ],
+      "commenters": [],
+      "closes": []
+    },
+    {
+      "id": "pull:2",
+      "release": "release:v1.1.0",
+      "author": "person:linus",
+      "name": "Fix fuel leak",
+      "number": 2,
+      "releaseOrder": 2,
+      "mergedAt": "2026-02-01T10:00:00Z",
+      "labels": "bug",
+      "additions": 4,
+      "deletions": 9,
+      "url": "https://github.com/acme/rocket/pull/2",
+      "label": "bug",
+      "mergeCommit": "m2",
+      "commitsLoaded": true,
+      "labelIds": [
+        "label:bug"
+      ],
+      "assignees": [],
+      "commenters": [
+        "person:grace"
+      ],
+      "closes": [
+        "issue:5"
+      ],
+      "milestone": "milestone:1"
+    },
+    {
+      "id": "pull:3",
+      "release": "release:v1.1.0",
+      "author": "person:ada",
+      "name": "Faster countdown",
+      "number": 3,
+      "releaseOrder": 2,
+      "mergedAt": "2026-02-03T10:00:00Z",
+      "labels": "feature",
+      "additions": 30,
+      "deletions": 10,
+      "url": "https://github.com/acme/rocket/pull/3",
+      "label": "feature",
+      "mergeCommit": "m3",
+      "commitsLoaded": false,
+      "labelIds": [
+        "label:feature"
+      ],
+      "assignees": [],
+      "commenters": [],
+      "closes": []
+    },
+    {
+      "id": "pull:4",
+      "release": "release:unreleased",
+      "author": "person:grace",
+      "name": "Docs",
+      "number": 4,
+      "releaseOrder": 3,
+      "mergedAt": "2026-03-01T10:00:00Z",
+      "labels": "docs",
+      "additions": 50,
+      "deletions": 0,
+      "url": "https://github.com/acme/rocket/pull/4",
+      "label": "docs",
+      "mergeCommit": "m4",
+      "commitsLoaded": false,
+      "labelIds": [
+        "label:docs"
+      ],
+      "assignees": [],
+      "commenters": [],
+      "closes": []
+    }
+  ],
+  "people": [
+    {
+      "id": "person:ada",
+      "name": "ada",
+      "releaseOrder": 1,
+      "url": "https://github.com/ada",
+      "avatarUrl": "https://avatars.githubusercontent.com/ada"
+    },
+    {
+      "id": "person:linus",
+      "name": "linus",
+      "releaseOrder": 2,
+      "url": "https://github.com/linus",
+      "avatarUrl": "https://avatars.githubusercontent.com/linus"
+    },
+    {
+      "id": "person:grace",
+      "name": "grace",
+      "releaseOrder": 3,
+      "url": "https://github.com/grace",
+      "avatarUrl": "https://avatars.githubusercontent.com/grace"
+    }
+  ],
+  "commits": [
+    {
+      "id": "commit:a1",
+      "pull": "pull:2",
+      "author": "person:linus",
+      "name": "Seal the valve",
+      "sha": "a1",
+      "releaseOrder": 2,
+      "date": "2026-01-30T10:00:00Z",
+      "url": "https://github.com/acme/rocket/commit/a1"
+    },
+    {
+      "id": "commit:a2",
+      "pull": "pull:2",
+      "author": "person:ada",
+      "name": "Test the valve",
+      "sha": "a2",
+      "releaseOrder": 2,
+      "date": "2026-01-31T10:00:00Z",
+      "url": "https://github.com/acme/rocket/commit/a2"
+    }
+  ],
+  "issues": [
+    {
+      "id": "issue:5",
+      "release": "release:v1.1.0",
+      "author": "person:grace",
+      "name": "Fuel leaks at launch",
+      "number": 5,
+      "releaseOrder": 2,
+      "state": "closed",
+      "createdAt": "2026-01-20T10:00:00Z",
+      "closedAt": "2026-02-01T10:00:00Z",
+      "label": "bug",
+      "labels": "bug",
+      "comments": 2,
+      "url": "https://github.com/acme/rocket/issues/5",
+      "assignees": [
+        "person:linus"
+      ],
+      "commenters": [
+        "person:ada",
+        "person:linus"
+      ],
+      "labelIds": [
+        "label:bug"
+      ],
+      "milestone": "milestone:1",
+      "mentionedInIssues": [
+        "issue:6"
+      ],
+      "mentionedInPulls": [
+        "pull:3"
+      ]
+    },
+    {
+      "id": "issue:6",
+      "release": "release:unreleased",
+      "author": "person:ada",
+      "name": "Add a parachute",
+      "number": 6,
+      "releaseOrder": 3,
+      "state": "open",
+      "createdAt": "2026-02-20T10:00:00Z",
+      "label": "feature",
+      "labels": "feature",
+      "comments": 0,
+      "url": "https://github.com/acme/rocket/issues/6",
+      "assignees": [],
+      "commenters": [],
+      "labelIds": [
+        "label:feature"
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "id": "label:feature",
+      "name": "feature",
+      "color": "a2eeef",
+      "description": "New feature or request",
+      "releaseOrder": 1,
+      "url": "https://github.com/acme/rocket/labels/feature"
+    },
+    {
+      "id": "label:bug",
+      "name": "bug",
+      "color": "d73a4a",
+      "description": "Something isn't working",
+      "releaseOrder": 2,
+      "url": "https://github.com/acme/rocket/labels/bug"
+    },
+    {
+      "id": "label:docs",
+      "name": "docs",
+      "color": "0075ca",
+      "description": "",
+      "releaseOrder": 3,
+      "url": "https://github.com/acme/rocket/labels/docs"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "milestone:1",
+      "name": "Launch",
+      "number": 1,
+      "state": "closed",
+      "dueOn": "2026-02-09T00:00:00Z",
+      "description": "Everything for the first flight.",
+      "releaseOrder": 2,
+      "url": "https://github.com/acme/rocket/milestone/1"
+    }
+  ]
+}

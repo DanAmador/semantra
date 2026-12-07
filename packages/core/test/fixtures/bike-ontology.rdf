@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rdf:RDF [
+  <!ENTITY owl "http://www.w3.org/2002/07/owl#">
+  <!ENTITY xsd "http://www.w3.org/2001/XMLSchema#">
+  <!ENTITY bike "http://example.org/bike#">
+]>
+<!-- A made-up bike: an OWL ontology of parts and the parts of one bike. -->
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#"
+         xmlns:dc="http://purl.org/dc/elements/1.1/"
+         xmlns:bike="http://example.org/bike#"
+         xml:base="http://example.org/bike">
+
+  <owl:Ontology rdf:about="">
+    <dc:title>Bike parts</dc:title>
+  </owl:Ontology>
+
+  <owl:Class rdf:ID="Part">
+    <rdfs:label xml:lang="de">Teil</rdfs:label>
+    <rdfs:label xml:lang="en">Part</rdfs:label>
+  </owl:Class>
+  <owl:Class rdf:ID="Wheel">
+    <rdfs:subClassOf rdf:resource="#Part"/>
+  </owl:Class>
+  <owl:Class rdf:ID="Frame">
+    <rdfs:subClassOf rdf:resource="&bike;Part"/>
+  </owl:Class>
+  <owl:Class rdf:ID="Assembly"/>
+
+  <owl:ObjectProperty rdf:ID="hasPart">
+    <rdfs:domain rdf:resource="#Assembly"/>
+    <rdfs:range rdf:resource="#Part"/>
+  </owl:ObjectProperty>
+  <owl:DatatypeProperty rdf:ID="weightGrams">
+    <rdfs:range rdf:resource="&xsd;integer"/>
+  </owl:DatatypeProperty>
+
+  <bike:Assembly rdf:about="#roadBike" rdfs:label="Road bike">
+    <bike:hasPart>
+      <bike:Frame rdf:about="#frame1">
+        <rdfs:label>Carbon frame</rdfs:label>
+        <bike:weightGrams rdf:datatype="&xsd;integer">950</bike:weightGrams>
+      </bike:Frame>
+    </bike:hasPart>
+    <bike:hasPart rdf:resource="#frontWheel"/>
+    <bike:hasPart rdf:nodeID="rear"/>
+    <bike:supplier rdf:parseType="Resource">
+      <rdfs:label>Acme &amp; Sons</rdfs:label>
+      <bike:country>DE</bike:country>
+    </bike:supplier>
+  </bike:Assembly>
+
+  <rdf:Description rdf:about="#frontWheel">
+    <rdf:type rdf:resource="&bike;Wheel"/>
+    <rdfs:label><![CDATA[Front wheel <700c>]]></rdfs:label>
+    <bike:weightGrams>820</bike:weightGrams>
+  </rdf:Description>
+
+  <bike:Wheel rdf:nodeID="rear" rdfs:label="Rear wheel" bike:weightGrams="910"/>
+
+  <rdf:Description rdf:about="#roadBike">
+    <bike:colours>
+      <rdf:Seq>
+        <rdf:li>red</rdf:li>
+        <rdf:li>black</rdf:li>
+      </rdf:Seq>
+    </bike:colours>
+  </rdf:Description>
+</rdf:RDF>

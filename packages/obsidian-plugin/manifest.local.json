@@ -1,0 +1,9 @@
+{
+  "id": "semantra-local",
+  "name": "Semantra",
+  "version": "0.1.0",
+  "minAppVersion": "1.10.0",
+  "description": "Explore your vault as a live queryable graph and extract semantic meaning out of it",
+  "author": "Dan Amador",
+  "isDesktopOnly": true
+}

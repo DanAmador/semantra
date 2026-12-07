@@ -1,0 +1,39 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`getCacheKey — Effector variant snapshots > and 1`] = `"all|and(byKind:Person)"`;
+
+exports[`getCacheKey — Effector variant snapshots > filter 1`] = `"all|filter:year:>:2020"`;
+
+exports[`getCacheKey — Effector variant snapshots > neighbors 1`] = `"all|neighbors:2:in"`;
+
+exports[`getCacheKey — Effector variant snapshots > not 1`] = `"all|not(byKind:Person)"`;
+
+exports[`getCacheKey — Effector variant snapshots > or 1`] = `"all|or(byKind:Person)"`;
+
+exports[`getCacheKey — Source variant snapshots > all 1`] = `"all|"`;
+
+exports[`getCacheKey — Source variant snapshots > and 1`] = `"and(byKind:Person,byKind:Org)|"`;
+
+exports[`getCacheKey — Source variant snapshots > byEdge (no direction) 1`] = `"byEdge:knows:|"`;
+
+exports[`getCacheKey — Source variant snapshots > byEdge 1`] = `"byEdge:knows:out|"`;
+
+exports[`getCacheKey — Source variant snapshots > byEdgeId 1`] = `"byEdgeId:[e1,e2]|"`;
+
+exports[`getCacheKey — Source variant snapshots > byId 1`] = `"byId:[a,b]|"`;
+
+exports[`getCacheKey — Source variant snapshots > byKind 1`] = `"byKind:Person|"`;
+
+exports[`getCacheKey — Source variant snapshots > byQueryResult (no minScore) 1`] = `"byQueryResult:q1:|"`;
+
+exports[`getCacheKey — Source variant snapshots > byQueryResult 1`] = `"byQueryResult:q1:0.5|"`;
+
+exports[`getCacheKey — Source variant snapshots > derive 1`] = `"derive(byKind:Person,neighbors:1:both)|"`;
+
+exports[`getCacheKey — Source variant snapshots > edgePattern (no to/edgeType) 1`] = `"edgePattern(byKind:Person,null,both,)|"`;
+
+exports[`getCacheKey — Source variant snapshots > edgePattern 1`] = `"edgePattern(byKind:Person,byKind:Org,out,worksAt)|"`;
+
+exports[`getCacheKey — Source variant snapshots > not 1`] = `"not(byKind:Person)|"`;
+
+exports[`getCacheKey — Source variant snapshots > or 1`] = `"or(byKind:Person,byKind:Org)|"`;

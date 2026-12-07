@@ -1,0 +1,78 @@
+import { generateUUID } from "@semantra/core";
+
+import type { CompiledPlan } from "./compilePlan";
+
+import type { QueryCommand } from "@/entities/query/command/queryCommand";
+import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
+import { queryHandleSet } from "@/entities/query/lib/queryHelpers";
+import { byQueryResult } from "@/entities/query/model/derivedQuery";
+import { uniqueHandle, slugifyHandle, type NamedQuery } from "@/entities/query/model/namedQuery";
+import { QUERY_FOLDER_ROLE } from "@/entities/query/model/queryOrigin";
+import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { buildOrderedTimeline } from "@/features/scene/sequence/orderedTimeline";
+
+/**
+ * Run a compiled plan: its effect queries under one query folder named after the plan (one row
+ * in Scene Queries, one switch, one removal), its Groupings as Grouping lines, its Timelines built
+ * and made active. Running only authors queries, so the Scene stays a function of them.
+ */
+
+export interface AppliedPlan {
+  queries: number;
+  timelines: number;
+}
+
+const isEffect = (command: QueryCommand): command is Extract<QueryCommand, { kind: "applyEffect" }> =>
+  command.family === "traversal" && command.kind === "applyEffect";
+
+export const applyPlan = async (
+  label: string,
+  compiled: CompiledPlan,
+  context: { sourceId?: string } = {}
+): Promise<AppliedPlan> => {
+  const effects = compiled.steps.flatMap((step) => (step.kind === "commands" ? step.commands.filter(isEffect) : []));
+  const folderId = effects.length > 1 ? `group:${generateUUID()}` : undefined;
+  const children: string[] = [];
+  let timelines = 0;
+
+  for (const step of compiled.steps) {
+    for (const command of step.commands) {
+      if (isEffect(command) && folderId) {
+        const id = `query:effect:${generateUUID()}`;
+        await runQueryCommand({ ...command, id, parentId: folderId }, context);
+        children.push(id);
+      } else {
+        await runQueryCommand(command, context);
+      }
+    }
+    if (step.kind === "timeline") {
+      if (buildOrderedTimeline({ id: `plan-timeline:${generateUUID()}`, ...step.timeline })) timelines += 1;
+    }
+  }
+
+  if (folderId) {
+    const store = useNamedQueryStore.getState();
+    const made = children.flatMap((id) => store.queries.filter((query) => query.id === id));
+    const folder: NamedQuery = {
+      id: folderId,
+      handle: uniqueHandle(slugifyHandle(label) || "plan", queryHandleSet(store.queries)),
+      label,
+      role: QUERY_FOLDER_ROLE,
+      origin: "user",
+      producer: {
+        kind: "compound",
+        op: "union",
+        children: made.map((child) => ({
+          id: `group-ref:${child.id}`,
+          handle: `autogen_groupref_${child.id.replace(/[^a-zA-Z0-9]/g, "")}`,
+          producer: { kind: "pipeline", source: byQueryResult(child.id), effectors: [] },
+          origin: "system",
+          transient: true,
+        })),
+      },
+    };
+    store.upsert(folder);
+  }
+
+  return { queries: effects.length, timelines };
+};

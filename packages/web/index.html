@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Open graph files, CAD assemblies and live Wikidata as one interactive 3D graph. Query it, find paths, save it and share it." />
+    <title>Semantra · explore any graph in 3D</title>
+
+    <!-- Link files in public/ from the root ("/favicon.svg"), never "./". Vite adds
+         the base path at build time, and a "./" link resolves under nested routes
+         like /shared/<slug>, where the SPA fallback answers with HTML. -->
+
+    <!-- Open Graph / Social sharing tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Semantra · explore any graph in 3D" />
+    <meta property="og:description" content="Open graph files, CAD assemblies and live Wikidata as one interactive 3D graph. Query it, find paths, save it and share it." />
+    <meta property="og:image" content="/og-card.svg" />
+
+    <!-- Twitter card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Semantra · explore any graph in 3D" />
+    <meta name="twitter:description" content="Open graph files, CAD assemblies and live Wikidata as one interactive 3D graph. Query it, find paths, save it and share it." />
+    <meta name="twitter:image" content="/og-card.svg" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- TODO(owner): Replace og-card.svg with real screenshot (public/og-card.png, 1200×630) -->
+
+    <!-- Light or dark before first paint, so the page never flashes the wrong
+         theme: the viewer's remembered choice, else the OS. Same key and
+         attribute as src/shared/lib/theme/themeStore.ts, which takes over. -->
+    <script>
+      (function () {
+        var theme = "light";
+        try {
+          if (typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+        } catch (e) {}
+        try {
+          var stored = localStorage.getItem("semantra.theme");
+          if (stored === "light" || stored === "dark") theme = stored;
+        } catch (e) {}
+        document.documentElement.setAttribute("data-theme", theme);
+      })();
+    </script>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html, body, #root {
+        width: 100%;
+        min-height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

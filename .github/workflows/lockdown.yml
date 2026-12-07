@@ -1,0 +1,21 @@
+name: Close pull requests
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  lockdown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dessant/repo-lockdown@v4
+        with:
+          process-only: prs
+          skip-closed-pr-comment: true
+          pr-comment: >
+            Thanks for this. Pull requests are closed for now: this repository is a copy made for
+            each release, so a change merged here would be lost. Please describe the fix in an issue.
+            See CONTRIBUTING.md.

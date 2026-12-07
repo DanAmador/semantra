@@ -1,0 +1,353 @@
+{
+ "corpus": {
+  "name": "Mini corpus",
+  "format": "vrt",
+  "texts": 4,
+  "passages": 207,
+  "filters": {}
+ },
+ "nodes": [
+  {
+   "id": "source:PRIF_Berichte",
+   "kind": "Source",
+   "label": "PRIF Berichte",
+   "group": "PB",
+   "bereich": "PB"
+  },
+  {
+   "id": "text:PB_PRIF_1997_00_00_00001",
+   "kind": "Text",
+   "label": "Frieden mit Mißhandlern? Sexuelle Gewalt gegen Frauen und Kinder und die (Friedens-)Moral der westlichen Kulturen",
+   "group": "PRIF Berichte",
+   "date": "1997",
+   "year": 1997,
+   "bereich": "PB",
+   "title": "Frieden mit Mißhandlern? Sexuelle Gewalt gegen Frauen und Kinder und die (Friedens-)Moral der westlichen Kulturen",
+   "author": "Büttner, Christian",
+   "cwb_id": "PB_PRIF_1997_00_00_00001",
+   "words": 7811,
+   "excerpt": "Hunderttausende sind in Belgien auf die Straßen gegangen, um gegen das Vorgehen der Staatsgewalt (Polizei und Justiz) be"
+  },
+  {
+   "id": "person:Büttner, Christian",
+   "kind": "Person",
+   "label": "Büttner, Christian",
+   "group": "People"
+  },
+  {
+   "id": "source:Plenarprotokolle_des_Deutschen_Bundestags",
+   "kind": "Source",
+   "label": "Plenarprotokolle des Deutschen Bundestags",
+   "group": "PD",
+   "bereich": "PD"
+  },
+  {
+   "id": "text:PD_PP_1978_03_10_00001",
+   "kind": "Text",
+   "label": "Amrehn (CDU/CSU), 1978-03-10",
+   "group": "Plenarprotokolle des Deutschen Bundestags",
+   "date": "1978-03-10",
+   "year": 1978,
+   "bereich": "PD",
+   "speaker": "Amrehn",
+   "party": "CDU/CSU",
+   "period": "8",
+   "session": "79",
+   "committee": "Auswaertiger Ausschuss",
+   "cwb_id": "PD_PP_1978_03_10_00001",
+   "words": 2117,
+   "excerpt": "Herr Präsident!\nMeine Damen und Herren!\nDie Große Anfrage der Koalition gibt heute keinen Anlaß, die Schlachten von gest"
+  },
+  {
+   "id": "person:Amrehn",
+   "kind": "Person",
+   "label": "Amrehn",
+   "group": "CDU/CSU"
+  },
+  {
+   "id": "party:CDU/CSU",
+   "kind": "Party",
+   "label": "CDU/CSU",
+   "group": "Parties"
+  },
+  {
+   "id": "text:PD_PP_1978_03_10_00002",
+   "kind": "Text",
+   "label": "Amrehn (CDU/CSU), 1978-03-10",
+   "group": "Plenarprotokolle des Deutschen Bundestags",
+   "date": "1978-03-10",
+   "year": 1978,
+   "bereich": "PD",
+   "speaker": "Amrehn",
+   "party": "CDU/CSU",
+   "period": "8",
+   "session": "79",
+   "committee": "Auswaertiger Ausschuss",
+   "cwb_id": "PD_PP_1978_03_10_00002",
+   "words": 6,
+   "excerpt": "Bitte, Herr Kollege Holtz."
+  },
+  {
+   "id": "text:PD_PP_1978_03_10_00003",
+   "kind": "Text",
+   "label": "Amrehn (CDU/CSU), 1978-03-10",
+   "group": "Plenarprotokolle des Deutschen Bundestags",
+   "date": "1978-03-10",
+   "year": 1978,
+   "bereich": "PD",
+   "speaker": "Amrehn",
+   "party": "CDU/CSU",
+   "period": "8",
+   "session": "79",
+   "committee": "Auswaertiger Ausschuss",
+   "cwb_id": "PD_PP_1978_03_10_00003",
+   "words": 1260,
+   "excerpt": "In diesem Zusammenhang würde ich Ihnen gern eine andere Antwort geben.\nEs ist genauso ein politischer wie logischer Wide"
+  },
+  {
+   "id": "term:Weltinnenpolitik",
+   "kind": "Term",
+   "label": "Weltinnenpolitik",
+   "group": "Terms",
+   "mentions": 1,
+   "texts": 1
+  },
+  {
+   "id": "term:Menschenrecht",
+   "kind": "Term",
+   "label": "Menschenrecht",
+   "group": "Terms",
+   "mentions": 4,
+   "texts": 1
+  },
+  {
+   "id": "term:innerstaatlich Konflikt",
+   "kind": "Term",
+   "label": "innerstaatlich Konflikt",
+   "group": "Terms",
+   "mentions": 1,
+   "texts": 1
+  },
+  {
+   "id": "term:Wert",
+   "kind": "Term",
+   "label": "Wert",
+   "group": "Terms",
+   "mentions": 2,
+   "texts": 1
+  },
+  {
+   "id": "term:Demokratie",
+   "kind": "Term",
+   "label": "Demokratie",
+   "group": "Terms",
+   "mentions": 2,
+   "texts": 2
+  },
+  {
+   "id": "term:Norm",
+   "kind": "Term",
+   "label": "Norm",
+   "group": "Terms",
+   "mentions": 5,
+   "texts": 1
+  },
+  {
+   "id": "term:Liberalisierung",
+   "kind": "Term",
+   "label": "Liberalisierung",
+   "group": "Terms",
+   "mentions": 2,
+   "texts": 1
+  },
+  {
+   "id": "term:Feminismus",
+   "kind": "Term",
+   "label": "Feminismus",
+   "group": "Terms",
+   "mentions": 1,
+   "texts": 1
+  },
+  {
+   "id": "term:Kooperation",
+   "kind": "Term",
+   "label": "Kooperation",
+   "group": "Terms",
+   "mentions": 1,
+   "texts": 1
+  }
+ ],
+ "links": [
+  {
+   "source": "source:PRIF_Berichte",
+   "target": "text:PB_PRIF_1997_00_00_00001",
+   "relation": "contains"
+  },
+  {
+   "source": "person:Büttner, Christian",
+   "target": "text:PB_PRIF_1997_00_00_00001",
+   "relation": "wrote"
+  },
+  {
+   "source": "text:PB_PRIF_1997_00_00_00001",
+   "target": "term:Demokratie",
+   "relation": "mentions",
+   "weight": 1
+  },
+  {
+   "source": "text:PB_PRIF_1997_00_00_00001",
+   "target": "term:Norm",
+   "relation": "mentions",
+   "weight": 5
+  },
+  {
+   "source": "text:PB_PRIF_1997_00_00_00001",
+   "target": "term:Wert",
+   "relation": "mentions",
+   "weight": 2
+  },
+  {
+   "source": "text:PB_PRIF_1997_00_00_00001",
+   "target": "term:innerstaatlich Konflikt",
+   "relation": "mentions",
+   "weight": 1
+  },
+  {
+   "source": "text:PB_PRIF_1997_00_00_00001",
+   "target": "term:Feminismus",
+   "relation": "mentions",
+   "weight": 1
+  },
+  {
+   "source": "text:PB_PRIF_1997_00_00_00001",
+   "target": "term:Liberalisierung",
+   "relation": "mentions",
+   "weight": 2
+  },
+  {
+   "source": "source:Plenarprotokolle_des_Deutschen_Bundestags",
+   "target": "text:PD_PP_1978_03_10_00001",
+   "relation": "contains"
+  },
+  {
+   "source": "person:Amrehn",
+   "target": "text:PD_PP_1978_03_10_00001",
+   "relation": "spoke"
+  },
+  {
+   "source": "person:Amrehn",
+   "target": "party:CDU/CSU",
+   "relation": "member of"
+  },
+  {
+   "source": "text:PD_PP_1978_03_10_00001",
+   "target": "term:Weltinnenpolitik",
+   "relation": "mentions",
+   "weight": 1
+  },
+  {
+   "source": "text:PD_PP_1978_03_10_00001",
+   "target": "term:Kooperation",
+   "relation": "mentions",
+   "weight": 1
+  },
+  {
+   "source": "source:Plenarprotokolle_des_Deutschen_Bundestags",
+   "target": "text:PD_PP_1978_03_10_00002",
+   "relation": "contains"
+  },
+  {
+   "source": "person:Amrehn",
+   "target": "text:PD_PP_1978_03_10_00002",
+   "relation": "spoke"
+  },
+  {
+   "source": "source:Plenarprotokolle_des_Deutschen_Bundestags",
+   "target": "text:PD_PP_1978_03_10_00003",
+   "relation": "contains"
+  },
+  {
+   "source": "person:Amrehn",
+   "target": "text:PD_PP_1978_03_10_00003",
+   "relation": "spoke"
+  },
+  {
+   "source": "text:PD_PP_1978_03_10_00003",
+   "target": "term:Menschenrecht",
+   "relation": "mentions",
+   "weight": 4
+  },
+  {
+   "source": "text:PD_PP_1978_03_10_00003",
+   "target": "term:Demokratie",
+   "relation": "mentions",
+   "weight": 1
+  },
+  {
+   "source": "term:Demokratie",
+   "target": "term:Wert",
+   "relation": "co-occurs with",
+   "score": 0.707
+  },
+  {
+   "source": "term:Demokratie",
+   "target": "term:innerstaatlich Konflikt",
+   "relation": "co-occurs with",
+   "score": 0.707
+  },
+  {
+   "source": "term:Norm",
+   "target": "term:Wert",
+   "relation": "co-occurs with",
+   "score": 1.0
+  },
+  {
+   "source": "term:Norm",
+   "target": "term:innerstaatlich Konflikt",
+   "relation": "co-occurs with",
+   "score": 1.0
+  },
+  {
+   "source": "term:Wert",
+   "target": "term:innerstaatlich Konflikt",
+   "relation": "co-occurs with",
+   "score": 1.0
+  },
+  {
+   "source": "term:Feminismus",
+   "target": "term:Norm",
+   "relation": "co-occurs with",
+   "score": 1.0
+  },
+  {
+   "source": "term:Feminismus",
+   "target": "term:Wert",
+   "relation": "co-occurs with",
+   "score": 1.0
+  },
+  {
+   "source": "term:Liberalisierung",
+   "target": "term:Norm",
+   "relation": "co-occurs with",
+   "score": 1.0
+  },
+  {
+   "source": "term:Liberalisierung",
+   "target": "term:Wert",
+   "relation": "co-occurs with",
+   "score": 1.0
+  },
+  {
+   "source": "term:Weltinnenpolitik",
+   "target": "term:Kooperation",
+   "relation": "co-occurs with",
+   "score": 1.0
+  },
+  {
+   "source": "term:Menschenrecht",
+   "target": "term:Demokratie",
+   "relation": "co-occurs with",
+   "score": 0.707
+  }
+ ]
+}

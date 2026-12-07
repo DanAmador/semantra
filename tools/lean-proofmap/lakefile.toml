@@ -1,0 +1,17 @@
+# A tiny Lake project whose only job is to load Mathlib and write its proof map.
+# Mathlib is pinned so every export reads the same library; bump `rev` (and
+# lean-toolchain to Mathlib's own) to move to a newer Mathlib.
+name = "proofmap"
+defaultTargets = []
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "98f3735536eaaf5893fe84b2281de25724fbb342"
+
+# Compiled, and importing only `Lean`: it loads Mathlib's .olean files at run time,
+# so Mathlib's own code is never compiled.
+[[lean_exe]]
+name = "exportProofMap"
+root = "ExportProofMap"
+supportInterpreter = true

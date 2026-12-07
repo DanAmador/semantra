@@ -1,0 +1,19 @@
+/* packages/web/src/embed/embed.css: the embedded build's root (plugin spec §4). The page rules of
+   index.css (html, body) are dropped by scopeToRoot; the root gets what they gave the page. */
+.semantra-root {
+  position: relative;
+  height: 100%;
+  padding: 0;
+  overflow: clip;
+  line-height: 1.5;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-body);
+}
+
+.semantra-root.semantra-portals {
+  position: static;
+  height: 0;
+  overflow: visible;
+  background: none;
+}

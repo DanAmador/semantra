@@ -1,0 +1,6 @@
+# Lake's checkout of Mathlib and its build files (6 to 10 GB)
+/.lake/
+# The written proof maps (hundreds of MB)
+/out/
+# Python bytecode
+__pycache__/

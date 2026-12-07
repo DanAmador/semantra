@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "moduleResolution": "bundler",
+    "types": ["vite/client", "node", "@react-three/fiber"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@semantra/core": ["../core/index.ts"],
+      "@semantra/core/*": ["../core/*"]
+    }
+  },
+  "include": ["src"]
+}

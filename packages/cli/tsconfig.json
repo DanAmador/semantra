@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@semantra/core": [
+        "../core/index.ts"
+      ],
+      "vitest": [
+        "../web/node_modules/vitest"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "test",
+    "vitest.config.mts"
+  ]
+}

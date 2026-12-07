@@ -1,0 +1,1 @@
+export { trustgraphConnector } from "./connector";

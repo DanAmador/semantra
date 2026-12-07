@@ -1,0 +1,40 @@
+# The made-up bike of bike-ontology.rdf, written as Turtle: the same statements.
+@base <http://example.org/bike> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+prefix dc: <http://purl.org/dc/elements/1.1/>
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix bike: <#> .
+
+<> a owl:Ontology ; dc:title "Bike parts" .
+
+bike:Part a owl:Class ;
+    rdfs:label "Teil"@de, "Part"@en .
+<#Wheel> a owl:Class ; rdfs:subClassOf <#Part> .
+bike:Frame a owl:Class ;
+    rdfs:subClassOf bike:Part .
+bike:Assembly a owl:Class .
+
+bike:hasPart a owl:ObjectProperty ;
+    rdfs:domain bike:Assembly ;
+    rdfs:range bike:Part ;
+    .
+bike:weightGrams a owl:DatatypeProperty ; rdfs:range xsd:integer .
+
+bike:roadBike a bike:Assembly ;
+    rdfs:label 'Road bike' ;
+    bike:hasPart bike:frame1 , bike:frontWheel, _:rear ;
+    bike:supplier [ rdfs:label "Acme & Sons" ; bike:country "DE" ] .   # parseType="Resource"
+
+bike:frame1 a bike:Frame ;
+    rdfs:label "Carbon frame" ;
+    bike:weightGrams 950 .
+
+bike:frontWheel rdf:type bike:Wheel ;
+    rdfs:label """Front wheel <700c>""" ;
+    bike:weightGrams "820" .
+
+_:rear a bike:Wheel ; rdfs:label "Rear wheel" ; bike:weightGrams "910" .
+
+bike:roadBike bike:colours [ a rdf:Seq ; rdf:_1 "red" ; rdf:_2 "black" ] .

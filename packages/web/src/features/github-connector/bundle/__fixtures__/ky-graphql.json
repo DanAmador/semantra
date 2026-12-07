@@ -1,0 +1,216 @@
+{
+  "_recorded": "api.github.com/graphql, sindresorhus/ky, 2026-10-08 (PULLS_QUERY and ISSUES_QUERY answers, a few nodes kept)",
+  "pulls": [
+    {
+      "number": 832,
+      "title": "Fix `beforeRequest` hooks being skipped when a `Request` is returned",
+      "url": "https://github.com/sindresorhus/ky/pull/832",
+      "mergedAt": "2026-02-27T14:21:48Z",
+      "updatedAt": "2026-03-13T12:41:01Z",
+      "mergeCommit": {
+        "oid": "aec65dbdb196860260851bb33c0988aa75e9b2a8"
+      },
+      "author": {
+        "__typename": "User",
+        "login": "sindresorhus",
+        "url": "https://github.com/sindresorhus",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/170270?u=34acd557a042ac478d273a4621570cadb6b0bd89&v=4"
+      },
+      "labels": {
+        "nodes": []
+      },
+      "assignees": {
+        "nodes": []
+      },
+      "comments": {
+        "nodes": []
+      },
+      "closingIssuesReferences": {
+        "nodes": [
+          {
+            "number": 387,
+            "repository": {
+              "nameWithOwner": "sindresorhus/ky"
+            }
+          }
+        ]
+      },
+      "milestone": null
+    }
+  ],
+  "issues": [
+    {
+      "number": 836,
+      "title": "Merge `searchParams` with what is specified in input URL",
+      "url": "https://github.com/sindresorhus/ky/issues/836",
+      "state": "CLOSED",
+      "createdAt": "2026-03-06T16:09:28Z",
+      "closedAt": "2026-03-28T21:23:30Z",
+      "author": {
+        "__typename": "User",
+        "login": "marshall007",
+        "url": "https://github.com/marshall007",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/877936?v=4"
+      },
+      "labels": {
+        "nodes": []
+      },
+      "assignees": {
+        "nodes": []
+      },
+      "comments": {
+        "totalCount": 2,
+        "nodes": [
+          {
+            "author": {
+              "__typename": "User",
+              "login": "sindresorhus",
+              "url": "https://github.com/sindresorhus",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/170270?u=34acd557a042ac478d273a4621570cadb6b0bd89&v=4"
+            }
+          },
+          {
+            "author": {
+              "__typename": "User",
+              "login": "sholladay",
+              "url": "https://github.com/sholladay",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/3674950?u=c12a4ed814b88533c9d34acd46feda07ab6e15f3&v=4"
+            }
+          }
+        ]
+      },
+      "milestone": null,
+      "closedByPullRequestsReferences": {
+        "nodes": []
+      },
+      "timelineItems": {
+        "nodes": [
+          {
+            "isCrossRepository": false,
+            "source": {
+              "__typename": "Issue",
+              "number": 762
+            }
+          },
+          {
+            "isCrossRepository": true,
+            "source": {
+              "__typename": "Issue",
+              "number": 15
+            }
+          },
+          {
+            "isCrossRepository": false,
+            "source": {
+              "__typename": "PullRequest",
+              "number": 844
+            }
+          },
+          {
+            "isCrossRepository": false,
+            "source": {
+              "__typename": "Issue",
+              "number": 843
+            }
+          }
+        ]
+      }
+    },
+    {
+      "number": 387,
+      "title": "Allow beforeRequest hooks to proceed after updating request",
+      "url": "https://github.com/sindresorhus/ky/issues/387",
+      "state": "CLOSED",
+      "createdAt": "2021-10-24T07:58:33Z",
+      "closedAt": "2026-02-27T14:21:49Z",
+      "author": {
+        "__typename": "User",
+        "login": "bisubus",
+        "url": "https://github.com/bisubus",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/2905949?u=0039fc5469031d5d172f3ffd537e0557f8020346&v=4"
+      },
+      "labels": {
+        "nodes": [
+          {
+            "name": "enhancement",
+            "color": "a2eeef",
+            "description": "New feature or request"
+          },
+          {
+            "name": "help wanted",
+            "color": "008672",
+            "description": "Extra attention is needed"
+          }
+        ]
+      },
+      "assignees": {
+        "nodes": []
+      },
+      "comments": {
+        "totalCount": 3,
+        "nodes": [
+          {
+            "author": {
+              "__typename": "User",
+              "login": "sindresorhus",
+              "url": "https://github.com/sindresorhus",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/170270?u=34acd557a042ac478d273a4621570cadb6b0bd89&v=4"
+            }
+          },
+          {
+            "author": {
+              "__typename": "User",
+              "login": "bisubus",
+              "url": "https://github.com/bisubus",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/2905949?u=0039fc5469031d5d172f3ffd537e0557f8020346&v=4"
+            }
+          },
+          {
+            "author": {
+              "__typename": "User",
+              "login": "sholladay",
+              "url": "https://github.com/sholladay",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/3674950?u=c12a4ed814b88533c9d34acd46feda07ab6e15f3&v=4"
+            }
+          }
+        ]
+      },
+      "milestone": {
+        "number": 2,
+        "title": "2.0.0",
+        "url": "https://github.com/sindresorhus/ky/milestone/2",
+        "state": "OPEN",
+        "dueOn": null,
+        "description": ""
+      },
+      "closedByPullRequestsReferences": {
+        "nodes": [
+          {
+            "number": 832,
+            "repository": {
+              "nameWithOwner": "sindresorhus/ky"
+            }
+          }
+        ]
+      },
+      "timelineItems": {
+        "nodes": [
+          {
+            "isCrossRepository": false,
+            "source": {
+              "__typename": "Issue",
+              "number": 762
+            }
+          },
+          {
+            "isCrossRepository": false,
+            "source": {
+              "__typename": "PullRequest",
+              "number": 832
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

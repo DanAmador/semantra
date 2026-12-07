@@ -1,0 +1,8 @@
+/* Self-hosted Geist (design.md Typography). Individual
+   weight files (not the full index.css) keep the bundle to exactly the
+   weights the app uses: 400/500/600 sans, 400 mono for data literals.
+   The tab's build only: an embedded build takes its host's fonts (plugin spec §4). */
+@import '@fontsource/geist-sans/400.css';
+@import '@fontsource/geist-sans/500.css';
+@import '@fontsource/geist-sans/600.css';
+@import '@fontsource/geist-mono/400.css';

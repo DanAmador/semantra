@@ -1,0 +1,6 @@
+# For embed_corpus.py. vrt_to_corpus.py needs only Python itself.
+# onnxruntime is pinned to the version transformers.js runs in the app (see embed_corpus.py).
+numpy
+onnxruntime==1.30.0
+tokenizers
+huggingface_hub

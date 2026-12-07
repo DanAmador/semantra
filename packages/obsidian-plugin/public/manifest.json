@@ -1,0 +1,9 @@
+{
+  "id": "semantra",
+  "name": "Semantra",
+  "version": "0.1.0",
+  "minAppVersion": "1.10.0",
+  "description": "See your vault as an interactive graph of notes, folders, tags and links. Opens and previews notes in place, and opens a vault in the Semantra platform.",
+  "author": "Dan Amador",
+  "isDesktopOnly": true
+}

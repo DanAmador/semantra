@@ -1,0 +1,248 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Paper and ink (#128), the grouping prototype's look: a paper page,
+       white floating cards, ink text, calm rules and ONE signal colour
+       (#e0482a) for focus. Text pairs pass WCAG AA; paperTheme.test.ts
+       computes every ratio. The remapped Tailwind scales that dark-first
+       class names use live in tailwind.config.cjs. */
+    color-scheme: light;
+    --background: 42 27.8% 92.9%; /* paper #f2efe8 */
+    --foreground: 51 9.1% 15.1%; /* ink-2 #2a2923 */
+    --card: 48 100% 99%; /* card #fffefa */
+    --card-foreground: 51 9.1% 15.1%;
+    --popover: 48 100% 99%;
+    --popover-foreground: 51 9.1% 15.1%;
+    --primary: 51 18.9% 7.3%; /* ink #16150f: the black Share button */
+    --primary-foreground: 50 33.3% 96.5%; /* paper #f9f8f3 */
+    --secondary: 44 21.6% 90%; /* #ebe8e0 */
+    --secondary-foreground: 51 9.1% 15.1%;
+    --muted: 44 21.6% 90%;
+    --muted-foreground: 42 7.3% 34.7%; /* #5f5b52, 5.9:1 on paper */
+    --accent: 44 21.6% 90%; /* hover wash, the prototype's ink tint */
+    --accent-foreground: 51 18.9% 7.3%;
+    --destructive: 4 76.5% 40%; /* #b42318, a red apart from the signal */
+    --destructive-foreground: 48 100% 99%;
+    /* `text-destructive`: the red as text. On paper the fill itself reads (5.7:1). */
+    --destructive-text: 4 76.5% 40%;
+    --border: 45 18.6% 83.1%; /* rule #dcd8cc */
+    --input: 43 15.8% 77.6%; /* #cfcabd */
+    --ring: 10 74.6% 52.2%; /* the signal #e0482a */
+    /* `text-signal`: signal-coloured small text, the deep signal #a5351f (5.8:1 on paper; the
+       signal itself is 3.6:1, fine for marks and rings, too faint for text). */
+    --signal-text: 9.9 68.4% 38.4%;
+    --radius: 0.75rem;
+
+    /* Font stacks (design.md tokens.css). Geist self-hosted via @fontsource
+       above; system-ui/monospace are the fallback until the woff2 loads. */
+    --font-display: 'Geist Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Geist Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Safe-area insets (notches/home-indicators on iOS with viewport-fit=cover).
+       0px fallback keeps these harmless on browsers without env() support.
+       Not consumed anywhere yet — infra for sheets/chrome (MB9/D14/MB13) that
+       need to sit clear of the physical screen edge. */
+    --safe-area-inset-top: env(safe-area-inset-top, 0px);
+    --safe-area-inset-right: env(safe-area-inset-right, 0px);
+    --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-area-inset-left: env(safe-area-inset-left, 0px);
+  }
+
+  :root[data-theme="dark"] {
+    /* Dark (#131): the same calm design inverted. An ink canvas, cards one
+       step lighter, paper-tinted text, the paper Share button, and the same
+       signal lifted a little so it keeps its weight on ink. `<html
+       data-theme>` is set by src/shared/lib/theme/themeStore.ts (and by the
+       inline script in index.html before first paint). paperTheme.test.ts
+       computes every ratio. */
+    color-scheme: dark;
+    --background: 48 10.6% 9.2%; /* ink canvas #1a1915 */
+    --foreground: 42.9 26.9% 89.8%; /* paper text #ece8de */
+    --card: 50 9.4% 12.5%; /* card #23221d, a step lighter than the canvas */
+    --card-foreground: 42.9 26.9% 89.8%;
+    --popover: 50 9.4% 12.5%;
+    --popover-foreground: 42.9 26.9% 89.8%;
+    --primary: 42 27.8% 92.9%; /* paper #f2efe8: the Share button, inverted */
+    --primary-foreground: 51.4 18.9% 7.3%; /* ink #16150f */
+    --secondary: 51.4 8.6% 15.9%; /* #2c2b25 */
+    --secondary-foreground: 42.9 26.9% 89.8%;
+    --muted: 51.4 8.6% 15.9%;
+    --muted-foreground: 45 8% 60.8%; /* #a39f93, 6.0:1 on a card */
+    --accent: 46.7 9.5% 18.6%; /* hover wash #34322b */
+    --accent-foreground: 50 33.3% 96.5%;
+    --destructive: 4.8 62% 47.5%; /* #c43a2e, a red apart from the signal */
+    --destructive-foreground: 48 100% 99%;
+    /* `text-destructive`: the same red lifted, #dd776e (5.3:1 on a card; the fill is 3.0:1). */
+    --destructive-text: 4.8 62% 65%;
+    --border: 46.7 8.4% 21%; /* rule #3a3831 */
+    --input: 43.6 8.7% 24.9%; /* #45423a */
+    --ring: 10.3 81.4% 57.8%; /* the signal, lifted: #eb5a3c */
+    /* `text-signal`: the signal lifted a step more for small text, #e77059 (5.2:1 on a card). */
+    --signal-text: 9.7 74.7% 62.7%;
+  }
+
+  html {
+    font-size: 16px;
+    /* Kills the page-level rubber-band/pull-to-refresh chain over the scene
+       canvas (this is a single-route SPA, so html/body doubles as the scene
+       route root). Panels/sheets opt back into their own scroll via
+       overscroll-behavior: contain below so their internal lists still work. */
+    overscroll-behavior: none;
+    /* No double-tap zoom (and no tap delay waiting for one) anywhere: a second
+       tap on the chrome zoomed the whole page on a phone. Lists still pan, the
+       canvas keeps its own `touch-action: none`, and page pinch-zoom is held
+       off by `usePreventPageZoom`. */
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 1024px) {
+    html {
+      font-size: 15px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    html {
+      font-size: 14px;
+    }
+  }
+
+  /* iOS zooms the page into any field under 16px when it takes focus, and leaves it zoomed.
+     Every field is 16px on a touch screen: `!important` because the fields' own text-sm/xs
+     classes would otherwise win. (Not `maximum-scale=1`, which also stops people zooming.) */
+  @media (max-width: 768px), (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: max(16px, 1em) !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    html {
+      font-size: 13px;
+    }
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    min-height: 100vh; /* fallback for browsers without dvh support */
+    min-height: 100dvh; /* tracks the visual viewport as mobile browser chrome collapses/expands */
+    margin: 0;
+    overscroll-behavior: none;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-body);
+  }
+}
+
+/* Shared glass panel — floating surfaces, scene panels, docks */
+@layer components {
+  .glass-panel {
+    @apply rounded-2xl border border-white/15 bg-slate-900/80 shadow-xl backdrop-blur-2xl overscroll-contain;
+  }
+
+  /* Shared "chrome" touch-action class: apply to a control-layer container
+     (toolbars, nav bars, floating control clusters) — NOT per-button.
+     touch-action's used value is computed from an element and all its
+     ancestors, so setting this once on a container disables the double-tap-
+     to-zoom / delayed-tap gesture for every descendant button without
+     redeclaring it on each one. `html` now sets it for the whole page, so
+     this is only needed under a container that sets something wider. */
+  .touch-chrome {
+    touch-action: manipulation;
+  }
+
+  .node-details-tree-container,
+  .node-details-tabs-container {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 300px) {
+    .node-tree-meta-optional {
+      display: none;
+    }
+  }
+
+  @container (max-width: 340px) {
+    .node-details-tab-label {
+      display: none;
+    }
+  }
+}
+
+/* Drag handle - unified rules for all browsers */
+.panel-drag-handle {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.panel-drag-handle:active {
+  cursor: grabbing;
+}
+
+/* Safari-specific enhancements for better touch handling */
+@supports (-webkit-appearance: none) {
+  .panel-drag-handle {
+    -webkit-touch-callout: none;
+  }
+}
+
+/* Radial Menu - allow pointer events to pass through outside menu area */
+/* The SVG is 300x300 but only the circular area (innerRadius to outerRadius) should be interactive */
+.__rrm-menu {
+  pointer-events: none;
+}
+
+/* Re-enable pointer events only on interactive menu elements */
+.__rrm-menu path,
+.__rrm-menu circle,
+.__rrm-menu g,
+.__rrm-menu text {
+  pointer-events: auto;
+}
+
+/* Canvas platform hygiene - prevent native context menu and touch callouts */
+canvas {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Radix ScrollArea viewports back scene panels' internal scroll lists
+   (BasePanel and friends consume shared/ui/primitives/scroll-area.tsx; any
+   future sheet content built on the same primitive inherits this for free).
+   Contain their scroll so reaching the top/bottom of a list doesn't chain
+   into the page and re-trigger pull-to-refresh over the canvas. */
+[data-radix-scroll-area-viewport] {
+  overscroll-behavior: contain;
+}
+
+/* Reduced motion (design.md, Motion): menus, popovers and dialogs keep their
+   fade but never zoom or slide. These redefine `tailwindcss-animate`'s enter
+   and exit keyframes (emitted with the utilities above, so these come later
+   and win) without the transform, which also leaves a dialog's own centring
+   transform alone. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes enter {
+    from {
+      opacity: var(--tw-enter-opacity, 1);
+    }
+  }
+  @keyframes exit {
+    to {
+      opacity: var(--tw-exit-opacity, 1);
+    }
+  }
+}

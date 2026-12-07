@@ -1,0 +1,418 @@
+import {
+  ChevronDown,
+  MousePointer2,
+  Pin,
+  Type,
+} from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { MathUtils } from "three";
+import { useShallow } from "zustand/react/shallow";
+
+import { useQueryProjection } from "@/entities/query/lib/useQueryProjection";
+import { VECTOR_HOST } from "@/entities/query/lib/wikidataVectorClient";
+import { selectActiveQueryId } from "@/entities/query/model/queryProjection";
+import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import {
+  deriveSinkResultDisplay,
+  useSemanticQueryResultStore,
+} from "@/entities/query/store/semanticQueryResultStore";
+import { useQueryNodeAttributes } from "@/features/interaction/hooks";
+import { useSinkSelectionStore } from "@/features/interaction/state/sinkSelectionStore";
+import type { SemanticShellFieldParams } from "@/features/scene/graph/simulation/domain/forceEngine/forceParams";
+import { useSinkErrorStore } from "@/features/scene/graph/simulation/state";
+import {
+  isRowLabelActive,
+  toggleRowLabel,
+} from "@/features/scene/query-explorer/registry/rowLabelCommands";
+import { RowProjectionControl } from "@/features/scene/query-explorer/registry/RowProjectionControl";
+import { useQueryRegistry } from "@/features/scene/query-explorer/registry/useQueryRegistry";
+import { SemanticResultTable } from "@/features/scene/query-explorer/SemanticResultTable";
+import {
+  countSinksWithMembers,
+  runArrangeSinks,
+} from "@/features/scene/ui/arrangeSinksCommand";
+import { classifySinkError } from "@/features/scene/ui/semanticSinkErrorState";
+import {
+  patchSemanticSink,
+  patchSemanticSinkShell,
+} from "@/features/scene/ui/semanticSinkInteractions";
+import {
+  resolveSemanticSinkEditorSnapshot,
+  SEMANTIC_SINK_SPEC_ID,
+} from "@/features/scene/ui/semanticSinkModel";
+import { SinkErrorNotice } from "@/features/scene/ui/SinkErrorNotice";
+import { useBackoffCountdown } from "@/features/scene/ui/useBackoffCountdown";
+import { cn } from "@/shared/lib/utils";
+import { useSimulationConfigStore } from "@/shared/store";
+import type { SemanticShellSinkDescriptor } from "@/shared/types/forces";
+import {
+  Button,
+  ColorPicker,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  Slider,
+  TextField,
+} from "@/shared/ui";
+
+const EMPTY_SINKS: SemanticShellSinkDescriptor<unknown>[] = [];
+
+const useSemanticSinkEditorState = (targetId: string | null) => {
+  const sinks = useSimulationConfigStore(
+    useShallow((state) => {
+      const spec = state.getForceSpecById(SEMANTIC_SINK_SPEC_ID);
+      const params = (spec?.params ?? {}) as SemanticShellFieldParams;
+      return params.sinks ?? EMPTY_SINKS;
+    }),
+  );
+  const sinkError = useSinkErrorStore((state) =>
+    targetId ? state.errorBySinkId.get(targetId) : undefined,
+  );
+
+  return resolveSemanticSinkEditorSnapshot(targetId, sinks, sinkError);
+};
+
+export const SemanticSinkEditor = ({
+  targetId,
+  onClose,
+  showHeader = true,
+  compact = false,
+}: {
+  targetId: string | null;
+  onClose?: () => void;
+  showHeader?: boolean;
+  compact?: boolean;
+}) => {
+  const state = useSemanticSinkEditorState(targetId);
+
+  const handleDeselect = useCallback(
+    (event: React.MouseEvent) => {
+      event.stopPropagation();
+      useSinkSelectionStore.getState().selectSink(null);
+      onClose?.();
+    },
+    [onClose],
+  );
+
+  const handleQueryChange = useCallback(
+    (next: string) => {
+      if (!targetId) return;
+      patchSemanticSink(targetId, { queryText: next });
+    },
+    [targetId],
+  );
+
+  const handleColorChange = useCallback(
+    (next: number) => {
+      if (!targetId) return;
+      patchSemanticSink(targetId, { color: next });
+    },
+    [targetId],
+  );
+
+  const handleThresholdChange = useCallback(
+    (value: number[]) => {
+      if (!targetId) return;
+      const next = value[0] ?? state.threshold01;
+      patchSemanticSink(targetId, { threshold01: MathUtils.clamp(next, 0, 1) });
+    },
+    [targetId, state.threshold01],
+  );
+
+  const handleRadiusChange = useCallback(
+    (value: number[]) => {
+      if (!targetId) return;
+      const next = value[0] ?? state.radius01;
+      patchSemanticSinkShell(targetId, {
+        radius01: MathUtils.clamp(next, 0, 1),
+      });
+    },
+    [targetId, state.radius01],
+  );
+
+  // "Arrange sinks" is an explicit action, never continuous. Places sinks by
+  // embedding-space overlap; command logic lives in arrangeSinksCommand.ts, this
+  // component just owns the `arranging` UI state and orchestrates the call.
+  const semanticEntries = useSemanticQueryResultStore((s) => s.entries);
+  const sinksWithMembers = useMemo(
+    () => countSinksWithMembers(semanticEntries),
+    [semanticEntries],
+  );
+  const [arranging, setArranging] = useState(false);
+
+  const handleArrangeSinks = useCallback(async () => {
+    await runArrangeSinks(setArranging);
+  }, []);
+
+  if (!targetId || !state.sink) {
+    return (
+      <div className="text-[11px] text-slate-500">
+        No semantic sink selected.
+      </div>
+    );
+  }
+
+  return (
+    <div className={compact ? "space-y-2" : "space-y-3"}>
+      {showHeader && (
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+            Semantic Sink
+          </div>
+          <div className="flex items-center gap-1.5">
+            {sinksWithMembers >= 2 && (
+              <button
+                type="button"
+                className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/10 disabled:opacity-50"
+                onClick={handleArrangeSinks}
+                disabled={arranging}
+                title="Place sinks by embedding-space overlap"
+              >
+                {arranging ? "Arranging…" : "Arrange sinks"}
+              </button>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/10"
+                onClick={handleDeselect}
+              >
+                Deselect
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2">
+        <TextField
+          value={state.queryText}
+          onChange={handleQueryChange}
+          onCommit={handleQueryChange}
+          placeholder="Semantic query"
+          className="min-w-0 flex-1"
+          inputClassName="text-[11px]"
+          mono
+        />
+        <ColorPicker
+          value={state.colorValue}
+          onChange={handleColorChange}
+          compact
+          className="mb-0"
+        />
+      </div>
+
+      <SemanticSinkToggles targetId={targetId} />
+
+      <SinkErrorNotice error={classifySinkError(state.sinkError)} />
+
+      <SemanticSinkFieldControls
+        threshold01={state.threshold01}
+        radius01={state.radius01}
+        onThresholdChange={handleThresholdChange}
+        onRadiusChange={handleRadiusChange}
+      />
+
+      <SemanticSinkMatchesSection targetId={targetId} />
+    </div>
+  );
+};
+
+/**
+ * Compact toggle rail for a sink's underlying query, the same affordances a
+ * {@link QueryRow} exposes on hover (activate as click target, label its nodes,
+ * pin them, project its neighborhood), surfaced inline in the sink editor. The
+ * sink's query is registered with `sinkId === targetId`, so we look up its
+ * {@link QueryListItem} from the registry and drive the shared row commands.
+ */
+const SemanticSinkToggles = ({ targetId }: { targetId: string }) => {
+  const items = useQueryRegistry();
+  const item = useMemo(
+    () => items.find((i) => i.sinkId === targetId),
+    [items, targetId],
+  );
+
+  const activeQueryId = useQueryProjection(selectActiveQueryId);
+  const setActiveQuery = useNamedQueryStore((s) => s.setActiveQuery);
+  const isSolicitingLabels = useNamedQueryStore((s) =>
+    item ? isRowLabelActive(item, s.queries) : false,
+  );
+  const { isPinned, togglePin } = useQueryNodeAttributes(item?.nodeIds ?? []);
+
+  if (!item) return null;
+
+  const isActive = activeQueryId === item.id;
+
+  return (
+    <div className="flex items-center gap-0.5">
+      <Button
+        size="sm"
+        variant="ghost"
+        className={cn(
+          "h-6 w-6 shrink-0 p-0 transition-colors",
+          isActive ? "text-violet-400" : "text-slate-500 hover:text-violet-400",
+        )}
+        onClick={() => setActiveQuery(isActive ? null : item.id)}
+        aria-pressed={isActive}
+        aria-label={isActive ? "Deactivate query" : "Activate query"}
+        title={
+          isActive ? "Active query. Click to deactivate" : "Make active query"
+        }
+      >
+        <MousePointer2 className="h-3 w-3" />
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        className={cn(
+          "h-6 w-6 shrink-0 p-0 transition-colors",
+          isSolicitingLabels
+            ? "text-emerald-400"
+            : "text-slate-500 hover:text-emerald-400",
+        )}
+        onClick={() => toggleRowLabel(item)}
+        aria-pressed={isSolicitingLabels}
+        aria-label={
+          isSolicitingLabels
+            ? "Hide labels for this sink's nodes"
+            : "Show labels for this sink's nodes"
+        }
+        title={
+          isSolicitingLabels
+            ? "Labels on. Click to hide"
+            : "Show labels for this sink's nodes"
+        }
+      >
+        <Type className="h-3 w-3" />
+      </Button>
+      {item.nodeIds.length > 0 && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className={cn(
+            "h-6 w-6 shrink-0 p-0 transition-colors",
+            isPinned
+              ? "text-cyan-400 hover:text-cyan-300"
+              : "text-slate-500 hover:text-cyan-400",
+          )}
+          onClick={togglePin}
+          aria-pressed={isPinned}
+          aria-label={isPinned ? "Unpin sink nodes" : "Pin sink nodes"}
+          title={isPinned ? "Pinned. Click to unpin" : "Pin sink nodes"}
+        >
+          <Pin className="h-3 w-3" />
+        </Button>
+      )}
+      <RowProjectionControl item={item} />
+    </div>
+  );
+};
+
+const SemanticSinkFieldControls = ({
+  threshold01,
+  radius01,
+  onThresholdChange,
+  onRadiusChange,
+}: {
+  threshold01: number;
+  radius01: number;
+  onThresholdChange: (value: number[]) => void;
+  onRadiusChange: (value: number[]) => void;
+}) => (
+  <div className="space-y-2 rounded-md border border-white/10 bg-slate-950/30 p-2">
+    <div className="flex items-center gap-3 text-[11px]">
+      <span className="w-16 font-semibold text-slate-400">Threshold</span>
+      <div className="flex-1 py-1">
+        <Slider
+          value={[threshold01]}
+          onValueChange={onThresholdChange}
+          min={0}
+          max={1}
+          step={0.01}
+        />
+      </div>
+      <span className="w-8 text-right font-mono text-slate-300">
+        {Math.round(threshold01 * 100)}%
+      </span>
+    </div>
+    <div className="flex items-center gap-3 text-[11px]">
+      <span className="w-16 font-semibold text-slate-400">Radius</span>
+      <div className="flex-1 py-1">
+        <Slider
+          value={[radius01]}
+          onValueChange={onRadiusChange}
+          min={0}
+          max={1}
+          step={0.01}
+        />
+      </div>
+      <span className="w-8 text-right font-mono text-slate-300">
+        {radius01.toFixed(2)}
+      </span>
+    </div>
+  </div>
+);
+
+const SemanticSinkMatchesSection = ({ targetId }: { targetId: string }) => {
+  const entry = useSemanticQueryResultStore(
+    (state) => state.entries[`semantic:sink:${targetId}`],
+  );
+  const cooldownSeconds = useBackoffCountdown(VECTOR_HOST);
+  const [open, setOpen] = useState(true);
+  const display = deriveSinkResultDisplay(
+    entry,
+    cooldownSeconds > 0
+      ? { untilTs: Date.now() + cooldownSeconds * 1000 }
+      : null,
+  );
+  const fetchingSources =
+    entry?.statuses.filter((status) => status.status === "fetching").length ??
+    0;
+
+  // Tri-state: `unavailable` when the score failed with nothing cached, `stale (n)`
+  // when serving last-known matches during an outage, otherwise the scored count.
+  const influenceLabel =
+    display?.kind === "waiting"
+      ? "Influence (waiting for Similar)"
+      : display?.kind === "unavailable"
+      ? "Influence (unavailable)"
+      : display?.kind === "stale"
+        ? `Influence (${display.count}, stale)`
+        : `Influence (${display?.kind === "scored" ? display.count : 0})`;
+  const activityLabel =
+    fetchingSources > 0
+      ? `${influenceLabel} · scoring ${fetchingSources} source${fetchingSources === 1 ? "" : "s"}`
+      : influenceLabel;
+
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="flex w-full items-center justify-between rounded-md border border-white/10 bg-slate-950/30 px-2 py-1.5 text-[10px] uppercase tracking-wide text-slate-400 hover:text-slate-200">
+        <span
+          className={
+            fetchingSources > 0 ? "animate-pulse text-cyan-300" : undefined
+          }
+        >
+          {activityLabel}
+        </span>
+        <ChevronDown
+          className={`h-3 w-3 transition-transform ${open ? "" : "-rotate-90"}`}
+        />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="pt-2">
+        <SemanticResultTable
+          rows={entry?.rows ?? []}
+          threshold01={Number(entry?.descriptor.params.threshold01 ?? 0.35)}
+          title="Scene node influence"
+          subtitle={
+            fetchingSources > 0
+              ? "Scoring source vectors. Positions will update as results arrive."
+              : "Only materialized nodes affect sink physics."
+          }
+          maxRows={16}
+          sceneOnly
+          showProject={false}
+        />
+      </CollapsibleContent>
+    </Collapsible>
+  );
+};

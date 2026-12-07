@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1DsbuD8WtFKptlQ73NV+awYNuo/j/Mp8HJVXtA2UoN8='; style-src 'sha256-kgQbo3DYIDvPkzDLjEP9MPrl2DGLqw7atVBwRVB2G1A='; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Back to Obsidian</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 32rem; padding: 0 1rem; line-height: 1.5; color: #2a2923; background: #f2efe8; }
+      a { color: #a5351f; }
+    </style>
+  </head>
+  <body>
+    <h1>Back to Obsidian</h1>
+    <p id="message">Returning to Obsidian. If nothing happens, open Obsidian and sign in again.</p>
+    <p><a id="back" href="obsidian://">Open Obsidian</a></p>
+    <script>
+      (function () {
+        // Supabase sent the browser here with a one-time code (Obsidian plugin spec §13, R24). The
+        // code is useless without the verifier kept in Obsidian, so it goes back there, and only it:
+        // the target is fixed, the code is checked and encoded, and nothing else is forwarded.
+        var code = new URLSearchParams(window.location.search).get("code");
+        var message = document.getElementById("message");
+        var back = document.getElementById("back");
+        window.history.replaceState(null, "", window.location.pathname);
+        if (!code || !/^[A-Za-z0-9_-]{16,128}$/.test(code)) {
+          message.textContent = "Sign-in did not finish. Go back to Obsidian and try again.";
+          return;
+        }
+        var target = "obsidian://semantra?do=auth&code=" + encodeURIComponent(code);
+        back.setAttribute("href", target);
+        window.location.replace(target);
+      })();
+    </script>
+  </body>
+</html>

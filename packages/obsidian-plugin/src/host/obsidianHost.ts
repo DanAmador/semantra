@@ -1,0 +1,297 @@
+// packages/obsidian-plugin/src/host/obsidianHost.ts
+import type { VaultIndexSnapshot } from "@semantra/core";
+import type { App, HoverParent, Plugin } from "obsidian";
+
+import {
+  createHostCommands,
+  createHostValue,
+  type HostCommands,
+  type HostDrops,
+  isHttpsAddress,
+  type HostPort,
+  type HostTheme,
+  type HostValue,
+} from "../../../web/src/shared/host/hostPort";
+
+import { canReadDrag, dragSummary, draggableOf, dragSupport, itemsFromDraggable, itemsFromUriText } from "./dragItems";
+import { readIndexSnapshot, type ObsidianRuntime } from "./indexSnapshot";
+import { readLinkPassage } from "./linkPassage";
+
+/**
+ * A file in the plugin's own folder, by plain name (ticket 022: Similar's Worker and its WASM, read
+ * the first time Similar runs). Only a name with no folder in it is read, so nothing outside the
+ * plugin's folder can be asked for.
+ */
+export const readPluginFile =
+  (app: Pick<App, "vault">, pluginDir: string) =>
+  async (name: string): Promise<ArrayBuffer> => {
+    if (!/^[\w.-]+$/.test(name) || name.startsWith(".")) throw new Error(`"${name}" is not a file name.`);
+    const path = `${pluginDir}/${name}`;
+    if (!(await app.vault.adapter.exists(path))) throw new Error(`${path} is missing.`);
+    return app.vault.adapter.readBinary(path);
+  };
+
+/** How long a burst of edits, renames and resolves waits before one re-read (ticket 003: debounced). */
+export const SEND_DEBOUNCE_MS = 500;
+
+export interface VaultRead {
+  at: number;
+  ms: number;
+  reason: string;
+  notes: number;
+}
+
+export interface ObsidianHost extends HostPort {
+  commands: HostCommands;
+  drops: HostDrops;
+  activeNoteValue: HostValue<string | null> & { set(value: string | null): void };
+  themeValue: HostValue<HostTheme> & { set(value: HostTheme): void };
+  /** Read the index now (the view opening, a command). */
+  refresh(reason?: string): void;
+  dispose(): void;
+  /** The last read: when, how long it took, and why (ticket 014 measures with it). */
+  lastRead(): VaultRead | null;
+  /** The view whose `hoverPopover` holds the page previews; null while no Semantra view is open. */
+  setHoverParent(parent: HoverParent | null): void;
+  /** Whether the open note is followed (the "Follow the open note" setting). Off clears it; on takes the open one. */
+  setFollow(on: boolean): void;
+  /** Hand a sign-in code that came back through `obsidian://semantra` to the app (ticket 012). */
+  emitAuthReturn(code: string): void;
+  /** Tell the app the files Similar was missing are fetched (the person turned it on in settings, ticket 037). */
+  emitAssetsReady(): void;
+}
+
+/**
+ * Obsidian as Semantra's host (plugin spec §6 and §8). Reads Obsidian's index into a snapshot when
+ * asked, and again, debounced, whenever Obsidian re-indexes, renames, deletes or creates a file, a Canvas file is
+ * modified, or Obsidian finishes resolving links (R13: a first read taken before links were resolved heals itself).
+ * Imports Obsidian's types only; the runtime comes in through `runtime`.
+ */
+export const createObsidianHost = (
+  app: App,
+  plugin: Pick<Plugin, "registerEvent">,
+  runtime: ObsidianRuntime,
+  options: {
+    viewType?: string;
+    hoverSource?: string;
+    pluginDir?: string;
+    /** The public edition's: asks, fetches and keeps Similar's files (ticket 037). Wins over `pluginDir`. */
+    readAsset?: NonNullable<HostPort["readAsset"]>;
+    /**
+     * The vector index file shared with the CLI (tickets 026, 031), offered wherever `readAsset` is. The host exposes
+     * it to the app and stops it with the host.
+     */
+    vectorIndex?: NonNullable<HostPort["vectorIndex"]> & { dispose?(): void };
+    /** The properties whose links are `up` and `related` links (the settings), read at each vault read. */
+    linkKeys?: () => { up: string[]; related: string[] };
+  } = {},
+): ObsidianHost => {
+  const vault = createHostValue<VaultIndexSnapshot | null>(null);
+  const activeNoteValue = createHostValue<string | null>(null);
+  const themeValue = createHostValue<HostTheme>({ mode: "light" });
+  const commands = createHostCommands();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let reading = false;
+  let again: string | null = null;
+  let disposed = false;
+  let last: VaultRead | null = null;
+  let hoverParent: HoverParent | null = null;
+  let following = true;
+  const authListeners = new Set<(code: string) => void>();
+  let pendingAuth: string | null = null;
+  const assetListeners = new Set<() => void>();
+
+  const send = async (reason: string) => {
+    if (disposed) return;
+    if (reading) {
+      again = reason;
+      return;
+    }
+    reading = true;
+    try {
+      let why: string | null = reason;
+      while (why && !disposed) {
+        again = null;
+        const started = performance.now();
+        const snapshot = await readIndexSnapshot(app, runtime);
+        if (disposed) break;
+        last = { at: Date.now(), ms: Math.round(performance.now() - started), reason: why, notes: snapshot.notes.length };
+        console.info("Semantra: vault read", last);
+        const keys = options.linkKeys?.();
+        vault.set(keys ? { ...snapshot, upKeys: keys.up, relatedKeys: keys.related } : snapshot);
+        why = again;
+      }
+    } catch (error) {
+      console.error("Semantra could not read the vault index.", error);
+    } finally {
+      reading = false;
+    }
+  };
+
+  const schedule = (reason: string) => () => {
+    if (disposed) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => void send(reason), SEND_DEBOUNCE_MS);
+  };
+
+  plugin.registerEvent(app.metadataCache.on("changed", schedule("changed")));
+  plugin.registerEvent(app.metadataCache.on("resolved", schedule("resolved")));
+  plugin.registerEvent(app.vault.on("rename", schedule("rename")));
+  plugin.registerEvent(app.vault.on("delete", schedule("delete")));
+  // Obsidian's metadata cache does not index Canvas files, so their edits arrive as a vault `modify` only.
+  const onModify = schedule("modify");
+  plugin.registerEvent(
+    app.vault.on("modify", (file) => {
+      if ((file as { extension?: string }).extension === "canvas") onModify();
+    }),
+  );
+  // `create` fires for every existing file while Obsidian loads: only listen once the layout is ready.
+  app.workspace.onLayoutReady(() => plugin.registerEvent(app.vault.on("create", schedule("create"))));
+
+  // Markdown notes only: an image or a PDF opened in the editor is no node of the Scene.
+  const followActive = (file: { path: string; extension: string } | null) => {
+    if (disposed || !following || !file || file.extension !== "md") return;
+    activeNoteValue.set(file.path);
+  };
+  plugin.registerEvent(app.workspace.on("file-open", followActive));
+  app.workspace.onLayoutReady(() => followActive(app.workspace.getActiveFile()));
+
+  // The probe (plugin spec §10): which way drags can be read, said once in the console for the owner's check.
+  const support = dragSupport(app);
+  console.info("Semantra: drag support", support);
+  // Each drag's shape is said the first time the Scene sees it, as a summary with no paths (info, not
+  // debug: the console shows debug lines only when asked).
+  let loggedDraggable: unknown = undefined;
+  let loggedTypes: string | null = null;
+  const drops: HostDrops = {
+    canRead: (event) => {
+      const types = [...(event.dataTransfer?.types ?? [])];
+      const draggable = draggableOf(app);
+      if (draggable !== loggedDraggable || types.join() !== loggedTypes) {
+        loggedDraggable = draggable;
+        loggedTypes = types.join();
+        console.info("Semantra: drag", { support, ...dragSummary(draggable), types, effectAllowed: event.dataTransfer?.effectAllowed });
+      }
+      return canReadDrag(support, draggable, types);
+    },
+    read: (event) => {
+      loggedDraggable = undefined;
+      loggedTypes = null;
+      const fromObsidian = support === "drag-manager" ? itemsFromDraggable(draggableOf(app)) : null;
+      return (
+        fromObsidian ??
+        itemsFromUriText(
+          event.dataTransfer?.getData("text/uri-list") || event.dataTransfer?.getData("text/plain") || "",
+          app.vault.getName(),
+          (path) => app.vault.getFileByPath(path)?.extension === "md",
+        )
+      );
+    },
+  };
+
+  return {
+    kind: "obsidian",
+    vault,
+    activeNote: activeNoteValue,
+    activeNoteValue,
+    theme: themeValue,
+    themeValue,
+    commands,
+    drops,
+    onCommand: commands.onCommand,
+    preferredLayout: "thin",
+    openNote: (path, event) => {
+      // Only a file in the vault opens: openLinkText would make a new note of a folder named x.md or
+      // of a note deleted since the last read.
+      const file = app.vault.getFileByPath(path);
+      if (!file) return;
+      const paneType = runtime.isModEvent(event);
+      if (paneType) {
+        void app.workspace.openLinkText(path, "", paneType);
+        return;
+      }
+      // A plain open (the Explore menu's or the Inspector's action) never replaces Semantra's own
+      // pane (spec R11) nor the core Graph view: the note opens in the last main-area leaf that is
+      // neither, else in a new tab, so Semantra (in the sidebar) stays visible beside it (ticket 231).
+      const recent = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
+      const kind = recent?.view.getViewType();
+      const keep = !recent || kind === options.viewType || kind === "graph" || kind === "localgraph";
+      const leaf = recent && !keep ? recent : app.workspace.getLeaf("tab");
+      void leaf.openFile(file);
+    },
+    setFollow: (on) => {
+      if (disposed) return;
+      following = on;
+      if (!on) activeNoteValue.set(null);
+      else followActive(app.workspace.getActiveFile());
+    },
+    setHoverParent: (parent) => {
+      hoverParent = parent;
+    },
+    hoverNote: (path, event, anchor) => {
+      // Obsidian previews attach to a view's hoverPopover; with no view open there is nothing to attach to.
+      // Like openNote, only a file in the vault: a hover never makes, opens or focuses anything.
+      if (!hoverParent || !app.vault.getFileByPath(path)) return;
+      try {
+        app.workspace.trigger("hover-link", {
+          event,
+          source: options.hoverSource ?? "semantra",
+          hoverParent,
+          targetEl: anchor,
+          linktext: path,
+          sourcePath: "",
+        });
+      } catch (error) {
+        console.warn("Semantra: a note preview failed.", error);
+      }
+    },
+    linkPassage: (source, target) => readLinkPassage(app, runtime, source, target),
+    // https only (the app's callers hand it nothing else; any other address is refused, never opened).
+    openExternal: (url) => {
+      if (isHttpsAddress(url)) runtime.openUrl(url);
+    },
+    // A code that comes while the app is not listening (the pane closed during the browser's
+    // sign-in) is kept, the last one only, for the next listener, as commands are (F6).
+    onAuthReturn: (listener) => {
+      authListeners.add(listener);
+      if (pendingAuth !== null) {
+        const code = pendingAuth;
+        pendingAuth = null;
+        listener(code);
+      }
+      return () => {
+        authListeners.delete(listener);
+      };
+    },
+    emitAuthReturn: (code) => {
+      if (authListeners.size === 0) {
+        pendingAuth = code;
+        return;
+      }
+      for (const listener of [...authListeners]) listener(code);
+    },
+    onAssetsReady: (listener) => {
+      assetListeners.add(listener);
+      return () => {
+        assetListeners.delete(listener);
+      };
+    },
+    emitAssetsReady: () => {
+      for (const listener of [...assetListeners]) listener();
+    },
+    ...(options.readAsset
+      ? { readAsset: options.readAsset }
+      : options.pluginDir
+        ? { readAsset: readPluginFile(app, options.pluginDir) }
+        : {}),
+    ...(options.vectorIndex ? { vectorIndex: options.vectorIndex } : {}),
+    refresh: (reason = "open") => void send(reason),
+    dispose: () => {
+      disposed = true;
+      clearTimeout(timer);
+      // The poll and the marker's beats end with the host.
+      options.vectorIndex?.dispose?.();
+    },
+    lastRead: () => last,
+  };
+};

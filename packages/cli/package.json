@@ -1,0 +1,28 @@
+{
+  "name": "@semantra/cli",
+  "version": "0.1.0",
+  "description": "semantra: search a vault of notes by meaning from the command line, with Obsidian closed.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "semantra": "./dist/semantra.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm --filter web exec vitest run --root ../cli test"
+  },
+  "devDependencies": {
+    "@huggingface/transformers": "4.3.1",
+    "@types/node": "^22.10.2",
+    "esbuild": "^0.25.12",
+    "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
+    "typescript": "^5.9.3"
+  }
+}

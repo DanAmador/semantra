@@ -1,0 +1,47 @@
+{
+  "version": 2,
+  "fileCount": 1,
+  "kinds": [],
+  "relations": [],
+  "containment": [],
+  "fields": {
+    "format": "node-link",
+    "id": "id",
+    "kind": "file_type",
+    "label": "label",
+    "assembly": null,
+    "position": null,
+    "cluster": "community",
+    "clusterName": "community_name",
+    "edgeKind": "relation",
+    "edgeId": null,
+    "confidence": "confidence",
+    "sourceLocation": "source_file:source_location"
+  },
+  "readings": {
+    "kinds": [
+      {
+        "kind": "code",
+        "roles": { "id": "hide", "file_type": "hide", "label": "name", "community": "group", "source_file": "path" }
+      },
+      {
+        "kind": "concept",
+        "roles": { "id": "hide", "file_type": "hide", "label": "name", "community": "group", "source_file": "path" }
+      },
+      {
+        "kind": "rationale",
+        "roles": { "id": "hide", "file_type": "hide", "label": "name", "community": "group", "source_file": "path" }
+      },
+      {
+        "kind": "document",
+        "roles": { "id": "hide", "file_type": "hide", "label": "name", "community": "group", "source_file": "path" }
+      }
+    ],
+    "relations": [
+      { "relation": "contains", "meaning": "containment" },
+      { "relation": "method", "meaning": "containment" }
+    ],
+    "linkDirection": "meaningful",
+    "hiddenLinkFields": ["relation"]
+  }
+}

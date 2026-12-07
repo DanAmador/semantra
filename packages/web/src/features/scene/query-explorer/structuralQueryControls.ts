@@ -1,0 +1,151 @@
+import { evictRemoteQueryCache } from "@/entities/query/lib/remoteQueryExecutor";
+import type { NamedQuery, NamedQueryStatus } from "@/entities/query/model/namedQuery";
+import { recomputeCompoundCount, useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { useSemanticQueryResultStore } from "@/entities/query/store/semanticQueryResultStore";
+import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
+import { retryNamedQuery } from "@/features/scene/query-explorer/restoreScene";
+
+const despawn = (nq: NamedQuery, status?: NamedQueryStatus) => {
+  const dataSourceStore = useSceneDataSourceStore.getState();
+
+  // A compound's children materialize under their own handles, never the
+  // parent's status, so despawn each child's subgraph individually.
+  if (nq.producer.kind === "compound") {
+    const namedStore = useNamedQueryStore.getState();
+    for (const child of nq.producer.children) {
+      // Pre-scoped persisted expansions reused the standalone seed id. Preserve
+      // that independent query when the expansion is removed; new producers
+      // use scoped child ids and never take this compatibility branch.
+      const standalone = namedStore.queries.find((query) => query.id === child.id);
+      if (standalone && standalone.id !== nq.id && standalone.enabled !== false) continue;
+      const childStatus = namedStore.status[child.handle];
+      const childSourceId =
+        child.producer.kind === "remote" ? child.producer.plan.sourceId : undefined;
+      const sourceId =
+        childSourceId ??
+        childStatus?.materializations?.[0]?.sourceId ??
+        status?.materializations?.[0]?.sourceId;
+      if (sourceId) dataSourceStore.despawnSubgraph(sourceId, child.id);
+    }
+    return;
+  }
+
+  const materializations = status?.materializations ?? [];
+  if (materializations.length > 0) {
+    for (const mat of materializations) {
+      dataSourceStore.despawnSubgraph(mat.sourceId, nq.id);
+    }
+    return;
+  }
+
+  // Run status is intentionally not persisted. The durable producer plan still
+  // names this query's graph claim after a reload, which lets an idle Scene
+  // Queries row remove what is presently materialized.
+  if (nq.producer.kind === "remote") {
+    dataSourceStore.despawnSubgraph(nq.producer.plan.sourceId, nq.id);
+  }
+};
+
+export const respawn = async (nq: NamedQuery, status?: NamedQueryStatus) => {
+  const dataSourceStore = useSceneDataSourceStore.getState();
+
+  // Mirrors despawn's compound branch: respawn each child's own subgraph, then
+  // recompute the parent's count or it's left showing stale/zero.
+  if (nq.producer.kind === "compound") {
+    const namedStore = useNamedQueryStore.getState();
+    for (const child of nq.producer.children) {
+      const childStatus = namedStore.status[child.handle];
+      for (const mat of childStatus?.materializations ?? []) {
+        await dataSourceStore.spawnSubgraph(mat.sourceId, child.id, mat.payload);
+      }
+    }
+    recomputeCompoundCount(nq);
+    return;
+  }
+
+  for (const mat of status?.materializations ?? []) {
+    await dataSourceStore.spawnSubgraph(mat.sourceId, nq.id, mat.payload);
+  }
+};
+
+/**
+ * Whether toggling on can replay a cached result. A remote query's cache is its
+ * `materializations` (an empty list is a cached empty claim); without one (never run,
+ * failed, or forgotten by {@link rerunStructuralQueries}) it has to run again.
+ */
+const hasCachedResult = (nq: NamedQuery, status: NamedQueryStatus): boolean =>
+  nq.producer.kind !== "remote" || status.materializations !== undefined;
+
+/**
+ * Non-destructive on/off for a structural query: toggling off despawns its
+ * materialized subgraphs from the scene; toggling on re-ingests the cached
+ * payloads, or runs the query again when it has none. The descriptor stays in
+ * the store either way.
+ */
+export const setStructuralEnabled = async (id: string, enabled: boolean): Promise<void> => {
+  const namedStore = useNamedQueryStore.getState();
+  const nq = namedStore.queries.find((q) => q.id === id);
+  if (!nq) return;
+  const status = namedStore.status[nq.handle];
+  namedStore.setEnabled(id, enabled);
+
+  if (!enabled) {
+    despawn(nq, status);
+    if (status) {
+      useNamedQueryStore.getState().setStatus(nq.handle, { ...status, enabled: false });
+    }
+    return;
+  }
+
+  if (!status || !hasCachedResult(nq, status)) {
+    await retryNamedQuery(id);
+    return;
+  }
+
+  await respawn(nq, status);
+
+  // Re-read via a fresh getState(): namedStore above is a pre-respawn snapshot,
+  // and merging off it would clobber the count respawn just recomputed.
+  const freshStore = useNamedQueryStore.getState();
+  const latestStatus = freshStore.status[nq.handle] ?? status;
+  freshStore.setStatus(nq.handle, {
+    ...latestStatus,
+    enabled,
+  });
+  if (nq.producer.kind === "sink") {
+    useSemanticQueryResultStore.getState().setEnabled(id, enabled);
+  }
+};
+
+/**
+ * Run queries again because their source changed under them: an imported Dataset read
+ * again in place (#144). Their cached fetches are dropped first. Each enabled query leaves
+ * the Scene, then runs fresh, one after another; all of them leave before any runs, so a
+ * node two of them share is built again from the new read rather than merged into its old
+ * attributes. A switched-off query forgets its cached result, so switching it on runs it
+ * instead of replaying a payload the source no longer gives. Ids, handles, `enabled` and
+ * labels stay as they were.
+ */
+export const rerunStructuralQueries = async (ids: readonly string[]): Promise<void> => {
+  const found = ids.flatMap((id) => useNamedQueryStore.getState().queries.find((q) => q.id === id) ?? []);
+  const enabled = found.filter((nq) => nq.enabled !== false);
+  for (const nq of found) {
+    if (nq.producer.kind === "remote") evictRemoteQueryCache(nq.producer.plan);
+    if (nq.enabled !== false || !useNamedQueryStore.getState().status[nq.handle]) continue;
+    useNamedQueryStore.getState().setStatus(nq.handle, { enabled: false });
+  }
+  for (const nq of enabled) despawn(nq, useNamedQueryStore.getState().status[nq.handle]);
+  for (const nq of enabled) await retryNamedQuery(nq.id);
+};
+
+/** Despawn (if currently spawned) and drop the descriptor entirely. */
+export const removeStructuralQuery = (id: string) => {
+  const namedStore = useNamedQueryStore.getState();
+  const nq = namedStore.queries.find((q) => q.id === id);
+  if (nq) {
+    const status = namedStore.status[nq.handle];
+    if (status && status.enabled !== false) despawn(nq, status);
+    namedStore.removeByHandle(nq.handle);
+  }
+  useSemanticQueryResultStore.getState().remove(id);
+};

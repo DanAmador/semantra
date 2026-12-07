@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "module": "Node16",
+    "moduleResolution": "node16",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@semantra/core": ["../core/index.ts"],
+      "@semantra/core/*": ["../core/*"]
+    }
+  },
+  "include": ["vite.config.mts", "privateConnectorBuild.ts"]
+}

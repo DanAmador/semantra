@@ -1,0 +1,79 @@
+/*
+ * dockview's `.dockview-theme-dark` (dockview-react 8.6.1, dist/styles/dockview.css), declaration for
+ * declaration, with its colours mapped to the Ember tokens of src/index.css so both of the app's
+ * themes follow. Those tokens are HSL triplets, hence `hsl(var(--token))`. Layout variables (sizes,
+ * radii, z-index, tab-group chips) are copied unchanged. `color-scheme` is left out on purpose: the
+ * app's `:root` already sets it per theme, and `dark` here would darken form controls in light mode.
+ */
+.dockview-theme-semantra {
+  --dv-paneview-active-outline-color: hsl(var(--ring));
+  --dv-tabs-and-actions-container-font-size: 13px;
+  --dv-tabs-and-actions-container-height: 35px;
+  --dv-drag-over-background-color: hsl(var(--ring) / 0.18);
+  --dv-drag-over-border-color: transparent;
+  --dv-edge-dock-indicator-color: hsl(var(--ring) / 0.9);
+  --dv-tabs-container-scrollbar-color: hsl(var(--muted-foreground));
+  --dv-icon-hover-background-color: hsl(var(--accent));
+  --dv-floating-box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --dv-floating-border: 1px solid hsl(var(--border));
+  --dv-overlay-z-index: var(--z-popover);
+  --dv-tab-font-size: inherit;
+  --dv-border-radius: 0px;
+  --dv-tab-margin: 0;
+  --dv-sash-color: transparent;
+  --dv-active-sash-color: hsl(var(--ring));
+  --dv-active-sash-transition-duration: 0.1s;
+  --dv-active-sash-transition-delay: 0.5s;
+  --dv-spacing-padding: 0px;
+  --dv-tab-border-radius: 0px;
+  --dv-sash-border-radius: 0px;
+  --dv-dropdown-border-radius: 0px;
+  --dv-tab-close-icon-size: inherit;
+  --dv-floating-group-border: none;
+  --dv-drag-over-border: none;
+  --dv-floating-group-dragging-opacity: 0.5;
+  --dv-floating-titlebar-height: 22px;
+  --dv-floating-titlebar-background-color: hsl(var(--card));
+  --dv-floating-titlebar-border-bottom: 1px solid hsl(var(--border));
+  --dv-tab-group-color-grey: hsl(var(--muted-foreground));
+  --dv-tab-group-color-blue: #1a73e8;
+  --dv-tab-group-color-red: hsl(var(--destructive));
+  --dv-tab-group-color-yellow: #f9ab00;
+  --dv-tab-group-color-green: #188038;
+  --dv-tab-group-color-pink: #d01884;
+  --dv-tab-group-color-purple: #a142f4;
+  --dv-tab-group-color-cyan: #007b83;
+  --dv-tab-group-color-orange: #e8710a;
+  --dv-tab-group-chip-padding: 4px 8px;
+  --dv-tab-group-chip-border-radius: 6px;
+  --dv-tab-group-chip-font-size: 11px;
+  --dv-tab-group-line-height: 2px;
+  --dv-tab-group-line-opacity: 0.6;
+
+  --dv-group-view-background-color: hsl(var(--background));
+  --dv-tabs-and-actions-container-background-color: hsl(var(--card));
+  --dv-activegroup-visiblepanel-tab-background-color: hsl(var(--card));
+  --dv-activegroup-hiddenpanel-tab-background-color: hsl(var(--muted));
+  --dv-inactivegroup-visiblepanel-tab-background-color: hsl(var(--muted));
+  --dv-inactivegroup-hiddenpanel-tab-background-color: hsl(var(--muted));
+  --dv-tab-divider-color: hsl(var(--border));
+  --dv-activegroup-visiblepanel-tab-color: hsl(var(--foreground));
+  --dv-activegroup-hiddenpanel-tab-color: hsl(var(--muted-foreground));
+  --dv-inactivegroup-visiblepanel-tab-color: hsl(var(--muted-foreground));
+  --dv-inactivegroup-hiddenpanel-tab-color: hsl(var(--muted-foreground));
+  --dv-separator-border: hsl(var(--border));
+  --dv-paneview-header-border-color: hsl(var(--border));
+}
+
+.dockview-theme-semantra .dv-drop-target-container .dv-drop-target-anchor.dv-drop-target-anchor-container-changed {
+  opacity: 0;
+  transition: none;
+}
+
+/* A keyboard-focused Panel tab shows the app's ring (inset, so the tab strip's overflow never clips it). */
+.dockview-theme-semantra .dv-tab:focus-visible,
+.dockview-theme-semantra .dv-tab:focus-within:has(:focus-visible) {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
