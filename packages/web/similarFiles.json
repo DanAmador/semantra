@@ -1,8 +1,8 @@
 {
   "semantra-embed-worker.js": {
-    "url": "https://graph.drevolan.com/similar/semantra-embed-worker.b05c2109668d.js",
-    "sha256": "b05c2109668dca117379f09c083ea8a523d5508f9120a349cefd9f7dd70b73f5",
-    "bytes": 587445
+    "url": "https://graph.drevolan.com/similar/semantra-embed-worker.edb7961c75c9.js",
+    "sha256": "edb7961c75c907166f19951232aa9046d5901cc641e63b8ee00fbdf86ad9c292",
+    "bytes": 587620
   },
   "ort-wasm-simd-threaded.asyncify.wasm": {
     "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/ort-wasm-simd-threaded.asyncify.wasm",
