@@ -241,6 +241,8 @@ const compileStep = (context: PlanCompileContext, step: PlanStep, index: number)
         timeline: { title, orderBy, values, bucketed, ...(labels ? { labels } : {}), ...(scope ? { scope: scope.source } : {}) },
       };
     }
+    case "path":
+      return fail("Drawing a path is not available here yet.");
   }
 };
 

@@ -50,6 +50,7 @@ const plan: Plan = {
   ],
   unresolved: ["milestone 7"],
   warnings: [],
+  suggestions: [],
 };
 
 const composer = () => screen.getByLabelText("Query composer");

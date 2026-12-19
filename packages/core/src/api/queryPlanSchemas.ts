@@ -133,12 +133,13 @@ export const GroupKeySchema = z.object({
 });
 export type PlanGroupKey = z.infer<typeof GroupKeySchema>;
 
-export const PLAN_STEP_KINDS = ["effect", "group", "timeline"] as const;
+export const PLAN_STEP_KINDS = ["effect", "group", "timeline", "path"] as const;
 
 /**
  * One thing the plan does. `effect`: `verb` on `target`. `group`: arrange by `keys` (within
  * `scope`). `timeline`: one cumulative Block per value of `orderBy` (within `scope`, arranged by
- * `keys` when given), named `title`.
+ * `keys` when given), named `title`. `path`: the route between the entities `from` and `to`
+ * (through `via` when given).
  */
 export const PlanStepSchema = z.object({
   step: z.enum(PLAN_STEP_KINDS),
@@ -148,10 +149,17 @@ export const PlanStepSchema = z.object({
   scope: SelectorSchema.optional(),
   title: z.string().optional(),
   orderBy: z.string().optional(),
+  /** `path`: the entities the route runs between, and an optional one it passes through. */
+  from: SelectorSchema.optional(),
+  to: SelectorSchema.optional(),
+  via: SelectorSchema.optional(),
 });
 export type PlanStep = z.infer<typeof PlanStepSchema>;
 
 export const MAX_PLAN_STEPS = 12;
+
+/** How many questions the graph can answer a plan may offer when it cannot answer the one asked. */
+export const MAX_PLAN_SUGGESTIONS = 3;
 
 export const PlanSchema = z.object({
   label: z.string().min(1),
@@ -160,6 +168,11 @@ export const PlanSchema = z.object({
   /** Things the request named that the Scene does not have. */
   unresolved: z.array(z.string()).default([]),
   warnings: z.array(z.string()).default([]),
+  /**
+   * When the request is none of a path, a neighbourhood, a filter or a group: no steps, and a few
+   * short questions this Scene can answer, written from its own kinds, fields and link names.
+   */
+  suggestions: z.array(z.string().trim().min(1)).max(MAX_PLAN_SUGGESTIONS).default([]),
 });
 export type Plan = z.infer<typeof PlanSchema>;
 

@@ -27,6 +27,7 @@ const plan = (kind: string): Plan => ({
   steps: [{ step: "effect", verb: "hide", target: { op: "kind", kind } }],
   unresolved: [],
   warnings: [],
+  suggestions: [],
 });
 
 describe("runPlanner", () => {

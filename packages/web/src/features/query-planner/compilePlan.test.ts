@@ -27,7 +27,7 @@ const context: PlanCompileContext = {
   groups: [group],
 };
 
-const planOf = (steps: Plan["steps"]): Plan => ({ label: "t", explanation: "", steps, unresolved: [], warnings: [] });
+const planOf = (steps: Plan["steps"]): Plan => ({ label: "t", explanation: "", steps, unresolved: [], warnings: [], suggestions: [] });
 
 describe("compilePlan", () => {
   it("compiles an effect over a kind and a condition, defaulting the comparison to =", () => {
