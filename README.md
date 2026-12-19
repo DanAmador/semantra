@@ -35,12 +35,17 @@ Free, open source, and it works without an account. Desktop only, Obsidian 1.10 
 Semantra runs inside Obsidian and reads your vault there. Nothing about your vault is uploaded. There
 is no account, no sign-in and nothing saved online, and the plugin collects no telemetry.
 
-The plugin uses the network for two things only, and only when you ask:
+The plugin uses the network only for these, and never sends your notes:
 
 - **Similar's one-time download**, if you say yes to it: the model files from Hugging Face
   (`huggingface.co`), and one runtime file (WebAssembly) from jsDelivr (`cdn.jsdelivr.net`) at a
   version pinned in the plugin. The details are below.
+- **Letters the built-in font lacks.** When a label in the graph uses a character the plugin's font
+  does not have (some scripts, symbols or emoji), the font data for it comes from jsDelivr
+  (`cdn.jsdelivr.net`). This happens by itself, only for those characters.
 - **Wikidata** (`www.wikidata.org`, `query.wikidata.org`), when you search or load from it.
+- **GitHub** (`api.github.com`), when you import a repository, and a SPARQL address, only one you
+  type yourself.
 
 The privacy policy is at https://graph.drevolan.com/privacy and the Impressum at
 https://graph.drevolan.com/impressum.

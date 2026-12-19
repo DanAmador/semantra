@@ -25,6 +25,11 @@ describe("privacy page", () => {
     expect(pluginPart).toMatch(/only if you load from Wikidata/);
   });
 
+  it("names the font data jsDelivr serves for letters the plugin's font lacks, and GitHub on import", () => {
+    expect(pluginPart).toMatch(/Font data for letters the plugin's font does not have/);
+    expect(pluginPart).toContain("api.github.com");
+  });
+
   it("says jsDelivr serves one runtime file and the script that runs it is not downloaded (ticket 294)", () => {
     expect(pluginPart).toMatch(/One runtime file, the WebAssembly file/);
     expect(pluginPart).toMatch(/The script that runs it is part of the plugin and is not downloaded/);

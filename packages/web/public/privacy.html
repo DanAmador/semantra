@@ -25,6 +25,8 @@
 <tr><th>Server</th><th>What for</th><th>When</th></tr>
 <tr><td><strong>Hugging Face</strong> (huggingface.co)</td><td>The files of the language model that finds similar notes (Xenova/paraphrase-multilingual-MiniLM-L12-v2), a fixed version of it.</td><td>Once, after you allow Similar. Kept on your device afterwards.</td></tr>
 <tr><td><strong>jsDelivr</strong> (cdn.jsdelivr.net)</td><td>One runtime file, the WebAssembly file (about 27 MB) that runs the model. It is checked against a fixed checksum. The script that runs it is part of the plugin and is not downloaded.</td><td>Once, after you allow Similar. Kept on your device afterwards.</td></tr>
+<tr><td><strong>jsDelivr</strong> (cdn.jsdelivr.net)</td><td>Font data for letters the plugin's font does not have, such as some scripts, symbols or emoji in a note title.</td><td>Only when a label in the graph shows such a letter. Your notes are not sent; jsDelivr sees which character ranges were asked for.</td></tr>
+<tr><td><strong>GitHub</strong> (api.github.com)</td><td>A public repository's releases, pull requests and issues.</td><td>Only when you import a repository.</td></tr>
 <tr><td><strong>Wikidata and Wikipedia</strong> (www.wikidata.org, query.wikidata.org, en.wikipedia.org, wd-vectordb.wmcloud.org)</td><td>Public data and short article summaries, only if you load from Wikidata. They receive your searches and the items you open.</td><td>Only when you use that source.</td></tr>
 </table>
 <p>Similar asks before it downloads anything. If you decline, nothing in the first two rows is fetched. The settings of the plugin show what is kept and let you remove the downloads.</p>
@@ -60,7 +62,8 @@
 <table>
 <tr><th>Recipient</th><th>For</th><th>Applies to</th></tr>
 <tr><td>Hugging Face</td><td>The model files</td><td>Plugin</td></tr>
-<tr><td>jsDelivr</td><td>The WebAssembly runtime file</td><td>Plugin</td></tr>
+<tr><td>jsDelivr</td><td>The WebAssembly runtime file, and font data for unusual letters</td><td>Plugin</td></tr>
+<tr><td>GitHub</td><td>Repository data, if you import a repository</td><td>Plugin</td></tr>
 <tr><td>Wikimedia Foundation</td><td>Wikidata and Wikipedia data</td><td>Plugin and website, if you load from Wikidata</td></tr>
 <tr><td>Render</td><td>Hosting the website and its server</td><td>Website only</td></tr>
 <tr><td>Supabase</td><td>Accounts, Saves, share links, the Wikidata cache</td><td>Website only</td></tr>
