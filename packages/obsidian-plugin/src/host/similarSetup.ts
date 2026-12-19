@@ -1,6 +1,8 @@
 // packages/obsidian-plugin/src/host/similarSetup.ts
 import { Notice, type App } from "obsidian";
 
+import { HOST_EMBED_FILES } from "../../../web/src/entities/query/lib/importedConnector/hostEmbed";
+
 import type { SemantraSettings } from "./settings";
 import { SIMILAR_NOTICES, SIMILAR_PROMPT } from "./similarCopy";
 import { createSimilarFiles, sha256Hex, type SimilarFiles, type SimilarPins } from "./similarFiles";
@@ -27,13 +29,16 @@ export interface SimilarControls {
 export const createPublicSimilar = (options: {
   app: App;
   pins: SimilarPins;
+  /** The Worker bundled in main.js (ticket 294), served by its name the app asks for. */
+  worker?: string | null;
   settings: Pick<SemantraSettings, "similar">;
   save: (next: Partial<SemantraSettings>) => Promise<void>;
   onFetched: () => void;
 }): { files: SimilarFiles; controls: SimilarControls } => {
-  const { app, pins, settings, save, onFetched } = options;
+  const { app, pins, worker, settings, save, onFetched } = options;
   const files = createSimilarFiles({
     pins,
+    bundled: worker ? { [HOST_EMBED_FILES.script]: worker } : {},
     store: cacheStore(caches),
     fetch: (url) => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" }),
     sha256: sha256Hex,

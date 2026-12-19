@@ -23,7 +23,7 @@ export default class SemantraPlugin extends Plugin {
           openUrl: (url) => void window.open(url, "_blank"),
         },
         mountSemantra,
-        { edition: __SEMANTRA_EDITION__, similarPins: __SEMANTRA_SIMILAR__ },
+        { edition: __SEMANTRA_EDITION__, similarPins: __SEMANTRA_SIMILAR__, similarWorker: __SEMANTRA_WORKER__ },
       );
     } catch (error) {
       // Obsidian marks the plugin failed on a rejected onload; the person is told why, and the console has the cause.

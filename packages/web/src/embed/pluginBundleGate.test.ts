@@ -92,7 +92,7 @@ describe("checkPluginBundle --public (ticket 037)", () => {
 
   it("passes the public app with no Worker and no WASM beside it, and says Similar is fetched", () => {
     const result = gate({ "semantra-app.js": APP, "semantra-app.css": CSS }, ["--public"]);
-    expect(result.output).toContain("Similar: fetched at runtime, none of it bundled");
+    expect(result.output).toContain("Similar: the plugin bundles the pinned Worker, the WASM is fetched at runtime");
     expect(result.ok).toBe(true);
   });
 
@@ -101,7 +101,7 @@ describe("checkPluginBundle --public (ticket 037)", () => {
     for (const bundled of cases) {
       const result = gate({ "semantra-app.js": APP, "semantra-app.css": CSS, ...bundled }, ["--public"]);
       expect(result.ok).toBe(false);
-      expect(result.output).toContain("the public edition bundles Similar's files");
+      expect(result.output).toContain("the public edition's app has Similar's files beside it");
     }
   });
 

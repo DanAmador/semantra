@@ -86,6 +86,8 @@ export const installSemantra = async (
      * public plugin has no Similar at all; the local edition reads its files from its folder instead.
      */
     similarPins?: SimilarPins | null;
+    /** The public edition's Similar Worker, bundled in main.js as text (ticket 294): read through the host, never downloaded. */
+    similarWorker?: string | null;
   } = {},
 ): Promise<SemantraInstall> => {
   const settings = await loadSettings(plugin);
@@ -100,7 +102,7 @@ export const installSemantra = async (
   let fetched: () => void = () => undefined;
   const publicSimilar =
     options.edition === "public" && options.similarPins
-      ? createPublicSimilar({ app: plugin.app, pins: options.similarPins, settings, save: (next) => persist(next), onFetched: () => fetched() })
+      ? createPublicSimilar({ app: plugin.app, pins: options.similarPins, worker: options.similarWorker ?? null, settings, save: (next) => persist(next), onFetched: () => fetched() })
       : null;
   // The vector index file in the vault (`.semantra/`, tickets 026 and 031) is offered wherever Similar is: the local edition,
   // or the public one built with pins. In the public edition it is gated on the person's answer, so a "no" never makes

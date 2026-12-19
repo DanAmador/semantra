@@ -1,6 +1,5 @@
 {
   "semantra-embed-worker.js": {
-    "url": "https://cdn.jsdelivr.net/gh/DanAmador/semantra@609a0556be28d861f2aa7bce48819dd83966415b/packages/web/public/similar/semantra-embed-worker.edb7961c75c9.js",
     "sha256": "edb7961c75c907166f19951232aa9046d5901cc641e63b8ee00fbdf86ad9c292",
     "bytes": 587620
   },

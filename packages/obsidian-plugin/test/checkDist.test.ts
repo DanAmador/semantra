@@ -14,16 +14,17 @@ const plugin = fileURLToPath(new URL("..", import.meta.url));
 const folders: string[] = [];
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
-const WORKER = "self.onmessage=()=>{};";
-const URL_WORKER = "https://cdn.jsdelivr.net/gh/DanAmador/semantra@0123456789abcdef0123456789abcdef01234567/packages/web/public/similar/semantra-embed-worker.abc.js";
+// Ticket 294: the worker rides inside main.js, as esbuild prints a string (this one needs no escape).
+const WORKER = "self.onmessage=()=>{new InferenceSession(huggingface.co)};";
+const WORKER_FILE = `semantra-embed-worker.${sha(WORKER).slice(0, 12)}.js`;
 const URL_WASM = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.0.0/dist/ort.wasm";
-const pins = {
-  "semantra-embed-worker.js": { url: URL_WORKER, sha256: sha(WORKER), bytes: WORKER.length },
+const pins: Record<string, { url?: string; sha256: string; bytes: number }> = {
+  "semantra-embed-worker.js": { sha256: sha(WORKER), bytes: WORKER.length },
   "ort-wasm-simd-threaded.asyncify.wasm": { url: URL_WASM, sha256: sha("wasm"), bytes: 4 },
 };
-const MAIN = `var a="${URL_WORKER}",b="${pins["semantra-embed-worker.js"].sha256}",c="${URL_WASM}",d="${pins["ort-wasm-simd-threaded.asyncify.wasm"].sha256}";`;
+const MAIN = `var w="${WORKER}",c="${URL_WASM}",d="${pins["ort-wasm-simd-threaded.asyncify.wasm"]!.sha256}";`;
 
-const check = (release: Record<string, string>, options: { served?: Record<string, string> } = {}) => {
+const check = (release: Record<string, string>, options: { served?: Record<string, string>; pins?: typeof pins } = {}) => {
   const root = mkdtempSync(join(tmpdir(), "semantra-dist-"));
   folders.push(root);
   const dir = join(root, "public");
@@ -31,42 +32,58 @@ const check = (release: Record<string, string>, options: { served?: Record<strin
   mkdirSync(dir);
   mkdirSync(served);
   for (const [name, text] of Object.entries(release)) writeFileSync(join(dir, name), text);
-  for (const [name, text] of Object.entries(options.served ?? { "semantra-embed-worker.abc.js": WORKER })) writeFileSync(join(served, name), text);
+  for (const [name, text] of Object.entries(options.served ?? { [WORKER_FILE]: WORKER })) writeFileSync(join(served, name), text);
   const pinsFile = join(root, "pins.json");
-  writeFileSync(pinsFile, JSON.stringify(pins));
+  writeFileSync(pinsFile, JSON.stringify(options.pins ?? pins));
   const run = spawnSync(process.execPath, ["scripts/checkDist.mjs", "public", dir, "--pins", pinsFile, "--served", served], { cwd: plugin, encoding: "utf8" });
   return { ok: run.status === 0, output: `${run.stdout}${run.stderr}` };
 };
 const release = (main = MAIN) => ({ "main.js": main, "manifest.json": "{}", "styles.css": "" });
 
-describe("checkDist public (ticket 037)", () => {
+describe("checkDist public (tickets 037, 294)", () => {
   afterEach(() => {
     for (const dir of folders.splice(0)) rmSync(dir, { recursive: true, force: true });
   });
 
-  it("passes a release of main.js, manifest.json and styles.css that pins what it fetches", () => {
+  it("passes a release of main.js, manifest.json and styles.css that carries the worker and pins the WASM", () => {
     const result = check(release());
-    expect(result.output).toContain("no worker, runtime or model inside");
+    expect(result.output).toContain("the pinned worker inside, no WASM or model inside");
     expect(result.ok).toBe(true);
   });
 
-  it("refuses a bundled worker or WASM beside main.js", () => {
-    for (const bundled of ["semantra-embed-worker.js", "ort-wasm-simd-threaded.asyncify.wasm"]) {
-      const result = check({ ...release(), [bundled]: "x" });
+  it("refuses a main.js without the pinned worker, or with another one", () => {
+    const missing = check(release(MAIN.replace(`var w="${WORKER}",`, "var ")));
+    expect(missing.ok).toBe(false);
+    expect(missing.output).toContain("main.js does not carry the pinned worker");
+    const changed = check(release(MAIN.replace("new InferenceSession", "fetch")));
+    expect(changed.ok).toBe(false);
+    expect(changed.output).toContain("main.js does not carry the pinned worker");
+  });
+
+  it("refuses pins that give the worker a download address", () => {
+    const worker = { ...pins["semantra-embed-worker.js"]!, url: "https://cdn.jsdelivr.net/gh/DanAmador/semantra@0123456789abcdef0123456789abcdef01234567/w.js" };
+    const result = check(release(), { pins: { ...pins, "semantra-embed-worker.js": worker } });
+    expect(result.ok).toBe(false);
+    expect(result.output).toContain("it is bundled, never downloaded");
+  });
+
+  it("refuses a worker or WASM file beside main.js", () => {
+    for (const beside of ["semantra-embed-worker.js", "ort-wasm-simd-threaded.asyncify.wasm"]) {
+      const result = check({ ...release(), [beside]: "x" });
       expect(result.ok).toBe(false);
-      expect(result.output).toContain("fetched at runtime, never shipped with the plugin");
+      expect(result.output).toContain("never shipped beside it");
     }
   });
 
-  it("refuses a model library, a runtime, the model's host or a base64 WASM inside main.js", () => {
-    for (const leak of ["@huggingface/transformers", "InferenceSession", "huggingface.co", "AGFzbQEAAAABGAVgAX8"]) {
+  it("refuses a WASM inside main.js, as base64 or as escaped bytes", () => {
+    for (const leak of ["AGFzbQEAAAABGAVgAX8", "\\0asm\\x01\\0\\0\\0"]) {
       const result = check(release(`${MAIN}var x="${leak}";`));
       expect(result.ok).toBe(false);
-      expect(result.output).toContain("main.js carries");
+      expect(result.output).toContain("main.js carries an inlined WebAssembly binary");
     }
   });
 
-  it("refuses a main.js that has grown past what an app weighs", () => {
+  it("refuses a model file inside main.js: it weighs more than an app and its worker", () => {
     const result = check(release(`${MAIN}//${"x".repeat(10_000_001)}`));
     expect(result.ok).toBe(false);
     expect(result.output).toContain("something large is bundled in it");
@@ -78,13 +95,13 @@ describe("checkDist public (ticket 037)", () => {
     expect(result.output).toContain("main.js does not pin ort-wasm-simd-threaded.asyncify.wasm");
   });
 
-  it("refuses a hosted worker that is not the pinned one, or is missing", () => {
-    const changed = check(release(), { served: { "semantra-embed-worker.abc.js": "another worker" } });
+  it("refuses a kept worker file that is not the pinned one, or is missing", () => {
+    const changed = check(release(), { served: { [WORKER_FILE]: "another worker" } });
     expect(changed.ok).toBe(false);
     expect(changed.output).toContain("is not the pinned worker");
     const missing = check(release(), { served: {} });
     expect(missing.ok).toBe(false);
-    expect(missing.output).toContain("jsDelivr would not serve the pinned worker");
+    expect(missing.output).toContain("the pinned worker cannot be checked");
   });
 
   it("fails on an empty or missing build", () => {

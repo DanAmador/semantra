@@ -12,7 +12,10 @@ declare module "@semantra/app" {
 declare const __SEMANTRA_EDITION__: "local" | "public";
 
 /**
- * The files the public edition fetches for Similar (ticket 037), with the hash each must have: esbuild
- * writes them from `packages/web/similarFiles.json`. `null` in the local edition, which keeps its own.
+ * The file the public edition fetches for Similar, onnxruntime's WASM (ticket 037), with the hash it must
+ * have: esbuild writes it from `packages/web/similarFiles.json`. `null` in the local edition, which keeps its own.
  */
 declare const __SEMANTRA_SIMILAR__: import("./host/similarFiles").SimilarPins | null;
+
+/** Similar's Worker in the public edition, as text (ticket 294): esbuild bundles the pinned copy. `null` in the local edition. */
+declare const __SEMANTRA_WORKER__: string | null;

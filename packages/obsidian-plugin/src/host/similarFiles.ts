@@ -5,10 +5,11 @@ import {
 } from "../../../web/src/entities/query/lib/importedConnector/hostEmbed";
 
 /**
- * Similar in the public edition (ticket 037). The store's release carries `main.js`, `manifest.json` and
- * `styles.css` only, so the embedding worker and onnxruntime's WASM are not in the plugin: the first time
- * Similar needs them the plugin asks once, fetches them, checks each against the hash this build was made
- * with, and keeps them. The model is fetched by the worker itself, from Hugging Face, after that.
+ * Similar in the public edition (tickets 037, 294). The store's release carries `main.js`, `manifest.json`
+ * and `styles.css` only. The embedding worker rides inside main.js (`bundled`), so no script is downloaded;
+ * onnxruntime's WASM does not fit: the first time Similar needs it the plugin asks once, fetches it, checks
+ * it against the hash this build was made with, and keeps it. The model is fetched by the worker itself,
+ * from Hugging Face, after that.
  *
  * Pure: the store, the network, the hash, the question and the saved answer are handed in, so the
  * whole flow is tested without Obsidian. `similarPrompt.ts` and `similarStore.ts` are the real ones.
@@ -41,6 +42,8 @@ export type FetchedFile = Pick<Response, "ok" | "status" | "body" | "arrayBuffer
 
 export interface SimilarDeps {
   pins: SimilarPins;
+  /** Files main.js carries as text, by the names the app asks for: read at once, never fetched (ticket 294). */
+  bundled?: Readonly<Record<string, string>>;
   store: SimilarStore;
   fetch: (url: string) => Promise<FetchedFile>;
   sha256: (bytes: ArrayBuffer) => Promise<string>;
@@ -180,9 +183,12 @@ export const createSimilarFiles = (deps: SimilarDeps) => {
   return {
     /** `HostPort.readAsset`: a kept file at once; otherwise the question (once), then the download. */
     readAsset: async (name: string, onProgress?: Progress): Promise<ArrayBuffer> => {
+      const inside = deps.bundled && Object.hasOwn(deps.bundled, name) ? deps.bundled[name] : undefined;
       const file = Object.hasOwn(pins, name) ? pins[name] : null;
-      if (!file) throw new Error(`"${name}" is not a file name.`);
+      if (!file && inside === undefined) throw new Error(`"${name}" is not a file name.`);
       if (deps.mode.get() === "off") throw new SimilarDeclinedError();
+      if (inside !== undefined) return new TextEncoder().encode(inside).buffer;
+      if (!file) throw new Error(`"${name}" is not a file name.`);
       const kept = await verified(file);
       if (kept) return kept;
       await acquire(onProgress);

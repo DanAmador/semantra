@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// packages/obsidian-plugin/scripts/checkDist.mjs: the gate on the built plugin itself (ticket 037).
+// packages/obsidian-plugin/scripts/checkDist.mjs: the gate on the built plugin itself (tickets 037, 294).
 //
 // `check:plugin-app:public` (packages/web) holds the app library. This holds what the store receives:
-// `dist/public/`. The public edition fetches Similar's embedding worker, onnxruntime's WASM and the
-// model at runtime and bundles none of them, so the release is main.js, manifest.json and styles.css,
-// main.js carries no library and no model, and each fetched file is pinned in main.js by address,
-// size and hash, with the worker jsDelivr serves being the pinned one.
+// `dist/public/`. The release is main.js, manifest.json and styles.css. main.js carries Similar's
+// embedding worker, exactly the pinned copy in `packages/web/public/similar/`, so the plugin downloads
+// no script; it carries neither onnxruntime's WASM nor the model, which download at runtime, and the
+// WASM is pinned in main.js by address and hash.
 //
 // Usage, from packages/obsidian-plugin: node scripts/checkDist.mjs public [dir] [--pins <file>] [--served <dir>]
 // Exit 0: as expected. 1: not.
@@ -13,6 +13,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { transformSync } from "esbuild";
 
 import { localOnlyLeaks } from "../../web/scripts/localOnlyMarkers.mjs";
 
@@ -28,14 +30,15 @@ const dir = resolve(givenDir ?? here("../dist/public"));
 const pinsFile = resolve(flag("--pins") ?? here("../../web/similarFiles.json"));
 const served = resolve(flag("--served") ?? here("../../web/public/similar"));
 
-/** The most main.js may weigh: the app is about 5 MB; a bundled WASM would add 27 MB, a model 135 MB. */
+/**
+ * The most main.js may weigh: the app and the worker are about 6 MB; a bundled WASM would add 27 MB, the
+ * model 135 MB and its tokenizer alone about 17 MB, so a model file inside cannot pass under this.
+ */
 const MAX_MAIN_BYTES = 10_000_000;
-/** What only the model's library, its runtime or the model's host leave in a file that carries them. */
+/** What a WebAssembly binary leaves in a file that inlines it: its magic number, as base64 or as escaped bytes. */
 const BANNED = [
-  ["@huggingface/transformers", "the model library"],
-  ["InferenceSession", "onnxruntime's API"],
-  ["huggingface.co", "the model's host"],
   ["AGFzbQEAAAA", "an inlined WebAssembly binary (base64)"],
+  ["\\0asm\\x01", "an inlined WebAssembly binary"],
 ];
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -45,13 +48,13 @@ const files = existsSync(dir) ? readdirSync(dir) : [];
 if (files.length === 0) problems.push(`${dir} is empty or missing: build first (pnpm build:obsidian-public).`);
 const allowed = ["main.js", "manifest.json", "styles.css"];
 const stray = files.filter((file) => !allowed.includes(file));
-if (stray.length > 0) problems.push(`the public release carries ${stray.join(", ")}: Similar's files are fetched at runtime, never shipped with the plugin`);
+if (stray.length > 0) problems.push(`the public release carries ${stray.join(", ")}: the worker rides inside main.js and the WASM is fetched at runtime, never shipped beside it`);
 for (const file of allowed) if (files.length > 0 && !files.includes(file)) problems.push(`${file} is missing`);
 
 if (files.includes("main.js")) {
   const main = readFileSync(join(dir, "main.js"), "utf8");
   if (main.length > MAX_MAIN_BYTES) problems.push(`main.js is ${(main.length / 1e6).toFixed(1)} MB, over ${MAX_MAIN_BYTES / 1e6} MB: something large is bundled in it`);
-  for (const [text, what] of BANNED) if (main.includes(text)) problems.push(`main.js carries ${what} (${text}): it belongs in the files Similar fetches, never in the plugin`);
+  for (const [text, what] of BANNED) if (main.includes(text)) problems.push(`main.js carries ${what} (${text}): the WASM is fetched at runtime, never bundled`);
   if (/service_role|sb_secret_/i.test(main)) problems.push("main.js carries a service key");
   // The public edition is local only (ticket 292): the same list the app's gate reads.
   for (const leak of localOnlyLeaks(main)) problems.push(`main.js is local only, yet carries ${leak}`);
@@ -64,14 +67,22 @@ if (files.includes("main.js")) {
   }
   if (pins) {
     for (const [name, pin] of Object.entries(pins)) {
+      // The worker has no address (ticket 294): it is inside main.js, checked below.
+      if (name.endsWith(".js")) {
+        if (pin.url) problems.push(`the pins give ${name} an address (${pin.url}): it is bundled, never downloaded`);
+        continue;
+      }
       for (const part of [pin.url, pin.sha256]) if (!main.includes(part)) problems.push(`main.js does not pin ${name}: ${part} is not in it, so Similar could not fetch it`);
     }
-    // The worker jsDelivr serves is the pinned one: public/similar/ is its store in the public repo.
+    // The worker inside main.js is the pinned one, byte for byte: esbuild prints its text as this string literal.
     const worker = Object.entries(pins).find(([name]) => name.endsWith(".js"))?.[1];
-    if (worker) {
-      const kept = join(served, basename(worker.url));
-      if (!existsSync(kept)) problems.push(`${kept} is missing: jsDelivr would not serve the pinned worker`);
-      else if (statSync(kept).size !== worker.bytes || sha256(readFileSync(kept)) !== worker.sha256) problems.push(`${kept} is not the pinned worker: run pnpm --filter web similar:pin`);
+    const kept = worker && join(served, `semantra-embed-worker.${worker.sha256.slice(0, 12)}.js`);
+    if (!worker) problems.push("the pins name no worker");
+    else if (!existsSync(kept)) problems.push(`${kept} is missing: the pinned worker cannot be checked`);
+    else if (statSync(kept).size !== worker.bytes || sha256(readFileSync(kept)) !== worker.sha256) problems.push(`${kept} is not the pinned worker: run pnpm --filter web similar:pin`);
+    else {
+      const literal = transformSync(`x=${JSON.stringify(readFileSync(kept, "utf8"))}`, { minify: true }).code.trim().slice(2).replace(/;$/, "");
+      if (!main.includes(literal)) problems.push(`main.js does not carry the pinned worker (${basename(kept)}): Similar would have nothing to run`);
     }
   }
 }
@@ -81,4 +92,4 @@ if (problems.length > 0) {
   process.exit(1);
 }
 const main = statSync(join(dir, "main.js")).size;
-console.log(`Plugin release OK: main.js (${(main / 1e6).toFixed(1)} MB), manifest.json, styles.css; no worker, runtime or model inside; Similar's files are pinned in main.js.`);
+console.log(`Plugin release OK: main.js (${(main / 1e6).toFixed(1)} MB), manifest.json, styles.css; the pinned worker inside, no WASM or model inside; the WASM is pinned in main.js.`);

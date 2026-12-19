@@ -25,6 +25,12 @@ describe("privacy page", () => {
     expect(pluginPart).toMatch(/only if you load from Wikidata/);
   });
 
+  it("says jsDelivr serves one runtime file and the script that runs it is not downloaded (ticket 294)", () => {
+    expect(pluginPart).toMatch(/One runtime file, the WebAssembly file/);
+    expect(pluginPart).toMatch(/The script that runs it is part of the plugin and is not downloaded/);
+    expect(privacy).not.toMatch(/background script/);
+  });
+
   it("says the plugin has no account and does not contact graph.drevolan.com", () => {
     expect(pluginPart).toMatch(/no account, no sign-in and no cloud storage/);
     expect(pluginPart).toMatch(/does not contact graph\.drevolan\.com/);

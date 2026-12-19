@@ -13,9 +13,10 @@ const isPublic = process.argv.includes("--public");
 const dir = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? (isPublic ? "dist-plugin-public" : "dist-plugin");
 const SCOPE = ".semantra-root:not(#\\#)";
 // Similar's Worker and its WASM (ticket 022): built beside the app for the local edition, read by the
-// plugin on first use. They are the only place transformers.js and onnxruntime live. The public edition
-// (ticket 037) bundles neither: it fetches them at runtime, pinned by hash (`similarFiles.json`), and the
-// plugin's own gate (`packages/obsidian-plugin/scripts/checkDist.mjs`) holds main.js to the same line.
+// plugin on first use. They are the only place transformers.js and onnxruntime live. The public edition's
+// app has neither beside it: the plugin build puts the pinned Worker inside main.js (ticket 294) and the
+// WASM is fetched at runtime, pinned by hash (`similarFiles.json`); the plugin's own gate
+// (`packages/obsidian-plugin/scripts/checkDist.mjs`) holds main.js to that.
 const WORKER = "semantra-embed-worker.js";
 const WASM = "ort-wasm-simd-threaded.asyncify.wasm";
 const files = readdirSync(dir);
@@ -35,11 +36,11 @@ const code = js[0] ? readFileSync(join(dir, js[0]), "utf8") : "";
 for (const banned of ["onnxruntime", "@huggingface/transformers", "huggingface.co"]) {
   if (code.includes(banned)) problems.push(`the app carries ${banned}: it belongs in ${WORKER} only`);
 }
-// The public edition fetches Similar's files at runtime (ticket 037, which supersedes R8): a Worker or
-// WASM beside the app would be bundled into the plugin, which the store's release cannot carry.
+// The public edition's Worker is the pinned one the plugin build bundles (ticket 294) and its WASM is
+// fetched at runtime (ticket 037, which supersedes R8): a Worker or WASM built beside the app is neither.
 if (isPublic && (hasWorker || files.includes(WASM))) {
   problems.push(
-    `the public edition bundles Similar's files (${[WORKER, WASM].filter((file) => files.includes(file)).join(", ")}): it fetches them at runtime instead, never ships them`,
+    `the public edition's app has Similar's files beside it (${[WORKER, WASM].filter((file) => files.includes(file)).join(", ")}): the plugin bundles the pinned Worker and fetches the WASM instead`,
   );
 }
 // Both editions ask the host for the Worker by name, and the app is built with Similar on. A build that
@@ -78,6 +79,6 @@ const size = (file) => `${(statSync(join(dir, file)).size / 1e6).toFixed(1)} MB`
 const similar = hasWorker
   ? `; Similar: ${WORKER} (${size(WORKER)}), ${WASM} (${size(WASM)})`
   : isPublic
-    ? "; Similar: fetched at runtime, none of it bundled"
+    ? "; Similar: the plugin bundles the pinned Worker, the WASM is fetched at runtime"
     : "; no Similar";
 console.log(`Plugin app bundle OK: ${js[0]} (${(code.length / 1e6).toFixed(1)} MB), ${css[0]}${similar}.`);

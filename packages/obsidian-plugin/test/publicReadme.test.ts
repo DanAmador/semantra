@@ -10,25 +10,28 @@ import { SIMILAR_PROMPT } from "../src/host/similarCopy";
 /** The public README names what Similar downloads (ticket 037), and the words around it have no em dash. */
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 const readme = read("../public/README.md");
-const pins = JSON.parse(read("../../web/similarFiles.json")) as Record<string, { url: string; bytes: number }>;
+const pins = JSON.parse(read("../../web/similarFiles.json")) as Record<string, { url?: string; bytes: number }>;
 const EM_DASH = "—";
 
 describe("the public README's disclosure of Similar", () => {
   it("names the runtime and the model, where each comes from, how big each is, and that it is optional", () => {
     expect(readme).toContain("optional");
     expect(readme).toContain("off until you say yes");
-    for (const pin of Object.values(pins)) expect(readme).toContain(new URL(pin.url).host);
+    for (const pin of Object.values(pins)) if (pin.url) expect(readme).toContain(new URL(pin.url).host);
     expect(readme).toContain("https://huggingface.co/");
     expect(readme).toContain("Xenova/paraphrase-multilingual-MiniLM-L12-v2");
     // Sizes as people read them: the runtime from the pin, the model as the dialog says it.
-    const runtime = Object.values(pins).find((pin) => pin.url.endsWith(".wasm"))!;
+    const runtime = Object.values(pins).find((pin) => pin.url?.endsWith(".wasm"))!;
     expect(readme).toContain(`about ${Math.round(runtime.bytes / 1_000_000)} MB`);
     expect(readme).toContain("about 135 MB");
     expect(SIMILAR_PROMPT.model).toContain("about 135 MB");
   });
 
-  it("says nothing is bundled and that the files are checked against hashes", () => {
-    expect(readme).toContain("Nothing is bundled in the plugin");
+  it("says no code is downloaded, the worker being in main.js, and that the runtime is checked against a hash", () => {
+    expect(readme).toContain("No code is downloaded");
+    expect(readme).toContain("part of the plugin's\n  `main.js`");
+    expect(readme).not.toContain("worker script");
+    expect(readme).not.toContain("cdn.jsdelivr.net/gh/DanAmador");
     expect(readme).toContain("SHA-256");
   });
 

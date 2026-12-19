@@ -3,10 +3,12 @@
 // (offline), `--edition=public` the app built against the hosted platform. Each bundles its own app
 // library, styles and manifest.
 //
-// Similar (tickets 022, 037): the local edition copies the embedding Worker and onnxruntime's WASM
-// beside main.js. The public edition ships neither (the store's release is main.js, manifest.json and
-// styles.css): main.js carries the address, size and SHA-256 of each file it fetches on first use, from
-// `packages/web/similarFiles.json`, and `scripts/checkDist.mjs` holds the line.
+// Similar (tickets 022, 037, 294): the local edition copies the embedding Worker and onnxruntime's WASM
+// beside main.js. The public edition's release is main.js, manifest.json and styles.css: main.js carries
+// the Worker itself (the pinned copy in `packages/web/public/similar/`, so the plugin downloads no script),
+// and the address, size and SHA-256 of the WASM it fetches on first use, from `packages/web/similarFiles.json`.
+// `scripts/checkDist.mjs` holds the line.
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -16,21 +18,30 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const edition = process.argv.find((arg) => arg.startsWith("--edition="))?.slice("--edition=".length) ?? "local";
 if (edition !== "local" && edition !== "public") throw new Error(`Unknown edition "${edition}": use local or public.`);
 const app = here(edition === "local" ? "../web/dist-plugin/" : "../web/dist-plugin-public/");
-/** The files the public edition fetches for Similar, by the names the app asks for (ticket 037). */
-const similarPins = () => {
+const WORKER = "semantra-embed-worker.js";
+const WASM = "ort-wasm-simd-threaded.asyncify.wasm";
+/**
+ * Similar in the public edition, by the names the app asks for: the WASM's pin (ticket 037), fetched on
+ * first use, and the Worker's text (ticket 294), bundled once it matches its pin.
+ */
+const publicSimilar = () => {
   const pins = JSON.parse(readFileSync(here("../web/similarFiles.json"), "utf8"));
-  for (const name of ["semantra-embed-worker.js", "ort-wasm-simd-threaded.asyncify.wasm"]) {
+  for (const name of [WORKER, WASM]) {
     const pin = pins[name];
-    if (!pin || !/^https:\/\//.test(pin.url) || !/^[0-9a-f]{64}$/.test(pin.sha256) || !(pin.bytes > 0)) {
+    if (!pin || !/^[0-9a-f]{64}$/.test(pin.sha256) || !(pin.bytes > 0)) {
       throw new Error(`packages/web/similarFiles.json has no valid pin for ${name}: run pnpm --filter web similar:pin.`);
     }
   }
-  const worker = pins["semantra-embed-worker.js"];
-  if (!/^https:\/\/cdn\.jsdelivr\.net\/gh\/DanAmador\/semantra@[0-9a-f]{40}\/packages\/web\/public\/similar\//.test(worker.url)) {
-    throw new Error(`packages/web/similarFiles.json serves the worker from ${worker.url}, not from jsDelivr at a commit: run pnpm --filter web similar:pin.`);
+  if (!/^https:\/\/cdn\.jsdelivr\.net\/npm\//.test(pins[WASM].url)) throw new Error(`packages/web/similarFiles.json fetches the WASM from ${pins[WASM].url}, not from jsDelivr's npm mirror.`);
+  if ("url" in pins[WORKER]) throw new Error("packages/web/similarFiles.json gives the worker an address: it is bundled, never downloaded. Run pnpm --filter web similar:pin.");
+  const file = here(`../web/public/similar/semantra-embed-worker.${pins[WORKER].sha256.slice(0, 12)}.js`);
+  const bytes = existsSync(file) ? readFileSync(file) : null;
+  if (!bytes || bytes.byteLength !== pins[WORKER].bytes || createHash("sha256").update(bytes).digest("hex") !== pins[WORKER].sha256) {
+    throw new Error(`${file} is missing or is not the pinned worker: run pnpm --filter web similar:pin.`);
   }
-  return pins;
+  return { pins: { [WASM]: pins[WASM] }, worker: bytes.toString("utf8") };
 };
+const similar = edition === "public" ? publicSimilar() : null;
 const out = here(edition === "local" ? "./dist/local/" : "./dist/public/");
 mkdirSync(out, { recursive: true });
 
@@ -50,7 +61,8 @@ await build({
   alias: { "@semantra/app": `${app}semantra-app.js` },
   define: {
     __SEMANTRA_EDITION__: JSON.stringify(edition),
-    __SEMANTRA_SIMILAR__: edition === "public" ? JSON.stringify(similarPins()) : "null",
+    __SEMANTRA_SIMILAR__: JSON.stringify(similar?.pins ?? null),
+    __SEMANTRA_WORKER__: JSON.stringify(similar?.worker ?? null),
   },
   tsconfig: here("./tsconfig.json"),
   banner: { js: `/*!\n${notice}\n*/` },
@@ -64,8 +76,7 @@ copyFileSync(here(edition === "local" ? "./manifest.local.json" : "./public/mani
 
 // Similar's Worker and its WASM (ticket 022), when the app build made them: separate files the plugin
 // reads from its folder on first use, so main.js stays small. The local edition must have them.
-const SIMILAR_FILES = ["semantra-embed-worker.js", "ort-wasm-simd-threaded.asyncify.wasm"];
-for (const name of SIMILAR_FILES) {
+for (const name of [WORKER, WASM]) {
   if (existsSync(`${app}${name}`)) copyFileSync(`${app}${name}`, `${out}${name}`);
   else if (edition === "local") throw new Error(`${app}${name} is missing: run pnpm --filter web build:plugin-app first.`);
   else rmSync(`${out}${name}`, { force: true });

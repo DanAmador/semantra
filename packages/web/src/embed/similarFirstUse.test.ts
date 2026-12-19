@@ -8,9 +8,10 @@ import { createHostEmbedRunner } from "@/entities/query/lib/importedConnector/ho
 import { serveTasks, type TaskTable } from "@/shared/lib/offThread";
 
 /**
- * The public edition's first Similar use end to end, short of Obsidian itself (ticket 037): the app's
+ * The public edition's first Similar use end to end, short of Obsidian itself (tickets 037, 294): the app's
  * embed runner and notice on one side, the plugin's files (`obsidian-plugin/src/host/similarFiles.ts`,
- * which imports no Obsidian) on the other, a made-up network and Worker between. It lives in web's
+ * which imports no Obsidian) on the other, a made-up network and Worker between. The Worker's text is
+ * bundled, as main.js carries it; only the WASM comes off the network. It lives in web's
  * tests because the runner needs web's `@/` paths. The live look in Obsidian is the owner's.
  */
 const MODEL = { model: "Xenova/paraphrase-multilingual-MiniLM-L12-v2", dtype: "q8" };
@@ -37,11 +38,8 @@ const fakeWorker = (tasks: TaskTable) => {
 
 const setup = async (answer: boolean) => {
   const pin = async (text: string, url: string) => ({ url, sha256: await sha256Hex(bytesOf(text)), bytes: bytesOf(text).byteLength });
-  const pins = {
-    [HOST_EMBED_FILES.script]: await pin(SCRIPT, "https://graph.drevolan.com/similar/worker.js"),
-    [HOST_EMBED_FILES.wasm]: await pin(WASM, "https://cdn.jsdelivr.net/npm/onnxruntime-web@1/dist/ort.wasm"),
-  };
-  const bodies: Record<string, string> = { [pins[HOST_EMBED_FILES.script].url]: SCRIPT, [pins[HOST_EMBED_FILES.wasm].url]: WASM };
+  const pins = { [HOST_EMBED_FILES.wasm]: await pin(WASM, "https://cdn.jsdelivr.net/npm/onnxruntime-web@1/dist/ort.wasm") };
+  const bodies: Record<string, string> = { [pins[HOST_EMBED_FILES.wasm].url]: WASM };
   const kept = new Map<string, ArrayBuffer>();
   const store: SimilarStore = {
     has: async (url) => kept.has(url),
@@ -54,6 +52,7 @@ const setup = async (answer: boolean) => {
   const ask = vi.fn(async () => answer);
   const files = createSimilarFiles({
     pins,
+    bundled: { [HOST_EMBED_FILES.script]: SCRIPT },
     store,
     fetch: async (url) => {
       const all = new Uint8Array(bytesOf(bodies[url]!));

@@ -7,7 +7,7 @@ export const SIMILAR_PROMPT = {
   intro:
     "Similar finds notes that mean the same thing, not only notes that share words. It runs on this computer, and your notes are never uploaded for it.",
   needs: "To start, it downloads, once:",
-  runtime: (megabytes: number) => `The runtime: about ${megabytes} MB, from the Semantra site and jsDelivr.`,
+  runtime: (megabytes: number) => `The runtime: about ${megabytes} MB, from jsDelivr.`,
   model: "The language model: about 135 MB, from Hugging Face.",
   outro: "Semantra works without it. You can turn it on or off later in the Semantra settings.",
   yes: "Download Similar",

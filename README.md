@@ -38,8 +38,8 @@ is no account, no sign-in and nothing saved online, and the plugin collects no t
 The plugin uses the network for two things only, and only when you ask:
 
 - **Similar's one-time download**, if you say yes to it: the model files from Hugging Face
-  (`huggingface.co`), and the engine they run on (a WebAssembly file and a worker script) from
-  jsDelivr (`cdn.jsdelivr.net`) at a version pinned in the plugin. The details are below.
+  (`huggingface.co`), and one runtime file (WebAssembly) from jsDelivr (`cdn.jsdelivr.net`) at a
+  version pinned in the plugin. The details are below.
 - **Wikidata** (`www.wikidata.org`, `query.wikidata.org`), when you search or load from it.
 
 The privacy policy is at https://graph.drevolan.com/privacy and the Impressum at
@@ -54,13 +54,13 @@ If you say yes, Semantra downloads, once:
 
 | What | Size | From |
 | --- | --- | --- |
-| The worker script that runs Similar | about 0.6 MB | `https://cdn.jsdelivr.net/gh/DanAmador/semantra@...` (jsDelivr, the public CDN, serving this repository at a pinned commit) |
 | ONNX Runtime, the WebAssembly engine the model runs on | about 27 MB | `https://cdn.jsdelivr.net/npm/onnxruntime-web@...` (jsDelivr, the public npm CDN) |
 | The language model `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (8-bit) | about 135 MB | `https://huggingface.co/` (Hugging Face), fetched by the model library the first time Similar runs |
 
-- **Nothing is bundled in the plugin.** `main.js` carries no model and no runtime. It carries the
-  address, the size and the SHA-256 hash of the first two downloads and checks each file against its
-  hash: a file that does not match is not kept and not run.
+- **No code is downloaded.** The script that runs Similar in the background is part of the plugin's
+  `main.js`. `main.js` carries no model and no runtime: it carries the address, the size and the
+  SHA-256 hash of the runtime and checks the download against that hash, so a file that does not match
+  is not kept and not run.
 - **Where they are kept:** in Obsidian's browser storage (the Cache API), not in your vault and not in
   the plugin's folder, so they do not reach git or sync. Every vault on this computer shares them.
 - **Similar runs on this computer.** The text of your notes is never sent anywhere for it. The

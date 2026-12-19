@@ -49,13 +49,17 @@ const streamed = (body: ArrayBuffer, chunk = 4) => {
   } as never;
 };
 
-const setup = async (options: { mode?: SimilarMode; stored?: Record<string, ArrayBuffer>; answer?: boolean; served?: Record<string, ArrayBuffer | Error | number> } = {}) => {
-  const pins = await pinsFor();
+const setup = async (
+  options: { mode?: SimilarMode; stored?: Record<string, ArrayBuffer>; answer?: boolean; served?: Record<string, ArrayBuffer | Error | number>; bundled?: Record<string, string> } = {},
+) => {
+  const all = await pinsFor();
+  // A bundled file is not pinned for download (ticket 294): the public edition pins the WASM only.
+  const pins = options.bundled ? Object.fromEntries(Object.entries(all).filter(([name]) => !Object.hasOwn(options.bundled!, name))) : all;
   const store = memoryStore(options.stored);
   let mode: SimilarMode = options.mode ?? "ask";
   const served: Record<string, ArrayBuffer | Error | number> = options.served ?? {
-    [pins[HOST_EMBED_FILES.script]!.url]: bytesOf(SCRIPT),
-    [pins[HOST_EMBED_FILES.wasm]!.url]: bytesOf(WASM),
+    [all[HOST_EMBED_FILES.script]!.url]: bytesOf(SCRIPT),
+    [all[HOST_EMBED_FILES.wasm]!.url]: bytesOf(WASM),
   };
   const fetched: string[] = [];
   const ask = vi.fn(async (_about: { megabytes: number }) => options.answer ?? true);
@@ -64,6 +68,7 @@ const setup = async (options: { mode?: SimilarMode; stored?: Record<string, Arra
   });
   const files = createSimilarFiles({
     pins,
+    ...(options.bundled ? { bundled: options.bundled } : {}),
     store,
     fetch: async (url) => {
       fetched.push(url);
@@ -304,6 +309,30 @@ describe("Similar's files in the public edition (ticket 037)", () => {
       await files.readAsset(HOST_EMBED_FILES.script);
       expect(store.kept.has("https://site.example/similar/old-worker.js")).toBe(false);
     });
+  });
+});
+
+describe("Similar's Worker bundled in main.js (ticket 294)", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("reads the bundled Worker at once, with no question and no download, and asks only for the WASM", async () => {
+    const { files, ask, fetched, pins } = await setup({ bundled: { [HOST_EMBED_FILES.script]: SCRIPT } });
+    expect(new TextDecoder().decode(await files.readAsset(HOST_EMBED_FILES.script))).toBe(SCRIPT);
+    expect(ask).not.toHaveBeenCalled();
+    expect(fetched).toEqual([]);
+
+    await files.readAsset(HOST_EMBED_FILES.wasm);
+    expect(ask).toHaveBeenCalledWith({ megabytes: 1 });
+    expect(fetched).toEqual([pins[HOST_EMBED_FILES.wasm]!.url]);
+    expect((await files.status()).kept).toBe(true);
+  });
+
+  it("gives the bundled Worker to no one while Similar is off", async () => {
+    const { files } = await setup({ mode: "off", bundled: { [HOST_EMBED_FILES.script]: SCRIPT } });
+    await expect(files.readAsset(HOST_EMBED_FILES.script)).rejects.toSatisfy(isSimilarDeclined);
   });
 });
 
