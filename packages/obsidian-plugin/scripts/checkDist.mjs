@@ -5,7 +5,7 @@
 // `dist/public/`. The public edition fetches Similar's embedding worker, onnxruntime's WASM and the
 // model at runtime and bundles none of them, so the release is main.js, manifest.json and styles.css,
 // main.js carries no library and no model, and each fetched file is pinned in main.js by address,
-// size and hash, with the worker the hosted site serves being the pinned one.
+// size and hash, with the worker jsDelivr serves being the pinned one.
 //
 // Usage, from packages/obsidian-plugin: node scripts/checkDist.mjs public [dir] [--pins <file>] [--served <dir>]
 // Exit 0: as expected. 1: not.
@@ -66,11 +66,11 @@ if (files.includes("main.js")) {
     for (const [name, pin] of Object.entries(pins)) {
       for (const part of [pin.url, pin.sha256]) if (!main.includes(part)) problems.push(`main.js does not pin ${name}: ${part} is not in it, so Similar could not fetch it`);
     }
-    // The worker the hosted site serves is the pinned one: public/similar/ is deployed with the site.
+    // The worker jsDelivr serves is the pinned one: public/similar/ is its store in the public repo.
     const worker = Object.entries(pins).find(([name]) => name.endsWith(".js"))?.[1];
     if (worker) {
       const kept = join(served, basename(worker.url));
-      if (!existsSync(kept)) problems.push(`${kept} is missing: the hosted site would not serve the pinned worker`);
+      if (!existsSync(kept)) problems.push(`${kept} is missing: jsDelivr would not serve the pinned worker`);
       else if (statSync(kept).size !== worker.bytes || sha256(readFileSync(kept)) !== worker.sha256) problems.push(`${kept} is not the pinned worker: run pnpm --filter web similar:pin`);
     }
   }

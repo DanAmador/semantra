@@ -9,7 +9,7 @@ import { HOSTED_APP_ORIGIN } from "@/shared/config/routes";
 const at = (path: string) => fileURLToPath(new URL(`../../../../../${path}`, import.meta.url));
 const read = (path: string) => readFileSync(at(path), "utf8");
 /** render.yaml is the hosted side's deploy file: in the private repo, not in the public one. */
-const FILES = ["packages/web/similarFiles.json", "packages/obsidian-plugin/public/README.md", "render.yaml", "packages/web/scripts/similarFiles.mjs"].filter(
+const FILES = ["packages/obsidian-plugin/public/README.md", "render.yaml"].filter(
   (file) => file !== "render.yaml" || existsSync(at(file)),
 );
 const ORIGINS = /https:\/\/[a-z0-9.-]*drevolan\.com/g;

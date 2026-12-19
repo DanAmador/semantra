@@ -16,12 +16,6 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const edition = process.argv.find((arg) => arg.startsWith("--edition="))?.slice("--edition=".length) ?? "local";
 if (edition !== "local" && edition !== "public") throw new Error(`Unknown edition "${edition}": use local or public.`);
 const app = here(edition === "local" ? "../web/dist-plugin/" : "../web/dist-plugin-public/");
-/** The hosted site's origin, read from its one home (`HOSTED_APP_ORIGIN`, `packages/web/src/shared/config/routes.ts`). */
-const hostedOrigin = () => {
-  const match = /export const HOSTED_APP_ORIGIN = "([^"]+)"/.exec(readFileSync(here("../web/src/shared/config/routes.ts"), "utf8"));
-  if (!match) throw new Error("HOSTED_APP_ORIGIN is not in packages/web/src/shared/config/routes.ts.");
-  return match[1];
-};
 /** The files the public edition fetches for Similar, by the names the app asks for (ticket 037). */
 const similarPins = () => {
   const pins = JSON.parse(readFileSync(here("../web/similarFiles.json"), "utf8"));
@@ -31,10 +25,9 @@ const similarPins = () => {
       throw new Error(`packages/web/similarFiles.json has no valid pin for ${name}: run pnpm --filter web similar:pin.`);
     }
   }
-  const origin = hostedOrigin();
   const worker = pins["semantra-embed-worker.js"];
-  if (!worker.url.startsWith(`${origin}/`)) {
-    throw new Error(`packages/web/similarFiles.json serves the worker from ${worker.url}, not from ${origin}: run pnpm --filter web similar:pin.`);
+  if (!/^https:\/\/cdn\.jsdelivr\.net\/gh\/DanAmador\/semantra@[0-9a-f]{40}\/packages\/web\/public\/similar\//.test(worker.url)) {
+    throw new Error(`packages/web/similarFiles.json serves the worker from ${worker.url}, not from jsDelivr at a commit: run pnpm --filter web similar:pin.`);
   }
   return pins;
 };

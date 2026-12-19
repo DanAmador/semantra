@@ -17,6 +17,8 @@ export const LOCAL_ONLY_MARKERS = [
   [/Save this Workspace|Save Workspace|saved to your Account|Sign in to save/, "cloud Save wording"],
   [/Share link|Share a link/, "Share wording"],
   [/Open in Semantra/, "Open in Semantra"],
+  // Similar's worker comes from jsDelivr (ticket 293): the plugin never contacts our own server.
+  [/graph\.drevolan\.com/, "our hosted site's address (the plugin never contacts our server)"],
 ];
 
 /** What `text` carries that a local-only build must not: one line per marker found, empty when clean. */

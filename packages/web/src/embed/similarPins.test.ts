@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { HOST_EMBED_FILES } from "@/entities/query/lib/importedConnector/hostEmbed";
-import { HOSTED_APP_ORIGIN } from "@/shared/config/routes";
 
 /** `similarFiles.json` (ticket 037): what the public plugin fetches for Similar, held to the code that asks for it. */
 const web = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
@@ -19,7 +18,6 @@ describe("similarFiles.json", () => {
     // The pin script spells the same names (it is plain JavaScript and cannot import them).
     expect(script).toContain(`const SCRIPT = "${HOST_EMBED_FILES.script}"`);
     expect(script).toContain(`const WASM = "${HOST_EMBED_FILES.wasm}"`);
-    expect(script).toContain(`const HOSTED = "${HOSTED_APP_ORIGIN}"`);
   });
 
   it("gives each file an https address, a size and a SHA-256", () => {
@@ -30,15 +28,17 @@ describe("similarFiles.json", () => {
     }
   });
 
-  it("serves the worker from the hosted site, under its hash, and the WASM from the npm package on jsDelivr", () => {
+  it("serves the worker from jsDelivr's GitHub mirror at a 40-character commit, under its hash, and the WASM from the npm package", () => {
     const worker = pins[HOST_EMBED_FILES.script]!;
-    expect(worker.url).toBe(`${HOSTED_APP_ORIGIN}/similar/semantra-embed-worker.${worker.sha256.slice(0, 12)}.js`);
+    expect(worker.url).toMatch(/^https:\/\/cdn\.jsdelivr\.net\/gh\/DanAmador\/semantra@[0-9a-f]{40}\/packages\/web\/public\/similar\//);
+    expect(worker.url).toMatch(new RegExp(`/semantra-embed-worker\\.${worker.sha256.slice(0, 12)}\\.js$`));
+    expect(worker.url).not.toContain("drevolan");
     expect(pins[HOST_EMBED_FILES.wasm]!.url).toMatch(
       new RegExp(`^https://cdn\\.jsdelivr\\.net/npm/onnxruntime-web@[^/]+/dist/${HOST_EMBED_FILES.wasm.replaceAll(".", "\\.")}$`),
     );
   });
 
-  it("has the pinned worker in public/similar/, which the hosted site deploys", () => {
+  it("has the pinned worker in public/similar/, which jsDelivr serves from the repo", () => {
     const worker = pins[HOST_EMBED_FILES.script]!;
     const file = web(`public/similar/${basename(worker.url)}`);
     expect(existsSync(file)).toBe(true);

@@ -15,7 +15,7 @@ const folders: string[] = [];
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
 const WORKER = "self.onmessage=()=>{};";
-const URL_WORKER = "https://graph.drevolan.com/similar/semantra-embed-worker.abc.js";
+const URL_WORKER = "https://cdn.jsdelivr.net/gh/DanAmador/semantra@0123456789abcdef0123456789abcdef01234567/packages/web/public/similar/semantra-embed-worker.abc.js";
 const URL_WASM = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.0.0/dist/ort.wasm";
 const pins = {
   "semantra-embed-worker.js": { url: URL_WORKER, sha256: sha(WORKER), bytes: WORKER.length },
@@ -84,7 +84,7 @@ describe("checkDist public (ticket 037)", () => {
     expect(changed.output).toContain("is not the pinned worker");
     const missing = check(release(), { served: {} });
     expect(missing.ok).toBe(false);
-    expect(missing.output).toContain("the hosted site would not serve the pinned worker");
+    expect(missing.output).toContain("jsDelivr would not serve the pinned worker");
   });
 
   it("fails on an empty or missing build", () => {
@@ -106,6 +106,7 @@ describe("checkDist public is local only (ticket 292)", () => {
     ["Open in Semantra", 'var l="Open in Semantra";', "Open in Semantra"],
     ["a Supabase address", 'var u="https://abcdefghijklmnop.supabase.co";', "a Supabase project address"],
     ["a publishable key", 'var k="sb_publishable_madeUpKeyForTheTest";', "a Supabase publishable key"],
+    ["our own server's address", 'var u="https://graph.drevolan.com/similar/worker.js";', "our hosted site's address"],
     ["sign-in code", "var c={exchangeCodeForSession(){}};", "Supabase's sign-in code"],
   ])("fails a main.js that carries %s", (_what, leak, says) => {
     const result = check(release(`${MAIN}${leak}`));
