@@ -20,9 +20,21 @@ vi.mock("@/features/scene/camera/resultFraming", () => ({
   claimFrameRequest: (...args: unknown[]) => claimFrameRequest(...args),
 }));
 
-const applyPlan = vi.fn(async (..._args: unknown[]) => ({ queries: 1, timelines: 0, queryIds: ["drawn"] }));
+// The real applyPlan, watched. Like the Scene's derivation sync, the real producer then runs each
+// query it made a tick later, so its result lands where the app puts it (`named:<id>`).
+type ApplyPlan = typeof import("@/features/query-planner/applyPlan").applyPlan;
+const applyPlan = vi.fn(async (...args: Parameters<ApplyPlan>) => {
+  const real = await vi.importActual<typeof import("@/features/query-planner/applyPlan")>("@/features/query-planner/applyPlan");
+  const applied = await real.applyPlan(...args);
+  setTimeout(() => {
+    for (const query of useNamedQueryStore.getState().queries) {
+      if (applied.queryIds.includes(query.id)) void runNamedQuery(query, { brain: useGraphStore.getState().brain, sourceId: "s" });
+    }
+  }, 0);
+  return applied;
+});
 vi.mock("@/features/query-planner/applyPlan", () => ({
-  applyPlan: (...args: unknown[]) => applyPlan(...args),
+  applyPlan: (...args: Parameters<ApplyPlan>) => applyPlan(...args),
 }));
 
 const nodes = [
@@ -44,6 +56,7 @@ import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { byKind } from "@/entities/query/model/derivedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistryStore";
+import { runNamedQuery } from "@/entities/query/lib/runNamedQuery";
 import { AnswerError } from "@/features/query-planner/answerClient";
 import { PlannerError } from "@/features/query-planner/planClient";
 import { usePlannerStore } from "@/features/query-planner/plannerStore";
@@ -66,6 +79,15 @@ const plan: Plan = {
   suggestions: [],
 };
 
+/** A plan whose one effect draws both issues. */
+const drawPlan: Plan = {
+  ...plan,
+  label: "Highlight the issues",
+  explanation: "Highlights every issue.",
+  steps: [{ step: "effect", verb: "highlight", target: { op: "kind", kind: "Issue" } }],
+  unresolved: [],
+};
+
 const composer = () => screen.getByLabelText("Query composer");
 
 describe("asking the query planner from the palette", () => {
@@ -84,7 +106,7 @@ describe("asking the query planner from the palette", () => {
     brain.mutate.addNode("i2", { id: "i2", label: "Dark mode", type: "Issue", active: true });
     brain.mutate.addEdge("e1", "i1", "i2", { id: "e1", source: "i1", target: "i2", type: "blocks", active: true });
     useGraphStore.setState({ brain });
-    queryResultRegistry.register({ kind: "pipeline", resultId: "drawn", nodeIds: new Set(["i1", "i2"]) });
+    queryResultRegistry.clear();
   });
 
   afterEach(() => {
@@ -113,10 +135,10 @@ describe("asking the query planner from the palette", () => {
   });
 
   const runPlan = async () => {
-    requestPlanTurn.mockResolvedValue({ kind: "plan", plan, continuation: "c" });
-    render(<CommandPaletteContent sourceId="s" query="hide closed issues" setQuery={() => {}} onClose={vi.fn()} />);
+    requestPlanTurn.mockResolvedValue({ kind: "plan", plan: drawPlan, continuation: "c" });
+    render(<CommandPaletteContent sourceId="s" query="highlight the issues" setQuery={() => {}} onClose={vi.fn()} />);
     fireEvent.keyDown(composer(), { key: "Enter", metaKey: true });
-    await waitFor(() => expect(screen.getByText("Hide closed issues")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Highlight the issues")).toBeTruthy());
     fireEvent.keyDown(composer(), { key: "Enter" });
   };
 
@@ -124,9 +146,14 @@ describe("asking the query planner from the palette", () => {
     requestAnswer.mockResolvedValue({ text: "[n:i1] blocks [n:i2].", cited: ["i1", "i2"] });
     await runPlan();
     await waitFor(() => expect(screen.getByTestId("plan-answer")).toBeTruthy());
-    expect(screen.getByText("Hides every issue that is closed.")).toBeTruthy();
+    expect(screen.getByText("Highlights every issue.")).toBeTruthy();
+    // What the plan's own query drew, read where the app registers it.
+    const { queryIds } = await applyPlan.mock.results[0]!.value;
+    expect(queryIds).toHaveLength(1);
+    expect(queryResultRegistry.get(queryIds[0])).toBeUndefined();
+    expect([...queryResultRegistry.get(`named:${queryIds[0]}`)!.nodeIds].sort()).toEqual(["i1", "i2"]);
     expect(requestAnswer.mock.calls[0]![0]).toMatchObject({
-      question: "hide closed issues",
+      question: "highlight the issues",
       nodes: [{ id: "i1", label: "Crash", kind: "Issue" }, { id: "i2" }],
       links: [{ source: "i1", target: "i2", relation: "blocks" }],
     });
