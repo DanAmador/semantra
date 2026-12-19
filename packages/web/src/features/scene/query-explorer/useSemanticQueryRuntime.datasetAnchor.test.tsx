@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { EMBED_MODEL, encodeInt8, noteDigest, readVault, toCorpusEmbedding } from "@semantra/core";
+import { EMBED_MODEL, encodeInt8, FULL_SCORE_DEVIATIONS, noteDigest, readVault, toCorpusEmbedding } from "@semantra/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -86,9 +86,16 @@ it("scores in-scene notes from the vault bundle's stored anchor vector without l
   expect(entry().rows.map((row) => row.nodeId)).toEqual(
     [anchorPath, relatedPath, oppositePath].map((path) => `${sourceId}:${path}`),
   );
-  expect(entry().rows[0].score).toBeCloseTo(1);
-  expect(entry().rows[1].score).toBeCloseTo(Math.SQRT1_2);
-  expect(entry().rows[2].score).toBeCloseTo(-1);
+  // Deviations above the Dataset's mean cosine (core's scoreVectors), the scale a typed vault sink
+  // uses: the mean and spread run over every stored vector, the note dropped from the Scene included.
+  const cosines = [1, Math.SQRT1_2, -1, 1];
+  const mean = cosines.reduce((sum, value) => sum + value, 0) / cosines.length;
+  const spread = Math.sqrt(cosines.reduce((sum, value) => sum + value * value, 0) / cosines.length - mean * mean);
+  const expected = (cosine: number) => Math.min(1, Math.max(0, (cosine - mean) / spread / FULL_SCORE_DEVIATIONS));
+  expect(entry().rows[0].score).toBeCloseTo(expected(1));
+  expect(entry().rows[1].score).toBeCloseTo(expected(Math.SQRT1_2));
+  expect(entry().rows[2].score).toBe(0);
+  expect(entry().rows[0].score).toBeLessThan(1); // Not the raw cosine.
   expect(loadEmbedRunner).not.toHaveBeenCalled();
 });
 

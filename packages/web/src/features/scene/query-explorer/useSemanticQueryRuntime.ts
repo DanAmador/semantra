@@ -140,7 +140,7 @@ export const runSemanticJob = async (
         : undefined;
       return {
         matches: dataset
-          ? scoreByStoredAnchor(dataset, job.params.anchorNodeId, job.candidateIds)
+          ? scoreByStoredAnchor(dataset, job.params.anchorNodeId, job.candidateIds, job.params.limit)
           : [],
       };
     }

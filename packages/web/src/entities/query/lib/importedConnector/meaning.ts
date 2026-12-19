@@ -1,11 +1,9 @@
-import { decodeInt8, EMBED_MODEL, scoreSearch, type CorpusEmbedding, type TermIndex, termIndex } from "@semantra/core";
+import { decodeInt8, EMBED_MODEL, scoreSearch, scoreVectors, type CorpusEmbedding, type TermIndex, termIndex } from "@semantra/core";
 
 import type { ImportedDataset } from "./datasetGraph";
 import { importedSceneId } from "./identity";
 import { loadEmbedRunner } from "./loadEmbedRunner";
 import { termDocOf } from "./termDocs";
-
-import { dot } from "@/entities/query/lib/embedding/cosine";
 
 /**
  * What an imported Dataset knows of meaning (CONTEXT.md: a Dataset that stores meaning offers
@@ -161,22 +159,25 @@ export const datasetMeaning = (dataset: ImportedDataset): DatasetMeaning | null 
  */
 const runner = loadEmbedRunner;
 
-/** Raw cosine for every candidate with a stored vector. The sink applies its threshold downstream. */
+/**
+ * Scores the candidates against a stored note's vector with core's `scoreVectors`: deviations above
+ * the Dataset's mean cosine, the scale a typed sink on the same vault uses (`scoreByMeaning`), so the
+ * sinks' one threshold means the same for both. No embedding: the anchor's vector is already stored.
+ * An anchor with no vector scores nothing.
+ */
 export const scoreByStoredAnchor = (
   dataset: ImportedDataset,
   anchorNodeId: string,
   candidateNodeIds: readonly string[],
+  limit: number,
 ): { nodeId: string; score: number }[] => {
   const meaning = datasetMeaning(dataset);
   const anchor = meaning?.vectors.get(anchorNodeId);
   if (!meaning || !anchor) return [];
-
-  const matches: { nodeId: string; score: number }[] = [];
-  for (const nodeId of candidateNodeIds) {
-    const vector = meaning.vectors.get(nodeId);
-    if (vector) matches.push({ nodeId, score: dot(anchor, vector) });
-  }
-  return matches;
+  return scoreVectors(anchor, meaning.vectors, { ids: candidateNodeIds, limit }).map(({ id, score }) => ({
+    nodeId: id,
+    score,
+  }));
 };
 
 /**
