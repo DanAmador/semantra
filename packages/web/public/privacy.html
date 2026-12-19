@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy · Semantra</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/legal.css"></head>
+<body><main>
+<h1>Privacy notice</h1>
+<p class="updated">Last updated: <span class="fill">[DATE]</span></p>
+
+<h2>Who is responsible</h2>
+<p><span class="fill">[NAME]</span>, <span class="fill">[STREET AND NUMBER, POSTCODE AND CITY]</span>, Germany. Email: <span class="fill">[EMAIL]</span>. I run Semantra on my own. Write to this address about anything in this notice. The full details are in the <a href="/impressum">Impressum</a>.</p>
+
+<h2>The short version</h2>
+<ul>
+<li>The Obsidian plugin has no account. It never sends your notes anywhere and never contacts graph.drevolan.com. It makes a few downloads, listed below.</li>
+<li>The website works without an account. If you sign in, I keep your name, email address and a provider ID, and what you choose to save.</li>
+<li>No analytics, no advertising, no tracking, and no cookies of my own.</li>
+<li>No decision about you is made automatically.</li>
+</ul>
+
+<h2>The Obsidian plugin</h2>
+<p>The plugin has no account, no sign-in and no cloud storage. Your notes are read and turned into numbers (vectors) on your own device, and neither the notes nor the vectors are sent to me or to anyone else. The plugin does not contact graph.drevolan.com.</p>
+
+<h3>What the plugin downloads</h3>
+<p>These are all the network calls the plugin makes. Each one sends your IP address and the usual request details to the server named, and nothing from your notes.</p>
+<table>
+<tr><th>Server</th><th>What for</th><th>When</th></tr>
+<tr><td><strong>Hugging Face</strong> (huggingface.co)</td><td>The files of the language model that finds similar notes (Xenova/paraphrase-multilingual-MiniLM-L12-v2), a fixed version of it.</td><td>Once, after you allow Similar. Kept on your device afterwards.</td></tr>
+<tr><td><strong>jsDelivr</strong> (cdn.jsdelivr.net)</td><td>The WebAssembly file (about 27 MB) that runs the model, and the small script (about 0.6 MB) that runs it in the background. Both are checked against a fixed checksum.</td><td>Once, after you allow Similar. Kept on your device afterwards.</td></tr>
+<tr><td><strong>Wikidata and Wikipedia</strong> (www.wikidata.org, query.wikidata.org, en.wikipedia.org, wd-vectordb.wmcloud.org)</td><td>Public data and short article summaries, only if you load from Wikidata. They receive your searches and the items you open.</td><td>Only when you use that source.</td></tr>
+</table>
+<p>Similar asks before it downloads anything. If you decline, nothing in the first two rows is fetched. The settings of the plugin show what is kept and let you remove the downloads.</p>
+
+<h3>The .semantra folder</h3>
+<p>If you allow Similar, the plugin saves the vectors of your notes in a folder called <code>.semantra</code> at the top of your vault, in a file such as <code>vectors-&lt;id&gt;.json</code>. It stays in your vault. If you sync or back up your vault, it travels with it like any other file; if you put the vault in git or a sync service, the folder goes there too, and you may want to exclude it. If you say no to Similar, the folder is never made. You can delete it any time; the plugin makes the vectors again if you ask.</p>
+
+<h2>The website</h2>
+<p>This part is about the website at graph.drevolan.com, which is separate from the plugin.</p>
+
+<h3>Without an account</h3>
+<p>Your Workspace (its Datasets' names, your Queries and Timelines, how the Scene looks), your settings and caches of fetched data stay in your browser's own storage on your device. Files you open are read in your browser and are not sent to me. Clearing your browser storage deletes all this, and I cannot restore it.</p>
+
+<h3>With an account</h3>
+<p>You can sign in with Google or GitHub. I then keep your name, email address, profile picture and the ID the provider gave me, when the account was made and when you last signed in. They are stored by Supabase for me, in the EU (Ireland). Your browser keeps a sign-in session in its local storage until you sign out. I keep this to give you the account you asked for.</p>
+
+<h3>Your private Save</h3>
+<p>When you save a Workspace, I store the Workspace itself (its name, Queries, Timelines and the look of the Scene), a copy of each file it imported with how the file is read, the Datasets you wrote by hand, and the vectors made from your notes, so a Save opens as you left it. All of this is kept private: only your account can open it. It lives with Supabase in the EU (Ireland), the Workspace in its database and the files in its file storage. Live data such as Wikidata is not copied, only the Queries that fetch it again. You can delete a Save, or your whole account with everything in it, at any time.</p>
+
+<h3>Share links</h3>
+<p>When you share a Scene, a copy of your Workspace's description (your Queries, the names of your Datasets and how the Scene looks) is stored under a random link. It does not contain your imported files, but names from those files can appear in your Queries and Dataset names. Anyone with the link can open it. A share link cannot be changed later. Write to me if you want one deleted.</p>
+
+<h3>Wikidata and Wikipedia</h3>
+<p>The Wikidata source fetches data straight from your browser from www.wikidata.org, query.wikidata.org, en.wikipedia.org and wd-vectordb.wmcloud.org (a vector search run on Wikimedia Cloud Services). They receive your searches, the items you explore, your language and your IP address; I do not receive these requests. The Wikimedia Foundation's own privacy policy applies. To save repeated requests, a shared cache of Wikidata item data (an item's ID, language and a vector computed from public data) is kept in my database at Supabase. It holds nothing about you.</p>
+
+<h3>Fonts</h3>
+<p>To draw labels in the Scene, your browser loads one font file from Google's servers (fonts.gstatic.com), which receive your IP address.</p>
+
+<h2>Hosting and logs</h2>
+<p>The website and its small server are hosted by Render (server in Frankfurt). The database, sign-in and file storage are with Supabase in the EU (Ireland). Both keep short technical logs of requests, which include IP addresses, to run the service and keep it secure (legitimate interest, Art. 6(1)(f) GDPR). <span class="fill">[CHECK: how long Render and Supabase keep logs on your plans]</span></p>
+
+<h2>Who receives your data</h2>
+<table>
+<tr><th>Recipient</th><th>For</th><th>Applies to</th></tr>
+<tr><td>Hugging Face</td><td>The model files</td><td>Plugin</td></tr>
+<tr><td>jsDelivr</td><td>The WebAssembly file and the background script</td><td>Plugin</td></tr>
+<tr><td>Wikimedia Foundation</td><td>Wikidata and Wikipedia data</td><td>Plugin and website, if you load from Wikidata</td></tr>
+<tr><td>Render</td><td>Hosting the website and its server</td><td>Website only</td></tr>
+<tr><td>Supabase</td><td>Accounts, Saves, share links, the Wikidata cache</td><td>Website only</td></tr>
+<tr><td>Google, GitHub</td><td>Signing in, if you choose them</td><td>Website only</td></tr>
+<tr><td>Google Fonts</td><td>One font file</td><td>Website only</td></tr>
+</table>
+<p>Supabase and Render process data for me as processors. <span class="fill">[CHECK: data processing agreements under Art. 28 GDPR are in place]</span></p>
+
+<h2>Transfers outside the EU</h2>
+<p>Several of these companies are based in, or have parts in, the USA. <span class="fill">[CHECK: for each recipient, the basis for the transfer, for example an adequacy decision or standard contractual clauses]</span></p>
+
+<h2>How long I keep your data</h2>
+<ul>
+<li>Your account and Saves: until you delete them. Deleting your account deletes your Saves, their files and vectors and your account data.</li>
+<li>Share links: until you ask me to delete them.</li>
+<li>Logs: as above.</li>
+<li>Data in your browser, and everything the plugin keeps on your device: until you remove it.</li>
+</ul>
+
+<h2>Your rights</h2>
+<p>You can ask me for a copy of your data, to correct it, to delete it, to restrict how it is used or to receive it in a common format, and you can object to uses based on legitimate interest. Write to <span class="fill">[EMAIL]</span>. You can also complain to a data protection authority, for example <span class="fill">[YOUR STATE'S DATA PROTECTION AUTHORITY]</span>.</p>
+
+<h2>Changes</h2>
+<p>If this notice changes, the new version is posted here with a new date.</p>
+</main>
+<footer><a href="/">Semantra</a> <a href="/impressum">Impressum</a> <a href="/privacy">Privacy</a></footer>
+</body></html>

@@ -179,6 +179,11 @@ export const LoginPage = () => {
             <p>{LOGIN_COPY.withoutOne}</p>
             {mode === "stub" ? <p>{LOGIN_COPY.stubMode}</p> : null}
           </div>
+          {/* Plain links: the legal pages are static files, not routes of this app. */}
+          <nav aria-label="Legal" className="flex gap-3 text-[13px] text-muted-foreground">
+            <a className="underline" href="/impressum">Impressum</a>
+            <a className="underline" href="/privacy">Privacy</a>
+          </nav>
         </CardContent>
       </Card>
     </Workbench>
