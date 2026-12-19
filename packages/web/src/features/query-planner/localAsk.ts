@@ -1,4 +1,4 @@
-import { EMBED_MODEL } from "@semantra/core";
+import { cosine, EMBED_MODEL } from "@semantra/core";
 import type { NameCandidate, Plan, Selector } from "@semantra/core/api";
 
 import { compilePlan, type CompiledPlan, type PlanCompileContext } from "./compilePlan";
@@ -31,12 +31,6 @@ const similarEmbed: Embed = async (text) => {
   return runner.run("embed", { model: EMBED_MODEL.model, dtype: EMBED_MODEL.dtype, revision: EMBED_MODEL.revision, text });
 };
 
-const dot = (a: Float32Array, b: Float32Array): number => {
-  let sum = 0;
-  for (let i = 0; i < Math.min(a.length, b.length); i++) sum += a[i]! * b[i]!;
-  return sum;
-};
-
 const exampleVectors = new WeakMap<Embed, Promise<Array<{ kind: LocalAskKind; vector: Float32Array }>>>();
 
 const vectorsOfExamples = (embed: Embed) => {
@@ -60,7 +54,7 @@ export const kindByMeaning = async (prompt: string, embed: Embed): Promise<Local
   const [examples, query] = await Promise.all([vectorsOfExamples(embed), embed(prompt)]);
   let best: { kind: LocalAskKind; score: number } | null = null;
   for (const example of examples) {
-    const score = dot(query, example.vector);
+    const score = cosine(query, example.vector);
     if (!best || score > best.score) best = { kind: example.kind, score };
   }
   return best && best.score >= LOCAL_ASK_THRESHOLD ? best.kind : null;
