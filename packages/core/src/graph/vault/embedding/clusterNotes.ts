@@ -1,3 +1,5 @@
+import { cosine } from "./score";
+
 export interface NoteCluster {
   centralNoteId: string;
   memberIds: string[];
@@ -9,23 +11,6 @@ const MAX_PASSES = 4;
 const SEED = 42;
 
 const nextSeed = (seed: number): number => (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-
-// This runs once per note per candidate center. Cache the length and handle four
-// coordinates per iteration to keep the 384-dimensional comparisons inexpensive.
-function dotUnitVectors(a: Float32Array, b: Float32Array): number {
-  const dimensions = a.length;
-  const blockEnd = dimensions - dimensions % 4;
-  let dot = 0;
-  let dim = 0;
-  for (; dim < blockEnd; dim += 4) {
-    dot += a[dim]! * b[dim]!
-      + a[dim + 1]! * b[dim + 1]!
-      + a[dim + 2]! * b[dim + 2]!
-      + a[dim + 3]! * b[dim + 3]!;
-  }
-  for (; dim < dimensions; dim += 1) dot += a[dim]! * b[dim]!;
-  return dot;
-}
 
 function sampleForFit(vectors: Float32Array[], count: number): Float32Array[] {
   const size = Math.max(count, MAX_FIT_NOTES);
@@ -70,7 +55,7 @@ function seedCenters(vectors: readonly Float32Array[], count: number, membership
     if (centers.length === count) break;
     for (let note = 0; note < vectors.length; note += 1) {
       if (membership[note] !== -1) continue;
-      const distance = Math.max(0, 1 - dotUnitVectors(vectors[note]!, center));
+      const distance = Math.max(0, 1 - cosine(vectors[note]!, center));
       weights[note] = group === 0 ? distance : Math.min(weights[note]!, distance);
     }
   }
@@ -114,7 +99,7 @@ function assignNotes(
     let nearest = 0;
     let bestFit = -Infinity;
     for (let group = 0; group < centers.length; group += 1) {
-      const fit = dotUnitVectors(vector, centers[group]!);
+      const fit = cosine(vector, centers[group]!);
       if (fit > bestFit || (fit === bestFit && group === previous)) {
         nearest = group;
         bestFit = fit;
