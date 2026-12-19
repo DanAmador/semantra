@@ -43,4 +43,5 @@ export type {
 } from "./githubAppSchemas";
 
 export * from "./queryPlanSchemas";
+export * from "./queryAnswerSchemas";
 export * from "./trustgraphSchemas";
