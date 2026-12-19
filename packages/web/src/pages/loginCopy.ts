@@ -9,7 +9,7 @@ export const LOGIN_COPY = {
     github: { name: "GitHub", start: "Continue with GitHub", opening: "Opening GitHub…" },
   } satisfies Record<SignInProvider, { name: string; start: string; opening: string }>,
   /** What an Account is for, in CONTEXT.md's words. */
-  about: "An Account is what Pro and saved Workspaces belong to.",
+  about: "An Account is what saved Workspaces belong to.",
   withoutOne: "Without one, your work stays in this browser, as it does now.",
   /** Development only: `VITE_AUTH_MODE=stub`. */
   stubMode: "Stub mode: either button signs you in as the local stub user.",
