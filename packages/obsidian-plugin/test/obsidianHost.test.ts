@@ -207,7 +207,7 @@ describe("createObsidianHost (plugin spec §8)", () => {
   });
 
   it("probes once which way drags are read, says so, and reads a drag only that way (spec §10)", () => {
-    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const info = vi.spyOn(console, "debug").mockImplementation(() => undefined);
     const dragEvent = (data: Record<string, string>) =>
       ({ dataTransfer: { types: Object.keys(data), effectAllowed: "all", getData: (type: string) => data[type] ?? "" } }) as unknown as DragEvent;
     const link = { "text/uri-list": "obsidian://open?vault=V&file=n" };

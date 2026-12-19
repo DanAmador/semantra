@@ -180,7 +180,7 @@ export const createSimilarFiles = (deps: SimilarDeps) => {
   return {
     /** `HostPort.readAsset`: a kept file at once; otherwise the question (once), then the download. */
     readAsset: async (name: string, onProgress?: Progress): Promise<ArrayBuffer> => {
-      const file = Object.hasOwn(pins, name) ? pins[name]! : null;
+      const file = Object.hasOwn(pins, name) ? pins[name] : null;
       if (!file) throw new Error(`"${name}" is not a file name.`);
       if (deps.mode.get() === "off") throw new SimilarDeclinedError();
       const kept = await verified(file);

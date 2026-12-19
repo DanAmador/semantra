@@ -245,7 +245,7 @@ export const installSemantra = async (
       }
       const check = linkCompleteness(plugin.app.metadataCache.resolvedLinks, snapshot);
       new Notice(linkCheckNotice(check));
-      console.info("Semantra: link check", { ...check, read: host.lastRead() });
+      console.debug("Semantra: link check", { ...check, read: host.lastRead() });
     },
   });
   plugin.registerEvent(

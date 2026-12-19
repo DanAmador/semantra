@@ -13,7 +13,7 @@ Semantra is an alternative view. It does not replace Obsidian's graph view.
   it is uploaded. There is no account, no sign-in and nothing saved online: your graph stays on this
   computer.
 - **Similar's downloads** (below) happen only if you say yes to them. Similar never uploads a note.
-- **Wikidata** is queried only when you search Wikidata from the pane.
+- **Other services** are contacted only when you ask for what they hold, and your notes are not sent: Wikidata, Wikipedia and Wikimedia (`wikidata.org`, `query.wikidata.org`, `wd-vectordb.wmcloud.org`, `wikipedia.org`, `commons.wikimedia.org`) when you search Wikidata or open an entity from the pane, a SPARQL address you type yourself, GitHub (`api.github.com`) when you import a repository, and jsDelivr (`cdn.jsdelivr.net`) for the glyph data of unusual characters in graph labels.
 - No telemetry is collected by this plugin.
 
 ## Similar: find notes by meaning (optional download)
@@ -26,7 +26,7 @@ If you say yes, Semantra downloads, once:
 
 | What | Size | From |
 | --- | --- | --- |
-| The worker script that runs Similar | about 0.6 MB | `https://graph.drevolan.com/similar/` (Semantra's own site) |
+| The worker script that runs Similar | about 0.6 MB | `https://cdn.jsdelivr.net/gh/DanAmador/semantra@...` (jsDelivr, the public CDN, serving the plugin's open source repository at a pinned commit) |
 | ONNX Runtime, the WebAssembly engine the model runs on | about 27 MB | `https://cdn.jsdelivr.net/npm/onnxruntime-web@...` (jsDelivr, the public npm CDN) |
 | The language model `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (8-bit) | about 135 MB | `https://huggingface.co/` (Hugging Face), fetched by the model library the first time Similar runs |
 

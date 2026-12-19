@@ -22,19 +22,19 @@ export const cutPassage = (text: string, start: number, end: number): PassageCut
   const raw = text.split("\n");
   let line = 0;
   let at = 0;
-  while (line < raw.length - 1 && at + raw[line]!.length + 1 <= start) {
-    at += raw[line]!.length + 1;
+  while (line < raw.length - 1 && at + raw[line].length + 1 <= start) {
+    at += raw[line].length + 1;
     line += 1;
   }
   const all = raw.map((l) => l.replace(/\r$/, ""));
   let first = line;
-  while (first > line - BEFORE && first > 0 && !isBreak(all[first - 1]!)) first -= 1;
+  while (first > line - BEFORE && first > 0 && !isBreak(all[first - 1])) first -= 1;
   let last = line;
-  while (last < line + AFTER && last < all.length - 1 && !isBreak(all[last + 1]!)) last += 1;
+  while (last < line + AFTER && last < all.length - 1 && !isBreak(all[last + 1])) last += 1;
   const column = start - at;
   return {
     lines: all.slice(first, last + 1),
-    highlight: { line: line - first, start: column, end: Math.min(all[line]!.length, column + (end - start)) },
+    highlight: { line: line - first, start: column, end: Math.min(all[line].length, column + (end - start)) },
   };
 };
 

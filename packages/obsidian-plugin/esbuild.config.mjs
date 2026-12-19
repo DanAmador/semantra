@@ -59,7 +59,7 @@ await build({
   logLevel: "info",
 });
 
-writeFileSync(`${out}styles.css`, `/*!\n${notice}\n*/\n${readFileSync(`${app}semantra-app.css`, "utf8")}`);
+writeFileSync(`${out}styles.css`, `/*!\n${notice}\n*/\n${readFileSync(`${app}semantra-app.css`, "utf8")}\n${readFileSync(here("./src/plugin.css"), "utf8")}`);
 copyFileSync(here(edition === "local" ? "./manifest.local.json" : "./public/manifest.json"), `${out}manifest.json`);
 
 // Similar's Worker and its WASM (ticket 022), when the app build made them: separate files the plugin

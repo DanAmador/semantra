@@ -1,0 +1,13 @@
+/* The plugin's own few rules, appended to the app's styles.css by esbuild.config.mjs. */
+.semantra-theme-probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+.semantra-pane-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-4-3);
+  margin-top: var(--size-4-12);
+}

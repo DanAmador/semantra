@@ -73,12 +73,7 @@ export class SemantraView extends ItemView {
   }
 
   private renderPlaceholder(message: string): void {
-    const box = this.contentEl.createDiv({ cls: "pane-empty" });
-    box.style.display = "flex";
-    box.style.flexDirection = "column";
-    box.style.alignItems = "center";
-    box.style.gap = "var(--size-4-3)";
-    box.style.marginTop = "var(--size-4-12)";
+    const box = this.contentEl.createDiv({ cls: "pane-empty semantra-pane-empty" });
     box.createDiv({ text: message });
     const button = box.createEl("button", { text: PLACEHOLDER_COPY.goTo, cls: "mod-cta" });
     button.addEventListener("click", () => this.goTo());

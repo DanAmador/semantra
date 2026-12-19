@@ -112,7 +112,7 @@ export const createObsidianHost = (
         const snapshot = await readIndexSnapshot(app, runtime);
         if (disposed) break;
         last = { at: Date.now(), ms: Math.round(performance.now() - started), reason: why, notes: snapshot.notes.length };
-        console.info("Semantra: vault read", last);
+        console.debug("Semantra: vault read", last);
         const keys = options.linkKeys?.();
         vault.set(keys ? { ...snapshot, upKeys: keys.up, relatedKeys: keys.related } : snapshot);
         why = again;
@@ -154,7 +154,7 @@ export const createObsidianHost = (
 
   // The probe (plugin spec §10): which way drags can be read, said once in the console for the owner's check.
   const support = dragSupport(app);
-  console.info("Semantra: drag support", support);
+  console.debug("Semantra: drag support", support);
   // Each drag's shape is said the first time the Scene sees it, as a summary with no paths (info, not
   // debug: the console shows debug lines only when asked).
   let loggedDraggable: unknown = undefined;
@@ -166,7 +166,7 @@ export const createObsidianHost = (
       if (draggable !== loggedDraggable || types.join() !== loggedTypes) {
         loggedDraggable = draggable;
         loggedTypes = types.join();
-        console.info("Semantra: drag", { support, ...dragSummary(draggable), types, effectAllowed: event.dataTransfer?.effectAllowed });
+        console.debug("Semantra: drag", { support, ...dragSummary(draggable), types, effectAllowed: event.dataTransfer?.effectAllowed });
       }
       return canReadDrag(support, draggable, types);
     },
@@ -194,7 +194,7 @@ export const createObsidianHost = (
     themeValue,
     commands,
     drops,
-    onCommand: commands.onCommand,
+    onCommand: (...args) => commands.onCommand(...args),
     preferredLayout: "thin",
     openNote: (path, event) => {
       // Only a file in the vault opens: openLinkText would make a new note of a folder named x.md or

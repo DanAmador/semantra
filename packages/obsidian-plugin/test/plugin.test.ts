@@ -162,8 +162,9 @@ const setup = async (
 };
 
 beforeEach(() => {
+  vi.stubGlobal("caches", {}); // node has no Cache API; the plugin passes the page's `caches` to its file store
   notices.length = 0;
-  vi.spyOn(console, "info").mockImplementation(() => undefined);
+  vi.spyOn(console, "debug").mockImplementation(() => undefined);
 });
 afterEach(async () => {
   vi.restoreAllMocks();

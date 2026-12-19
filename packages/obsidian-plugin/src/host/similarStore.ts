@@ -15,7 +15,7 @@ export const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 
 type Caches = Pick<CacheStorage, "open" | "delete">;
 
-export const cacheStore = (caches: Caches = globalThis.caches): SimilarStore => {
+export const cacheStore = (caches: Caches): SimilarStore => {
   const open = () => caches.open(SIMILAR_CACHE);
   return {
     has: async (url) => (await (await open()).match(url)) !== undefined,
@@ -41,7 +41,7 @@ export const cacheStore = (caches: Caches = globalThis.caches): SimilarStore => 
  * Forget the model's files in the model library's cache, and only those: other plugins that use the
  * same library keep their own models there. Returns how many entries went.
  */
-export const forgetModel = async (caches: Pick<CacheStorage, "has" | "open"> = globalThis.caches): Promise<number> => {
+export const forgetModel = async (caches: Pick<CacheStorage, "has" | "open">): Promise<number> => {
   if (!(await caches.has(MODEL_CACHE))) return 0;
   const cache = await caches.open(MODEL_CACHE);
   let gone = 0;

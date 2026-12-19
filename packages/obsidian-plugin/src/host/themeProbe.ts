@@ -43,8 +43,7 @@ export const themeFrom = (resolve: (cssColor: string) => string, variable: (name
 
 /** The theme Obsidian shows now, resolved through a hidden probe in its own document. */
 export const readObsidianTheme = (doc: Document, dark: boolean): HostTheme => {
-  const probe = doc.body.createDiv();
-  probe.setCssStyles({ position: "absolute", visibility: "hidden", pointerEvents: "none" });
+  const probe = doc.body.createDiv({ cls: "semantra-theme-probe" });
   try {
     const view = doc.defaultView ?? window;
     return themeFrom(

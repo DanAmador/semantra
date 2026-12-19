@@ -1,5 +1,5 @@
 // packages/obsidian-plugin/src/bundled/main.ts
-// eslint-disable-next-line import/no-unresolved -- esbuild aliases it to the app library (src/app.d.ts)
+ 
 import { mountSemantra } from "@semantra/app";
 import { getAllTags, Keymap, normalizePath, Notice, parseLinktext, Plugin } from "obsidian";
 

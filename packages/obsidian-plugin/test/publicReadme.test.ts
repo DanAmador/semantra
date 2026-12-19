@@ -36,6 +36,8 @@ describe("the public README's disclosure of Similar", () => {
   it("says nothing is uploaded and there is no account, and offers no sign-in, Save, Share or Pro", () => {
     expect(readme).toContain("nothing about\n  it is uploaded");
     expect(readme).toContain("no account, no sign-in and nothing saved online");
+    // Ticket 293: the plugin never contacts Semantra's own site.
+    expect(readme).not.toContain("drevolan");
     for (const word of ["Sign in", "sign in", "Signing in", "Open in Semantra", "Supabase", "Pro", "share a Workspace", "Sharing"]) expect(readme).not.toContain(word);
   });
 

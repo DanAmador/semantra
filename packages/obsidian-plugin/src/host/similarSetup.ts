@@ -34,7 +34,7 @@ export const createPublicSimilar = (options: {
   const { app, pins, settings, save, onFetched } = options;
   const files = createSimilarFiles({
     pins,
-    store: cacheStore(),
+    store: cacheStore(caches),
     fetch: (url) => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" }),
     sha256: sha256Hex,
     mode: {
@@ -71,7 +71,7 @@ export const createPublicSimilar = (options: {
     turnOff: () => files.turnOff(),
     remove: async () => {
       await files.remove();
-      await forgetModel().catch((error) => console.warn("Semantra: the model's files could not be removed.", error));
+      await forgetModel(caches).catch((error) => console.warn("Semantra: the model's files could not be removed.", error));
       new Notice(SIMILAR_NOTICES.removed);
     },
   };
