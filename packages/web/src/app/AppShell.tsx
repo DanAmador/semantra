@@ -10,8 +10,9 @@ import {
 } from "@/features/scene/persistence/staticWorkspacePersistence";
 import { PersistentSceneShell } from "@/features/scene/PersistentSceneShell";
 import { useSceneSessionStore } from "@/features/scene/state/sceneSessionStore";
-import type { AppOutletContext } from "@/features/shell/workbench/sceneBehind";
 import { publishSceneShown } from "@/features/shell/workbench/focusInScene";
+import type { AppOutletContext } from "@/features/shell/workbench/sceneBehind";
+import { isLocalOnly } from "@/shared/auth/localOnly";
 import { ROUTES } from "@/shared/config/routes";
 import { isEmbedded } from "@/shared/host/currentHost";
 import { cn } from "@/shared/lib/utils";
@@ -25,10 +26,15 @@ import { TooltipProvider } from "@/shared/ui/primitives/tooltip";
  */
 const inertWhen = (hidden: boolean) => (hidden ? { inert: "" } : {});
 
-/** Open in Semantra's sign-in (plugin spec §13): embedded only, so a tab never loads its code. */
-const OpenInSemantraDialog = lazy(() =>
-  import("@/features/host-vault/ui/OpenInSemantraDialog").then((module) => ({ default: module.OpenInSemantraDialog })),
-);
+/**
+ * Open in Semantra's sign-in (plugin spec §13): embedded only, so a tab never loads its code, and
+ * never in the local-only public plugin (ticket 292), whose file does not carry it at all.
+ */
+const OpenInSemantraDialog = isLocalOnly
+  ? null
+  : lazy(() =>
+      import("@/features/host-vault/ui/OpenInSemantraDialog").then((module) => ({ default: module.OpenInSemantraDialog })),
+    );
 
 /**
  * The Scene family's layout: the page outlet and the persistent Scene layer, crossfaded so the
@@ -138,7 +144,7 @@ export const AppShell = () => {
         </div>
       </div>
       <Toaster />
-      {isEmbedded() ? (
+      {OpenInSemantraDialog && isEmbedded() ? (
         <Suspense fallback={null}>
           <OpenInSemantraDialog />
         </Suspense>

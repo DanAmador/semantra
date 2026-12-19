@@ -14,6 +14,7 @@ import {
 import { followGithubSignInToken, forgetGithubSignInToken } from "@/shared/auth/githubSignInToken";
 import { signInThroughHost } from "@/shared/auth/hostSignIn";
 import { loadSupabaseAuth } from "@/shared/auth/loadSupabaseAuth";
+import { isLocalOnly } from "@/shared/auth/localOnly";
 import { isSignInPagePath, rememberReturnPath } from "@/shared/auth/signInReturn";
 import {
   createStubSession,
@@ -268,10 +269,25 @@ const useSupabaseAuth = (enabled: boolean) => {
 
 const settled = async (): Promise<SignInProblem | null> => null;
 
+/** No Account here: nobody is signed in, and a sign-in is not set up. */
+const NO_ACCOUNT_AUTH: ReturnType<typeof useSupabaseAuth> = {
+  session: null,
+  loading: false,
+  signIn: async () => "not-set-up",
+  finishSignIn: async () => "not-set-up",
+  signOut: async () => undefined,
+};
+
+/**
+ * The local-only public Obsidian plugin (ticket 292) runs as the static guest and has no Supabase
+ * mode. A constant choice of hook, so its file carries none of the sign-in code.
+ */
+const useAccountAuth = isLocalOnly ? () => NO_ACCOUNT_AUTH : useSupabaseAuth;
+
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const mode = resolveAuthMode();
   const stub = useStubAuth(mode === "stub");
-  const supabase = useSupabaseAuth(mode === "supabase");
+  const supabase = useAccountAuth(mode === "supabase");
   const session = mode === "supabase" ? supabase.session : stub.session;
   const loading = mode === "supabase" ? supabase.loading : stub.loading;
   // Stub sessions set the request header; an Account's adds none, so supabase mode never holds the app.

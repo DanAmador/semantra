@@ -32,8 +32,11 @@ describe("the public README's disclosure of Similar", () => {
     expect(readme).toContain("SHA-256");
   });
 
-  it("discloses what a private Save keeps and that shares leave it out", () => {
-    expect(readme).toContain("shared copies always leave the vectors out");
+  // Ticket 292: the store's edition is local only, and its description says so and promises nothing else.
+  it("says nothing is uploaded and there is no account, and offers no sign-in, Save, Share or Pro", () => {
+    expect(readme).toContain("nothing about\n  it is uploaded");
+    expect(readme).toContain("no account, no sign-in and nothing saved online");
+    for (const word of ["Sign in", "sign in", "Signing in", "Open in Semantra", "Supabase", "Pro", "share a Workspace", "Sharing"]) expect(readme).not.toContain(word);
   });
 
   it("has no em dash, nor have the words a person sees", () => {

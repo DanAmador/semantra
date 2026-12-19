@@ -9,7 +9,7 @@
     "build:static": "VITE_STATIC=true vite build --mode production && cp dist/index.html dist/404.html",
     "build:plugin-app": "pnpm --filter @semantra/core build && VITE_STATIC=true vite build --config vite.plugin.config.mts --mode production && vite build --config vite.plugin.worker.config.mts --mode production",
     "check:plugin-app": "node scripts/checkPluginBundle.mjs dist-plugin",
-    "build:plugin-app:public": "VITE_STATIC= VITE_MOCK= VITE_AUTH_MODE=supabase vite build --config vite.plugin.config.mts --mode public",
+    "build:plugin-app:public": "pnpm --filter @semantra/core build && VITE_STATIC=true VITE_MOCK= vite build --config vite.plugin.config.mts --mode public",
     "check:plugin-app:public": "node scripts/checkPluginBundle.mjs dist-plugin-public --public",
     "similar:pin": "node scripts/similarFiles.mjs pin",
     "similar:check": "node scripts/similarFiles.mjs check",

@@ -9,18 +9,11 @@ Semantra is an alternative view. It does not replace Obsidian's graph view.
 
 ## What leaves your computer
 
-- **The Semantra app runs inside this plugin.** Your vault is read inside Obsidian; nothing about it
-  is uploaded unless you choose Open in Semantra.
+- **The Semantra app runs inside this plugin.** Your vault is read inside Obsidian, and nothing about
+  it is uploaded. There is no account, no sign-in and nothing saved online: your graph stays on this
+  computer.
 - **Similar's downloads** (below) happen only if you say yes to them. Similar never uploads a note.
 - **Wikidata** is queried only when you search Wikidata from the pane.
-- **The Semantra platform** (`https://graph.drevolan.com`, its API at
-  `https://semantic-graph-api.onrender.com`, and Supabase for accounts and storage) is used when you
-  sign in and when you choose **Open in Semantra**, which saves the graph into a private Workspace on
-  your account: note paths, titles, properties and links. Note bodies are never uploaded. If you have
-  turned on Similar, that Workspace also keeps, for each note, the list of numbers Similar worked out from
-  its text (a "vector", not the text); vectors can partly reveal the text. Sharing a Workspace publicly
-  asks you first, and shared copies always leave the vectors out.
-- Signing in opens your browser and brings you back to Obsidian.
 - No telemetry is collected by this plugin.
 
 ## Similar: find notes by meaning (optional download)
@@ -66,17 +59,10 @@ command-line tool `semantra` search the same vault while Obsidian is closed.
   settings leaves it, because the command-line tool uses it too. Unlike Similar's downloads, which are not in your
   vault, this folder is.
 
-## Account and payment
+## No account, no payment
 
-An account is needed only for Open in Semantra. **Optional payment**: Semantra Pro is a paid
-subscription on the platform; the plugin works without it.
-
-Your sign-in is kept in Obsidian's own storage, which every plugin you install shares, and it serves
-every vault you open. Install Semantra only beside plugins you trust, and sign out from the account
-menu when you are done on a shared computer.
-
-Data saved to the platform is handled as described in the privacy policy:
-https://graph.drevolan.com/privacy
+The plugin is free and needs no account. It never signs you in, never saves your graph to a server
+and has nothing to pay for.
 
 ## Requirements
 

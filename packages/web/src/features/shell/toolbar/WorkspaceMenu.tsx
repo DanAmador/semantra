@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import { CompactAction, COMPACT_ACTION_CLASS } from "./ToolbarOverflow";
 import { TOOLBAR_BUTTON_CLASS } from "./toolbarStyles";
 
-import { RenameDialog } from "@/features/saved-workspaces/WorkspacesPage";
 import { useDatasetRows } from "@/features/datasets/drawer/datasetRows";
 import {
   DATASETS_COPY,
@@ -15,6 +14,7 @@ import {
   DATASETS_BUTTON_ID,
   useDatasetsDrawerStore,
 } from "@/features/datasets/drawer/datasetsDrawerStore";
+import { RenameDialog } from "@/features/saved-workspaces/WorkspacesPage";
 import {
   togglePanel,
   usePanelVisible,
@@ -27,9 +27,10 @@ import { cardDatasets } from "@/features/shell/brand/cardDatasets";
 import { WORKSPACE_DOORS } from "@/features/shell/workbench/Workbench";
 import { useSceneFit } from "@/features/shell/zones/sceneFit";
 import { tourAnchorProps } from "@/features/tour/tourAnchors";
-import { WORKSPACE_COPY } from "@/shared/copy/workspaceCopy";
+import { isLocalOnly } from "@/shared/auth/localOnly";
 import { ROUTES } from "@/shared/config/routes";
 import { isStaticMode } from "@/shared/config/staticMode";
+import { WORKSPACE_COPY } from "@/shared/copy/workspaceCopy";
 import { cn } from "@/shared/lib/utils";
 import {
   Button,
@@ -80,6 +81,10 @@ const DatasetRow = ({
   </PopoverClose>
 );
 
+/** No Save in the local-only public plugin (ticket 292): a constant choice, so its file carries none of Save's code. */
+const NO_SAVE = { save: () => undefined, dialogOpen: false, setDialogOpen: (_open: boolean) => undefined };
+const useMenuSave = isLocalOnly ? () => NO_SAVE : useSaveWorkspace;
+
 /**
  * The Workspace menu (ticket quiet-scene/132): the strip's one button, the brand mark with the
  * Workspace's name and a chevron. It holds what the strip used to spread over six controls: the
@@ -95,7 +100,7 @@ export const WorkspaceMenu = () => {
   const toneOf = new Map(rows.map((row) => [row.sourceId, row.tone]));
   const datasetsShown = usePanelVisible("datasets");
   const savedWorkspace = useSceneSessionStore((s) => s.savedWorkspace);
-  const { save, dialogOpen, setDialogOpen } = useSaveWorkspace();
+  const { save, dialogOpen, setDialogOpen } = useMenuSave();
   const [renaming, setRenaming] = useState(false);
   const name = savedWorkspace?.name ?? WORKSPACE_COPY.browserName;
   const saveTitle = savedWorkspace
@@ -218,14 +223,15 @@ export const WorkspaceMenu = () => {
           </div>
         </PopoverContent>
       </Popover>
-      {renaming && savedWorkspace ? (
+      {!isLocalOnly && renaming && savedWorkspace ? (
         <RenameDialog
           workspace={{ ...savedWorkspace, updatedAt: "" }}
           onClose={() => setRenaming(false)}
           onRenamed={() => undefined}
         />
       ) : null}
-      {dialogOpen ? (
+      {/* No Save to an Account in the local-only public plugin (ticket 292), nor its dialog in the file. */}
+      {!isLocalOnly && dialogOpen ? (
         <SaveWorkspaceDialog open={dialogOpen} onOpenChange={setDialogOpen} />
       ) : null}
     </>

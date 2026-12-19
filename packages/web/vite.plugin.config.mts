@@ -6,7 +6,7 @@ import tailwindcss from "tailwindcss";
 import { defineConfig, loadEnv, transformWithEsbuild, type Plugin } from "vite";
 
 import { privateConnectorPacksPlugin } from "./privateConnectorBuild.js";
-import { missingPublicEnv } from "./scripts/pluginBuildEnv";
+import { accountEnvSet } from "./scripts/pluginBuildEnv";
 import { scopeToRoot } from "./scripts/scopeToRoot";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -84,18 +84,25 @@ const minifyLibrary = (): Plugin => ({
  * none of them is bundled). Off in any other mode.
  *
  * Two editions. `production`: the local edition (static, offline, run with VITE_STATIC=true), into
- * `dist-plugin/`. `public`: the public edition (spec R37, ticket 012), a production build that signs in
- * through Supabase and saves through the hosted platform, into `dist-plugin-public/`. It reads the
- * hosted site's three public values from `plugin-env/.env.public` (or the environment), sets no
- * VITE_STATIC, and has no private Connector and no Worker file (Similar's are fetched, ticket 037).
+ * `dist-plugin/`. `public`: the store's edition, into `dist-plugin-public/`. It is local only (ticket
+ * 292, which supersedes spec R37 and ticket 012 there): static like the local edition, so MSW answers
+ * the API in process and nothing signs in, saves to an Account or shares, and `VITE_LOCAL_ONLY` drops
+ * that code from the file. It reads no hosted value: one in `plugin-env/` or the shell stops the build,
+ * and `check:plugin-app:public` refuses a Supabase address, key or sign-in code in the output. It has
+ * no private Connector and no Worker file (Similar's are fetched, ticket 037).
  */
 export default defineConfig(({ mode }) => {
   const isPublic = mode === "public";
   if (isPublic) {
-    const missing = missingPublicEnv(loadEnv(mode, here("./plugin-env"), "VITE_"));
-    if (missing.length > 0) {
-      throw new Error(`The public edition needs ${missing.join(", ")} in packages/web/plugin-env/.env.public.`);
+    const set = accountEnvSet(loadEnv(mode, here("./plugin-env"), "VITE_"));
+    if (set.length > 0) {
+      throw new Error(`The public edition is local only and reads no account values: unset ${set.join(", ")}.`);
     }
+    // Vite's own env load reads these from the process, after this config: static, and local only.
+    process.env.VITE_STATIC = "true";
+    process.env.VITE_LOCAL_ONLY = "true";
+    // And with Pro off (#182): the free plugin shows no trace of Pro.
+    process.env.VITE_PRO = "off";
   }
   return {
     // The plugin's app includes no private Connector.

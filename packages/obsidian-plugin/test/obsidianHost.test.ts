@@ -45,7 +45,7 @@ describe("createObsidianHost (plugin spec §8)", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("opens only https addresses outside Obsidian, and hands an auth code to the app", () => {
+  it("opens only https addresses outside Obsidian, and hears no sign-in returns (ticket 292)", () => {
     const { app } = fakeApp();
     const openUrl = vi.fn();
     const host = createObsidianHost(app as never, { registerEvent: () => undefined }, { ...runtime, openUrl });
@@ -55,28 +55,7 @@ describe("createObsidianHost (plugin spec §8)", () => {
     host.openExternal!("https://graph.drevolan.com/w/1");
     host.openExternal!("HTTPS://graph.drevolan.com/w/2");
     expect(openUrl.mock.calls).toEqual([["https://graph.drevolan.com/w/1"], ["HTTPS://graph.drevolan.com/w/2"]]);
-    const heard: string[] = [];
-    const stop = host.onAuthReturn!((code) => heard.push(code));
-    host.emitAuthReturn("abc");
-    stop();
-    host.emitAuthReturn("def");
-    expect(heard).toEqual(["abc"]);
-    host.dispose();
-  });
-
-  // F6: the pane closed while the browser signs in; the code waits for the app to listen again.
-  it("keeps the last auth code that came while no one listened, and hands it to the next listener once", () => {
-    const { app } = fakeApp();
-    const host = createObsidianHost(app as never, { registerEvent: () => undefined }, runtime);
-    host.emitAuthReturn("stale");
-    host.emitAuthReturn("latest");
-    const heard: string[] = [];
-    const stop = host.onAuthReturn!((code) => heard.push(code));
-    expect(heard).toEqual(["latest"]);
-    const other: string[] = [];
-    host.onAuthReturn!((code) => other.push(code))();
-    expect(other).toEqual([]);
-    stop();
+    expect(host.onAuthReturn).toBeUndefined();
     host.dispose();
   });
 

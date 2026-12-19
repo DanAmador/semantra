@@ -27,20 +27,22 @@ export interface ToolbarItems {
 
 /**
  * What the toolbar carries at a Scene fit and what it folds into the overflow (spec §2 and R3, R4).
- * `has` says what exists at all: the account slot is not in the static demo, and only a phone keeps
+ * `has` says what exists at all: the account slot is not in the static demo, Share is not in the
+ * local-only public plugin (ticket 292; on unless `share` is false), and only a phone keeps
  * Undo on the bar (a desktop has Cmd-Z). A flag off moves an item from `bar` to `overflow`.
  */
-export const toolbarItems = (fit: SceneFit, has: { account: boolean; phone: boolean }): ToolbarItems => {
+export const toolbarItems = (fit: SceneFit, has: { account: boolean; phone: boolean; share?: boolean }): ToolbarItems => {
   const undoOnBar = has.phone && fit.undoOnBar;
+  const share = has.share !== false;
   const bar: ToolbarItemId[] = [
     ...(fit.paletteOnBar ? (["palette"] as const) : []),
     ...(undoOnBar ? (["undo"] as const) : []),
     ...(fit.orderOnBar ? (["order", "blueprint"] as const) : []),
-    ...(fit.shareOnBar ? (["share"] as const) : []),
+    ...(share && fit.shareOnBar ? (["share"] as const) : []),
   ];
   const overflow: ToolbarItemId[] = [
     ...(fit.paletteOnBar ? [] : (["palette"] as const)),
-    ...(fit.shareOnBar ? [] : (["share"] as const)),
+    ...(!share || fit.shareOnBar ? [] : (["share"] as const)),
     ...(fit.orderOnBar ? [] : (["order", "blueprint"] as const)),
     ...(undoOnBar ? [] : (["undo"] as const)),
     "redo",

@@ -9,5 +9,3 @@ dist-plugin-public/
 .env.*
 !.env.example
 !.env.public.example
-# The public edition's build settings: public values the store's rebuild needs.
-!packages/web/plugin-env/.env.public

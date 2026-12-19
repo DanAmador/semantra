@@ -29,4 +29,4 @@ const ALL_PAGES: readonly AccountMenuPage[] = [
 export const accountMenuPages = (): readonly AccountMenuPage[] =>
   isProEnabled() ? ALL_PAGES : ALL_PAGES.filter((page) => !page.pro);
 
-export const ACCOUNT_MENU_PAGES: readonly AccountMenuPage[] = accountMenuPages();
+export const ACCOUNT_MENU_PAGES: readonly AccountMenuPage[] = /* @__PURE__ */ accountMenuPages();

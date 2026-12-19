@@ -3,8 +3,9 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 
 import { AppLayout } from "@/app/AppLayout";
 import { RequireAuth } from "@/app/RequireAuth";
-import { ROUTES } from "@/shared/config/routes";
 import { Workbench } from "@/features/shell/workbench/Workbench";
+import { isLocalOnly } from "@/shared/auth/localOnly";
+import { ROUTES } from "@/shared/config/routes";
 import { LoadingState } from "@/shared/ui/LoadingState";
 import { Button } from "@/shared/ui/primitives/button";
 
@@ -24,17 +25,19 @@ const lazyNamed = <M, K extends keyof M>(load: () => Promise<M>, key: K) =>
 
 // `/scene` is the browser's unsaved Workspace; it empties a Scene a Save moved to `/w/:id` (#219).
 const ScratchSceneRoute = lazyNamed(() => import("@/features/scene/saved/ScratchSceneRoute"), "ScratchSceneRoute");
-const SavedWorkspaceRoute = lazyNamed(
-  () => import("@/features/scene/saved/SavedWorkspaceRoute"),
-  "SavedWorkspaceRoute",
-);
+// The Account's routes (sign-in, saved Workspaces, share links) are null in the local-only public
+// plugin (ticket 292): a constant, so its file carries none of their pages.
+const SavedWorkspaceRoute = isLocalOnly
+  ? null
+  : lazyNamed(() => import("@/features/scene/saved/SavedWorkspaceRoute"), "SavedWorkspaceRoute");
 // The Account's saved Workspaces (#219): a Workbench page, nothing of the Scene in it.
-const WorkspacesPage = lazyNamed(() => import("@/features/saved-workspaces/WorkspacesPage"), "WorkspacesPage");
-const SharedSceneRoute = lazyNamed(
-  () => import("@/features/scene/sharing/SharedSceneRoute"),
-  "SharedSceneRoute",
-);
-const LoginPage = lazyNamed(() => import("@/pages/LoginPage"), "LoginPage");
+const WorkspacesPage = isLocalOnly
+  ? null
+  : lazyNamed(() => import("@/features/saved-workspaces/WorkspacesPage"), "WorkspacesPage");
+const SharedSceneRoute = isLocalOnly
+  ? null
+  : lazyNamed(() => import("@/features/scene/sharing/SharedSceneRoute"), "SharedSceneRoute");
+const LoginPage = isLocalOnly ? null : lazyNamed(() => import("@/pages/LoginPage"), "LoginPage");
 // Where GitHub returns after the GitHub App is authorized or installed: like sign-in, outside the Scene.
 const GithubCallbackPage = lazyNamed(
   () => import("@/features/github-connector/auth/GithubCallbackPage"),
@@ -78,13 +81,13 @@ export const AppRouter = () => {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path={ROUTES.root} element={<Navigate replace to={ROUTES.scene} />} />
-        <Route path={ROUTES.login} element={<LoginPage />} />
+        {LoginPage ? <Route path={ROUTES.login} element={<LoginPage />} /> : null}
         <Route path={ROUTES.connectGithub} element={<GithubCallbackPage />} />
         {/* One layout for every app route, and no session needed (#178): the Scene and Settings
             are public by design, not by static mode's stub session. */}
         <Route element={<AppLayout />}>
           <Route path={ROUTES.scene} element={<ScratchSceneRoute />} />
-          <Route path={ROUTES.sharedScene} element={<SharedSceneRoute />} />
+          {SharedSceneRoute ? <Route path={ROUTES.sharedScene} element={<SharedSceneRoute />} /> : null}
           <Route path={ROUTES.settings} element={<SettingsPage />} />
           <Route path={ROUTES.workspace} element={<WorkspaceOverviewPage />} />
           <Route path={ROUTES.datasetPage} element={<DatasetPageRoute />} />
@@ -92,10 +95,12 @@ export const AppRouter = () => {
           <Route path={ROUTES.connectorPage} element={<ConnectorPage />} />
           {/* The sign-in gate, without a layout of its own: saved Workspaces and the Account
               pages go under it (#167, #169). */}
-          <Route element={<RequireAuth />}>
-            <Route path={ROUTES.savedWorkspace} element={<SavedWorkspaceRoute />} />
-            <Route path={ROUTES.workspaces} element={<WorkspacesPage />} />
-          </Route>
+          {SavedWorkspaceRoute && WorkspacesPage ? (
+            <Route element={<RequireAuth />}>
+              <Route path={ROUTES.savedWorkspace} element={<SavedWorkspaceRoute />} />
+              <Route path={ROUTES.workspaces} element={<WorkspacesPage />} />
+            </Route>
+          ) : null}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
         {/* Ontology Packs retired (#146), and the app sidebar, /sources and the dashboard with

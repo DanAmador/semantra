@@ -22,10 +22,11 @@ import { FloatingHudSurface } from "@/features/scene/panels/shared/FloatingHudSu
 import { ORDER_BY_COPY } from "@/features/scene/sequence/OrderByPicker";
 import { ShareDialog } from "@/features/scene/sharing/ShareDialog";
 import { useSceneSessionStore } from "@/features/scene/state/sceneSessionStore";
-import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { useSceneFit } from "@/features/shell/zones/sceneFit";
 import { tourAnchorProps } from "@/features/tour/tourAnchors";
+import { isLocalOnly } from "@/shared/auth/localOnly";
 import { isStaticMode } from "@/shared/config/staticMode";
+import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
 
@@ -90,7 +91,7 @@ export const SceneToolbar = () => {
   const toggleBlueprint = useLensStore((st) => st.toggle);
   const openCheatsheet = () => useCheatsheetStore.getState().open();
 
-  const { overflow, layout } = toolbarItems(sceneFit, { account: !isStaticMode, phone });
+  const { overflow, layout } = toolbarItems(sceneFit, { account: !isStaticMode, share: !isLocalOnly, phone });
 
   /** One item as its button on the bar. */
   const renderBarItem = (id: ToolbarItemId): ReactNode => {
@@ -112,6 +113,8 @@ export const SceneToolbar = () => {
           </Button>
         );
       case "share":
+        // `toolbarItems` leaves Share out of the local-only public plugin; this keeps its words out of the file.
+        if (isLocalOnly) return null;
         return (
           <Button
             size="sm"
@@ -171,6 +174,7 @@ export const SceneToolbar = () => {
       case "palette":
         return <CompactAction icon={Search} label={PALETTE_LABEL} title={PALETTE_TITLE} onClick={openPalette} closesMenu />;
       case "share":
+        if (isLocalOnly) return null;
         return <CompactAction icon={Share2} label="Share" title={SHARE_TITLE} onClick={() => setShareOpen(true)} />;
       case "order":
         return <CompactAction icon={ListOrdered} label={ORDER_BY_COPY.button} title={ORDER_ROW_TITLE} onClick={openOrderBy} closesMenu />;
@@ -186,7 +190,8 @@ export const SceneToolbar = () => {
       case "shortcuts":
         return <CompactAction icon={HelpCircle} label="Keyboard shortcuts" onClick={openCheatsheet} />;
       case "account":
-        return <AccountSlot labelled className={COMPACT_ACTION_CLASS} />;
+        // Never in the local-only public plugin (ticket 292), whose file carries no Account slot.
+        return isLocalOnly ? null : <AccountSlot labelled className={COMPACT_ACTION_CLASS} />;
       default:
         return null;
     }
@@ -215,7 +220,8 @@ export const SceneToolbar = () => {
         })}
       </FloatingHudSurface>
 
-      {shareOpen ? (
+      {/* The local-only public plugin has no Share (ticket 292), and its file no Share dialog. */}
+      {!isLocalOnly && shareOpen ? (
         <ShareDialog open={shareOpen} onOpenChange={setShareOpen} forkedFrom={originSlug ?? undefined} />
       ) : null}
     </>

@@ -44,6 +44,8 @@ export const DATASET_PAGE_COPY = {
       "Semantra keeps what it read from a file, not the file itself. What you see and download here is that data written out again: the same content, though spacing and the order of keys can differ from the file you dropped.",
     goneLead: "Gone after a reload.",
     gone: "These files are held only while this tab is open. Reload it and they are gone, and this Dataset with them. Keeping copies of your files is part of saved Workspaces, with Pro.",
+    /** The same, in a build with Pro off (#182), such as the store's Obsidian plugin (ticket 292). */
+    goneFree: "These files are held only while this tab is open. Reload it and they are gone, and this Dataset with them.",
     bundledLead: "This one survives a reload.",
     bundled: "It is the sample bundled with Semantra, so it comes back on its own.",
     /** A Dataset whose files this tab no longer holds. */

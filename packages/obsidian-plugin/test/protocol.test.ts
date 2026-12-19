@@ -1,38 +1,19 @@
 // eslint-disable-next-line import/no-unresolved -- packages/web runs these tests and has vitest
 import { describe, expect, it, vi } from "vitest";
 
-import { AUTH_RETURN_CODE } from "../../web/src/shared/host/hostPort";
 import { handleSemantraUri, noteFromUri } from "../src/host/protocol";
 
 const setUp = (notes: string[] = ["Ideas/a.md", "b.md"]) => {
-  const emitAuthReturn = vi.fn();
   const showNote = vi.fn();
-  const handle = (params: Record<string, string>) => handleSemantraUri(params, { emitAuthReturn, showNote, isNote: (path) => notes.includes(path) });
-  return { handle, emitAuthReturn, showNote };
+  const handle = (params: Record<string, string>) => handleSemantraUri(params, { showNote, isNote: (path) => notes.includes(path) });
+  return { handle, showNote };
 };
 
 describe("the obsidian://semantra address (ticket 012)", () => {
-  it("hands a sign-in code to the app, and nothing else on do=auth", () => {
-    const { handle, emitAuthReturn, showNote } = setUp();
+  it("takes no sign-in: do=auth does nothing, even with a file (ticket 292)", () => {
+    const { handle, showNote } = setUp();
     handle({ do: "auth", code: "0f8fad5b-d9cb-469f-a165-70867728950e", file: "b.md" });
-    expect(emitAuthReturn).toHaveBeenCalledWith("0f8fad5b-d9cb-469f-a165-70867728950e");
     expect(showNote).not.toHaveBeenCalled();
-  });
-
-  it("ignores an auth address with no code, an empty one, or an absurdly long one", () => {
-    const { handle, emitAuthReturn } = setUp();
-    handle({ do: "auth" });
-    handle({ do: "auth", code: "" });
-    handle({ do: "auth", code: "x".repeat(1000) });
-    expect(emitAuthReturn).not.toHaveBeenCalled();
-  });
-
-  it("hands over only a code the app's one rule accepts (AUTH_RETURN_CODE)", () => {
-    const { handle, emitAuthReturn } = setUp();
-    const codes = ["0f8fad5b-d9cb-469f-a165-70867728950e", "short", "a".repeat(129), "0f8fad5b-d9cb&do=show&file=x", "0f8fad5b d9cb 469f a165", "x".repeat(16)];
-    for (const code of codes) handle({ do: "auth", code });
-    expect(emitAuthReturn.mock.calls.map(([code]) => code)).toEqual(codes.filter((code) => AUTH_RETURN_CODE.test(code)));
-    expect(emitAuthReturn.mock.calls).toEqual([["0f8fad5b-d9cb-469f-a165-70867728950e"], ["x".repeat(16)]]);
   });
 
   it("shows a note of the vault, with or without .md", () => {
@@ -52,10 +33,9 @@ describe("the obsidian://semantra address (ticket 012)", () => {
   });
 
   it("ignores an unknown action", () => {
-    const { handle, emitAuthReturn, showNote } = setUp();
+    const { handle, showNote } = setUp();
     handle({ do: "delete", code: "0f8fad5b-d9cb-469f-a165-70867728950e", file: "b" });
     handle({ code: "0f8fad5b-d9cb-469f-a165-70867728950e" });
-    expect(emitAuthReturn).not.toHaveBeenCalled();
     expect(showNote).not.toHaveBeenCalled();
   });
 

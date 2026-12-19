@@ -1,7 +1,7 @@
  
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -91,5 +91,33 @@ describe("checkDist public (ticket 037)", () => {
     const result = check({});
     expect(result.ok).toBe(false);
     expect(result.output).toContain("build first");
+  });
+});
+
+// Ticket 292: the public edition is local only. Same list as the app's gate (web/scripts/localOnlyMarkers.mjs).
+describe("checkDist public is local only (ticket 292)", () => {
+  afterEach(() => {
+    for (const dir of folders.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each([
+    ["sign-in wording", 'var l="Sign in to Semantra";', "sign-in wording"],
+    ["Save wording", 'var l="Save this Workspace";', "cloud Save wording"],
+    ["Open in Semantra", 'var l="Open in Semantra";', "Open in Semantra"],
+    ["a Supabase address", 'var u="https://abcdefghijklmnop.supabase.co";', "a Supabase project address"],
+    ["a publishable key", 'var k="sb_publishable_madeUpKeyForTheTest";', "a Supabase publishable key"],
+    ["sign-in code", "var c={exchangeCodeForSession(){}};", "Supabase's sign-in code"],
+  ])("fails a main.js that carries %s", (_what, leak, says) => {
+    const result = check(release(`${MAIN}${leak}`));
+    expect(result.ok).toBe(false);
+    expect(result.output).toContain(`main.js is local only, yet carries ${says}`);
+  });
+
+  // Real output: the release `build:public` wrote, checked as the store would receive it.
+  const built = fileURLToPath(new URL("../dist/public/main.js", import.meta.url));
+  it.skipIf(!existsSync(built))("passes the release build:public actually wrote", () => {
+    const run = spawnSync(process.execPath, ["scripts/checkDist.mjs", "public"], { cwd: plugin, encoding: "utf8" });
+    expect(`${run.stdout}${run.stderr}`).toContain("Plugin release OK");
+    expect(run.status).toBe(0);
   });
 });

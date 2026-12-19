@@ -119,3 +119,34 @@ describe("checkPluginBundle --public (ticket 037)", () => {
     expect(result.output).toContain("Similar is off in this build");
   });
 });
+
+// Made-up values in the shapes the real ones take: no real project, key or token is written here.
+describe("checkPluginBundle --public is local only (ticket 292)", () => {
+  afterEach(() => {
+    for (const dir of folders.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each([
+    ["a Supabase address", 'var u="https://abcdefghijklmnop.supabase.co";', "a Supabase project address"],
+    ["a publishable key", 'var k="sb_publishable_madeUpKeyForTheTest";', "a Supabase publishable key"],
+    ["an anon key's token shape", 'var k="eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.c2ln";', "a signed token"],
+    ["sign-in code", "class GoTrueClient{signInWithOAuth(){}exchangeCodeForSession(){}}", "Supabase's sign-in code"],
+    ["sign-in wording", 'var l="Sign in to Semantra";', "sign-in wording"],
+    ["Share wording", 'var l="Share link";', "Share wording"],
+  ])("fails a public app that carries %s", (_what, leak, says) => {
+    const result = gate({ "semantra-app.js": `${APP}${leak}`, "semantra-app.css": CSS }, ["--public"]);
+    expect(result.ok).toBe(false);
+    expect(result.output).toContain(`local only, yet carries ${says}`);
+  });
+
+  it("lets the local edition keep them: only --public is local only", () => {
+    const result = gate({
+      "semantra-app.js": `${APP}var u="https://abcdefghijklmnop.supabase.co",l="Sign in";`,
+      "semantra-app.css": CSS,
+      [HOST_EMBED_FILES.script]: WORKER,
+      [HOST_EMBED_FILES.wasm]: "\0asm",
+    });
+    expect(result.output).not.toContain("local only");
+    expect(result.ok).toBe(true);
+  });
+});

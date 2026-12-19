@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_ANON_KEY?: string;
   /** Where the Lean entry opens all of Mathlib from when asked (#272): a link to the gzipped proof map. Empty: none. */
   readonly VITE_LEAN_MATHLIB_URL?: string;
+  /** "true" in the public Obsidian plugin only (ticket 292): no Account, sign-in, Save or Share. */
+  readonly VITE_LOCAL_ONLY?: string;
 }
 
 interface ImportMeta {

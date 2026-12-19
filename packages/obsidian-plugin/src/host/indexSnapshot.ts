@@ -13,7 +13,7 @@ export interface ObsidianRuntime {
   isModEvent(event?: MouseEvent | KeyboardEvent | null): boolean | "tab" | "split" | "window";
   /** Obsidian's `normalizePath`: the form of a path its adapter takes. */
   normalizePath(path: string): string;
-  /** Open an address in the system browser (the public edition's sign-in and Open in Semantra). */
+  /** Open an address in the system browser (only https: links the app hands out). */
   openUrl(url: string): void;
 }
 

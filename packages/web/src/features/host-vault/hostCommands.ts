@@ -7,6 +7,7 @@ import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { openImportedSource } from "@/features/datasets/model/importGraph";
 import { setStructuralEnabled } from "@/features/scene/query-explorer/structuralQueryControls";
+import { isLocalOnly } from "@/shared/auth/localOnly";
 import type { HostCommand, HostItems, HostPort } from "@/shared/host/hostPort";
 import { assertNever } from "@/shared/lib/assertNever";
 import { cancelScheduled, now, schedule, type TimerHandle } from "@/shared/lib/deterministicClock";
@@ -55,7 +56,8 @@ const commandName = (command: HostCommand): string => {
     case "show-vault":
       return "Show the whole vault";
     case "open-in-semantra":
-      return "Open in Semantra";
+      // Never sent in the local-only public plugin (ticket 292), whose file names no such command.
+      return isLocalOnly ? "A command" : "Open in Semantra";
     default:
       return assertNever(command);
   }
@@ -64,7 +66,8 @@ const commandName = (command: HostCommand): string => {
 export const handleHostCommand = async (command: HostCommand): Promise<void> => {
   if (command.kind === "show-vault") return showWholeVault();
   // The public edition's command (ticket 012): the Scene as it is when the host has no vault.
-  if (command.kind === "open-in-semantra") return openInSemantra();
+  // The local-only public plugin (ticket 292) registers no such command, and carries no Save behind it.
+  if (command.kind === "open-in-semantra") return isLocalOnly ? undefined : openInSemantra();
   const datasetId = presentHostVaultDatasetId();
   if (!datasetId) return console.warn(`Semantra: ${commandName(command)} did nothing. ${NO_VAULT}`);
   if (command.kind === "show-items") return showOnlyVaultItems(datasetId, command.items);

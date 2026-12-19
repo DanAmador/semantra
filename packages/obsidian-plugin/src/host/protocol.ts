@@ -1,6 +1,4 @@
 // packages/obsidian-plugin/src/host/protocol.ts
-import { isAuthReturnCode } from "../../../web/src/shared/host/hostPort";
-
 const MAX_PATH_LENGTH = 1024;
 
 /**
@@ -19,8 +17,6 @@ export const noteFromUri = (file: string): string | null => {
 };
 
 export interface SemantraUriActions {
-  /** A sign-in code that came back through the browser. */
-  emitAuthReturn(code: string): void;
   /** Show this note in the Scene. Called only with a path that `isNote` accepted. */
   showNote(path: string): void;
   /** Whether the vault has this Markdown note. */
@@ -28,18 +24,12 @@ export interface SemantraUriActions {
 }
 
 /**
- * `obsidian://semantra` in the public edition (ticket 012). `do=auth&code=` brings a browser
- * sign-in back; `do=show&file=` shows one note of the open vault. Anything else is ignored, and a
- * note is shown only when it is a vault-relative path of a note the vault has, so an address can
- * never name a file outside the vault.
+ * `obsidian://semantra` in the public edition (ticket 012). `do=show&file=` shows one note of the
+ * open vault. Anything else is ignored, `do=auth` included: the plugin is local only and signs nobody
+ * in (ticket 292). A note is shown only when it is a vault-relative path of a note the vault has, so
+ * an address can never name a file outside the vault.
  */
 export const handleSemantraUri = (params: Record<string, string | undefined>, actions: SemantraUriActions): void => {
-  if (params.do === "auth") {
-    // The app's own rule for a sign-in code (`AUTH_RETURN_CODE`): anything else never reaches it.
-    const { code } = params;
-    if (isAuthReturnCode(code)) actions.emitAuthReturn(code);
-    return;
-  }
   if (params.do === "show" && params.file) {
     const path = noteFromUri(params.file);
     if (path && actions.isNote(path)) actions.showNote(path);

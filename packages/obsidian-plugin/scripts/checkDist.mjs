@@ -14,6 +14,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { localOnlyLeaks } from "../../web/scripts/localOnlyMarkers.mjs";
+
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const args = process.argv.slice(2);
 const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
@@ -51,6 +53,8 @@ if (files.includes("main.js")) {
   if (main.length > MAX_MAIN_BYTES) problems.push(`main.js is ${(main.length / 1e6).toFixed(1)} MB, over ${MAX_MAIN_BYTES / 1e6} MB: something large is bundled in it`);
   for (const [text, what] of BANNED) if (main.includes(text)) problems.push(`main.js carries ${what} (${text}): it belongs in the files Similar fetches, never in the plugin`);
   if (/service_role|sb_secret_/i.test(main)) problems.push("main.js carries a service key");
+  // The public edition is local only (ticket 292): the same list the app's gate reads.
+  for (const leak of localOnlyLeaks(main)) problems.push(`main.js is local only, yet carries ${leak}`);
 
   let pins = null;
   try {

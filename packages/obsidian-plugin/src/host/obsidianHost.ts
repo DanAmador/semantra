@@ -55,8 +55,6 @@ export interface ObsidianHost extends HostPort {
   setHoverParent(parent: HoverParent | null): void;
   /** Whether the open note is followed (the "Follow the open note" setting). Off clears it; on takes the open one. */
   setFollow(on: boolean): void;
-  /** Hand a sign-in code that came back through `obsidian://semantra` to the app (ticket 012). */
-  emitAuthReturn(code: string): void;
   /** Tell the app the files Similar was missing are fetched (the person turned it on in settings, ticket 037). */
   emitAssetsReady(): void;
 }
@@ -97,8 +95,6 @@ export const createObsidianHost = (
   let last: VaultRead | null = null;
   let hoverParent: HoverParent | null = null;
   let following = true;
-  const authListeners = new Set<(code: string) => void>();
-  let pendingAuth: string | null = null;
   const assetListeners = new Set<() => void>();
 
   const send = async (reason: string) => {
@@ -250,26 +246,7 @@ export const createObsidianHost = (
     openExternal: (url) => {
       if (isHttpsAddress(url)) runtime.openUrl(url);
     },
-    // A code that comes while the app is not listening (the pane closed during the browser's
-    // sign-in) is kept, the last one only, for the next listener, as commands are (F6).
-    onAuthReturn: (listener) => {
-      authListeners.add(listener);
-      if (pendingAuth !== null) {
-        const code = pendingAuth;
-        pendingAuth = null;
-        listener(code);
-      }
-      return () => {
-        authListeners.delete(listener);
-      };
-    },
-    emitAuthReturn: (code) => {
-      if (authListeners.size === 0) {
-        pendingAuth = code;
-        return;
-      }
-      for (const listener of [...authListeners]) listener(code);
-    },
+    // No `onAuthReturn`: neither edition signs anyone in (ticket 292), so the app hears no sign-in returns.
     onAssetsReady: (listener) => {
       assetListeners.add(listener);
       return () => {

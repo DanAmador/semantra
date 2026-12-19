@@ -7,6 +7,8 @@ import { join } from "node:path";
 
 import postcss from "postcss";
 
+import { localOnlyLeaks } from "./localOnlyMarkers.mjs";
+
 const isPublic = process.argv.includes("--public");
 const dir = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? (isPublic ? "dist-plugin-public" : "dist-plugin");
 const SCOPE = ".semantra-root:not(#\\#)";
@@ -52,6 +54,8 @@ if (hasWorker) {
   if (/^\s*import\s*[\w{*]|[;}]\s*import\s*[\w{*][^(]*from\s*["']/m.test(worker)) problems.push(`${WORKER} has a static import`);
 }
 if (isPublic && /service_role|sb_secret_/i.test(code)) problems.push("the public edition carries a service key");
+// The public edition is local only (ticket 292): no sign-in, Save, Share or Supabase, in code or in words.
+if (isPublic) for (const leak of localOnlyLeaks(code)) problems.push(`the public edition is local only, yet carries ${leak}`);
 if (!/export\s*\{[^}]*mountSemantra/.test(code)) problems.push("the app does not export mountSemantra");
 
 const sheet = css[0] ? postcss.parse(readFileSync(join(dir, css[0]), "utf8")) : postcss.parse("");

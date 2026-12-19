@@ -41,7 +41,7 @@ const fire = (work: Promise<unknown>): void => {
  * that read, and the first mount reads the vault anyway (`refresh("open")`).
  */
 export const quietUntilShown = <T extends Pick<Plugin["app"], "vault" | "metadataCache">>(app: T, awake: () => boolean): T => {
-  type Events = { on(name: string, callback: (...args: unknown[]) => unknown, ctx?: unknown): unknown };
+  interface Events { on(name: string, callback: (...args: unknown[]) => unknown, ctx?: unknown): unknown }
   const gate = <S extends object>(source: S): S =>
     new Proxy(source, {
       get(target, key) {
@@ -73,7 +73,7 @@ const loadSettings = async (plugin: Plugin): Promise<SemantraSettings> => {
 
 /**
  * Everything both shells share: the host, the view, and the command that opens it. The public
- * edition adds Open in Semantra and the `obsidian://semantra` address (`registerEdition`).
+ * edition adds the `obsidian://semantra` address (`registerEdition`), and is local only (ticket 292).
  */
 export const installSemantra = async (
   plugin: Plugin,
@@ -231,12 +231,8 @@ export const installSemantra = async (
   });
   plugin.addCommand({ id: "show-vault", name: "Show the whole vault", callback: () => fire(showVault()) });
   registerEdition(plugin, options.edition, {
-    reveal,
-    emitAuthReturn: host.emitAuthReturn,
-    emitOpenInSemantra: () => host.commands.emit({ kind: "open-in-semantra" }),
     showNote: (path) => fire(showItems({ notes: [path], folders: [] })),
     isNote: (path) => plugin.app.vault.getFileByPath(path)?.extension === "md",
-    fire,
   });
   plugin.addCommand({
     id: "check-links",

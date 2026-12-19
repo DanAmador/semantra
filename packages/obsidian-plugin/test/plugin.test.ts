@@ -186,14 +186,14 @@ describe("installSemantra: what start-up registers, and what stopping removes", 
     expect(registered).toEqual(expect.arrayContaining(["workspace:file-menu", "workspace:files-menu", "workspace:css-change", "workspace:file-open", "vault:rename"]));
   });
 
-  it("the public edition adds Open in Semantra and the obsidian://semantra address; the local edition adds neither", async () => {
+  it("the public edition adds the obsidian://semantra address and no Open in Semantra (ticket 292); the local edition adds neither", async () => {
     const local = fakeObsidian();
     await setup(local, { edition: "local" });
     expect(local.commands.has("open-in-semantra")).toBe(false);
     expect(local.plugin.registerObsidianProtocolHandler).not.toHaveBeenCalled();
     const store = fakeObsidian();
     await setup(store, { edition: "public" });
-    expect(store.commands.get("open-in-semantra")?.name).toBe("Open in Semantra");
+    expect(store.commands.has("open-in-semantra")).toBe(false);
     expect(store.plugin.registerObsidianProtocolHandler).toHaveBeenCalledWith("semantra", expect.any(Function));
   });
 
