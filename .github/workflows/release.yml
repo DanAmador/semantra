@@ -1,0 +1,36 @@
+name: Release
+
+# Push a tag equal to manifest.json's version (0.1.0, no v). The store installs main.js,
+# manifest.json and styles.css from the release of that tag. The public build needs no secrets.
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Tag must equal manifest.json's version
+        run: node scripts/version.mjs --check "${GITHUB_REF_NAME}"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - name: Release files are exactly the three the store installs
+        run: node packages/obsidian-plugin/scripts/checkDist.mjs public
+      - name: Attach the three files to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --verify-tag \
+            packages/obsidian-plugin/dist/public/main.js \
+            packages/obsidian-plugin/dist/public/manifest.json \
+            packages/obsidian-plugin/dist/public/styles.css
