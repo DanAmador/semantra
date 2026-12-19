@@ -1,3 +1,4 @@
+import { parseImportedSceneId } from "@/entities/query/lib/importedConnector/identity";
 import { clamp } from "@/shared/lib/math";
 
 // The sink runtime's own descriptor: the key its result store registers under and the shape its
@@ -116,6 +117,19 @@ export const readAnchorEntityId = (id: string): string | null =>
   id.startsWith(ANCHOR_SINK_ID_PREFIX)
     ? id.slice(ANCHOR_SINK_ID_PREFIX.length) || null
     : null;
+
+const DATASET_ANCHOR_SINK_ID_PREFIX = "imported:anchor-sink:";
+
+/** The scene node ID already contains the Dataset ID and the original note path. */
+export const datasetAnchorSinkDescriptorId = (nodeId: string): string =>
+  `${DATASET_ANCHOR_SINK_ID_PREFIX}${nodeId}`;
+
+export const readDatasetAnchorSinkId = (id: string) => {
+  if (!id.startsWith(DATASET_ANCHOR_SINK_ID_PREFIX)) return null;
+  const nodeId = id.slice(DATASET_ANCHOR_SINK_ID_PREFIX.length);
+  const anchor = parseImportedSceneId(nodeId);
+  return anchor ? { datasetId: anchor.datasetId, nodeId } : null;
+};
 
 const isSemanticMode = (value: unknown): value is SemanticQueryMode =>
   value === "sink";

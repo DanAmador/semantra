@@ -5,6 +5,7 @@ import { isSinkProducer } from "@/entities/query/model/queryProducerGuards";
 import {
   SEMANTIC_QUERY_SOURCE,
   readAnchorEntityId,
+  readDatasetAnchorSinkId,
 } from "@/entities/query/model/semanticQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 
@@ -18,9 +19,7 @@ export function useSemanticQueryDescriptors() {
     return semanticQueries.flatMap((q) => {
       if (!isSinkProducer(q.producer)) return [];
       const producer = q.producer;
-      // Node-anchored sink: the anchor entity id is encoded in the query id. Surfacing
-      // `anchorNodeId` + `mode: "sink"` routes the runtime to the local-cosine path.
-      const anchorEntityId = readAnchorEntityId(q.id);
+      const anchorNodeId = readDatasetAnchorSinkId(q.id)?.nodeId ?? readAnchorEntityId(q.id);
       return [
         {
           id: q.id,
@@ -29,8 +28,8 @@ export function useSemanticQueryDescriptors() {
             queryText: producer.text,
             threshold01: producer.threshold01,
             limit: producer.limit,
-            ...(anchorEntityId
-              ? { anchorNodeId: anchorEntityId, mode: "sink" as const, sinkId: q.id }
+            ...(anchorNodeId
+              ? { anchorNodeId, mode: "sink" as const, sinkId: q.id }
               : {}),
           },
         },

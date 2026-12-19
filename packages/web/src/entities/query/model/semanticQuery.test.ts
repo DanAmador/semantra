@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   SEMANTIC_QUERY_SOURCE,
   anchorSinkDescriptorId,
+  datasetAnchorSinkDescriptorId,
   readAnchorEntityId,
+  readDatasetAnchorSinkId,
   readSemanticQueryParams,
   semanticQueryDescriptor,
 } from "./semanticQuery";
@@ -88,5 +90,14 @@ describe("anchor-sink params (node-anchored local-cosine sink)", () => {
     expect(readAnchorEntityId("wikidata:anchor-sink:Q42")).toBe("Q42");
     expect(readAnchorEntityId("semantic:sink:foo")).toBeNull();
     expect(readAnchorEntityId("wikidata:anchor-sink:")).toBeNull();
+  });
+
+  it("round-trips a Dataset anchor including the Dataset ID and the whole scene node ID", () => {
+    const nodeId = "imported-vault:notes/台北: 100%.md";
+    const id = datasetAnchorSinkDescriptorId(nodeId);
+    expect(readDatasetAnchorSinkId(id)).toEqual({ datasetId: "imported-vault", nodeId });
+    expect(readAnchorEntityId(id)).toBeNull();
+    expect(readDatasetAnchorSinkId(anchorSinkDescriptorId("Q42"))).toBeNull();
+    expect(readDatasetAnchorSinkId(datasetAnchorSinkDescriptorId("imported-vault:"))).toBeNull();
   });
 });

@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 
 import { useGraphStore, useGraphEvents } from "@/entities/brain/store";
 import { scoreAnchorSimilarity } from "@/entities/query/lib/embedding/anchorSink";
+import { getImportedDataset } from "@/entities/query/lib/importedConnector/datasetStore";
+import { parseImportedSceneId } from "@/entities/query/lib/importedConnector/identity";
+import { scoreByStoredAnchor } from "@/entities/query/lib/importedConnector/meaning";
 import { meaningPendingOf, meaningRevisionOf, meaningSignature, subscribeMeaning } from "@/entities/query/lib/semanticMeaning";
 import {
   influenceBySink,
@@ -119,8 +122,8 @@ const useDebouncedValue = <T,>(value: T, delayMs: number): T => {
   return debounced;
 };
 
-/** Scores one job: a node-anchored sink scores locally (no network); every other sink runs text-embedding search. Exported so the branch is unit-testable without the `useQueries` shell. */
-export const runSemanticJob = (
+/** Scores one job against a stored note vector, a Wikidata entity, or embedded text. */
+export const runSemanticJob = async (
   job: {
     params: Pick<SemanticQueryParams, "queryText" | "limit" | "anchorNodeId">;
     source: { sourceId: string; connectorId?: SourceTarget["connectorId"] };
@@ -129,6 +132,18 @@ export const runSemanticJob = (
   signal: AbortSignal
 ): Promise<{ matches: { nodeId: string; score: number }[] } | null> => {
   if (job.params.anchorNodeId) {
+    const anchor = parseImportedSceneId(job.params.anchorNodeId);
+    if (anchor) {
+      signal.throwIfAborted();
+      const dataset = anchor.datasetId === job.source.sourceId
+        ? getImportedDataset(anchor.datasetId)
+        : undefined;
+      return {
+        matches: dataset
+          ? scoreByStoredAnchor(dataset, job.params.anchorNodeId, job.candidateIds)
+          : [],
+      };
+    }
     return scoreAnchorSimilarity({
       anchorNodeId: job.params.anchorNodeId,
       candidateNodeIds: job.candidateIds,
@@ -239,7 +254,12 @@ export const useSemanticQueryRuntime = ({
         }))
         .filter((item): item is typeof item & { params: NonNullable<typeof item.params> } =>
           Boolean(item.params)
-        ),
+        )
+        .map(({ descriptor, params }) => ({
+          descriptor,
+          params,
+          anchorDatasetId: parseImportedSceneId(params.anchorNodeId ?? "")?.datasetId,
+        })),
     [descriptors]
   );
 
@@ -294,10 +314,11 @@ export const useSemanticQueryRuntime = ({
 
   const jobs = useMemo(
     () =>
-      debouncedSemanticDescriptors.flatMap(({ descriptor, params }) =>
-        sources.map((source) => {
+      debouncedSemanticDescriptors.flatMap(({ descriptor, params, anchorDatasetId }) =>
+        sources.flatMap((source) => {
+          if (anchorDatasetId && anchorDatasetId !== source.sourceId) return [];
           const candidateIds = candidateIdsBySource.get(source.sourceId) ?? [];
-          return {
+          return [{
             descriptor,
             params,
             source,
@@ -307,7 +328,7 @@ export const useSemanticQueryRuntime = ({
             scopeSig: candidateIds.slice().sort().join("|"),
             // One search of one sink on one source, whatever its scope and meaning: what a re-score keeps.
             searchKey: JSON.stringify([source.sourceId, descriptor.id, params.queryText, params.limit]),
-          };
+          }];
         })
       ),
     [debouncedSemanticDescriptors, sources, candidateIdsBySource]
@@ -333,8 +354,8 @@ export const useSemanticQueryRuntime = ({
       enabled:
         enabled &&
         Boolean(job.source.sourceId) &&
-        // Anchor sinks score locally (no network), so a short label or a host
-        // cooldown can't gate them out; text sinks need both a real query and a clear host.
+        // Anchor sinks can score from stored vectors, even when their label is short
+        // or the text search host is in cooldown.
         (Boolean(job.params.anchorNodeId) ||
           (job.params.queryText.length >= 3 && vectorHostReady)),
       staleTime: 60_000,
@@ -359,7 +380,7 @@ export const useSemanticQueryRuntime = ({
       jobs.map((job, index) => ({ searchKey: job.searchKey, matches: queryResults[index]?.data?.matches }))
     );
     const store = useSemanticQueryResultStore.getState();
-    for (const { descriptor, params } of debouncedSemanticDescriptors) {
+    for (const { descriptor, params, anchorDatasetId } of debouncedSemanticDescriptors) {
       const projectInputs = jobs
         .map((job, index) => ({ job, result: queryResults[index] }))
         .filter(({ job }) => job.descriptor.id === descriptor.id)
@@ -392,13 +413,15 @@ export const useSemanticQueryRuntime = ({
       // It stands beside the sources that do score (Wikidata is always attached and always scores), and
       // rows another source scored outrank it (`deriveSinkResultDisplay`). The sink scores this source
       // on its own when the meaning arrives (the sources and the keys follow it).
-      const waitingInputs: SemanticProjectMatchInput[] = waitingSources.map((source) => ({
-        sourceId: source.sourceId,
-        sourceName: source.sourceName,
-        graphData: source.graphData,
-        matches: [],
-        status: "waiting",
-      }));
+      const waitingInputs: SemanticProjectMatchInput[] = waitingSources
+        .filter((source) => !anchorDatasetId || anchorDatasetId === source.sourceId)
+        .map((source) => ({
+          sourceId: source.sourceId,
+          sourceName: source.sourceName,
+          graphData: source.graphData,
+          matches: [],
+          status: "waiting",
+        }));
       const { rows, statuses } = mergeSemanticProjectMatches({
         queryId: descriptor.id,
         threshold01: params.threshold01,

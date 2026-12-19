@@ -5,6 +5,8 @@ import { importedSceneId } from "./identity";
 import { loadEmbedRunner } from "./loadEmbedRunner";
 import { termDocOf } from "./termDocs";
 
+import { dot } from "@/entities/query/lib/embedding/cosine";
+
 /**
  * What an imported Dataset knows of meaning (CONTEXT.md: a Dataset that stores meaning offers
  * Similar). A Corpus file keeps its vectors under `corpus.embedding` (`embed_corpus.py`, web
@@ -158,6 +160,24 @@ export const datasetMeaning = (dataset: ImportedDataset): DatasetMeaning | null 
  * fails as a model that cannot load does.
  */
 const runner = loadEmbedRunner;
+
+/** Raw cosine for every candidate with a stored vector. The sink applies its threshold downstream. */
+export const scoreByStoredAnchor = (
+  dataset: ImportedDataset,
+  anchorNodeId: string,
+  candidateNodeIds: readonly string[],
+): { nodeId: string; score: number }[] => {
+  const meaning = datasetMeaning(dataset);
+  const anchor = meaning?.vectors.get(anchorNodeId);
+  if (!meaning || !anchor) return [];
+
+  const matches: { nodeId: string; score: number }[] = [];
+  for (const nodeId of candidateNodeIds) {
+    const vector = meaning.vectors.get(nodeId);
+    if (vector) matches.push({ nodeId, score: dot(anchor, vector) });
+  }
+  return matches;
+};
 
 /**
  * Searches already embedded, by model and text, latest last. A Scene that fills or empties runs
