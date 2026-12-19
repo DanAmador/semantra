@@ -1,12 +1,15 @@
-import type { Plan } from "@semantra/core/api";
+import { ANSWER_LIMITS, type AnswerLink, type AnswerNode, type Plan } from "@semantra/core/api";
 import { create } from "zustand";
 
 import { applyPlan, type AppliedPlan } from "./applyPlan";
 import type { CompiledPlan } from "./compilePlan";
+import { AnswerError, requestAnswer } from "./answerClient";
 import { PlannerError, requestPlanTurn } from "./planClient";
 import { readPlannerScene } from "./readPlannerScene";
 import { runPlanner } from "./runPlanner";
 
+import { useGraphStore } from "@/entities/brain/store";
+import { queryResultNodeIds } from "@/entities/query/lib/queryResultRegistry";
 import type { QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
 
 /**
@@ -18,10 +21,18 @@ import type { QueryTextContext } from "@/entities/query/command/text/queryTextTy
 /** Which palette asked: the ⌘K dialog or the empty Scene's box (inline). Only that one shows the card. */
 export type PlannerOwner = "dialog" | "inline";
 
+/** The short written answer under an applied plan. `labels` names every node it may cite. */
+export type PlanAnswer =
+  | { status: "loading" }
+  | { status: "none" }
+  | { status: "done"; text: string; labels: Record<string, string> }
+  | { status: "failed"; message: string };
+
 export type PlannerState =
   | { phase: "idle" }
   | { phase: "planning"; owner: PlannerOwner; prompt: string; status: string }
   | { phase: "ready"; owner: PlannerOwner; prompt: string; plan: Plan; compiled: CompiledPlan }
+  | { phase: "applied"; owner: PlannerOwner; prompt: string; plan: Plan; answer: PlanAnswer }
   | { phase: "error"; owner: PlannerOwner; prompt: string; message: string };
 
 interface PlannerStore {
@@ -34,6 +45,29 @@ interface PlannerStore {
 }
 
 let inFlight: AbortController | null = null;
+
+/** The nodes the plan's queries drew (at most the answer's node cap) and the links among them. */
+const drawnNodesAndLinks = (queryIds: readonly string[]): { nodes: AnswerNode[]; links: AnswerLink[] } => {
+  const graph = useGraphStore.getState().brain.graph;
+  const ids = new Set<string>();
+  for (const queryId of queryIds) {
+    for (const id of queryResultNodeIds(queryId)) {
+      if (ids.size >= ANSWER_LIMITS.nodes) break;
+      if (graph.hasNode(id)) ids.add(id);
+    }
+  }
+  const nodes = [...ids].map((id) => {
+    const attrs = graph.getNodeAttributes(id);
+    return { id, label: String(attrs?.label ?? id).slice(0, 300), kind: String(attrs?.type ?? "").slice(0, 100) };
+  });
+  const links: AnswerLink[] = [];
+  graph.forEachEdge((_key, attrs, source, target) => {
+    if (ids.has(source) && ids.has(target) && links.length < ANSWER_LIMITS.links) {
+      links.push({ source, target, relation: String(attrs?.type ?? "").slice(0, 100) });
+    }
+  });
+  return { nodes, links };
+};
 
 export const usePlannerStore = create<PlannerStore>((set, get) => ({
   state: { phase: "idle" },
@@ -74,8 +108,32 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
   run: async (sourceId) => {
     const { state } = get();
     if (state.phase !== "ready" || state.compiled.steps.length === 0) return null;
-    set({ state: { phase: "idle" } });
-    return applyPlan(state.plan.label, state.compiled, sourceId ? { sourceId } : {});
+    const { owner, prompt, plan } = state;
+    inFlight?.abort();
+    const controller = new AbortController();
+    inFlight = controller;
+    const current = () => inFlight === controller;
+    set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "loading" } } });
+    const applied = await applyPlan(plan.label, state.compiled, sourceId ? { sourceId } : {});
+    if (!current()) return applied;
+    const { nodes, links } = drawnNodesAndLinks(applied.queryIds);
+    if (nodes.length === 0) {
+      set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "none" } } });
+      inFlight = null;
+      return applied;
+    }
+    try {
+      const { text } = await requestAnswer({ question: prompt, nodes, links }, controller.signal);
+      const labels = Object.fromEntries(nodes.map((node) => [node.id, node.label]));
+      if (current()) set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "done", text, labels } } });
+    } catch (error) {
+      if (!current() || controller.signal.aborted) return applied;
+      const message = error instanceof AnswerError ? error.message : "Could not write an answer right now.";
+      set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "failed", message } } });
+    } finally {
+      if (current()) inFlight = null;
+    }
+    return applied;
   },
 
   cancel: () => {

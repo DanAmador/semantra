@@ -9,9 +9,20 @@ vi.mock("@/features/query-planner/planClient", async (importOriginal) => ({
   requestPlanTurn: (...args: unknown[]) => requestPlanTurn(...args),
 }));
 
-const applyPlan = vi.fn(async () => ({ queries: 1, timelines: 0 }));
+const requestAnswer = vi.fn<(...args: unknown[]) => Promise<{ text: string; cited: string[] }>>();
+vi.mock("@/features/query-planner/answerClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/query-planner/answerClient")>()),
+  requestAnswer: (...args: unknown[]) => requestAnswer(...args),
+}));
+
+const claimFrameRequest = vi.fn();
+vi.mock("@/features/scene/camera/resultFraming", () => ({
+  claimFrameRequest: (...args: unknown[]) => claimFrameRequest(...args),
+}));
+
+const applyPlan = vi.fn(async (..._args: unknown[]) => ({ queries: 1, timelines: 0, queryIds: ["drawn"] }));
 vi.mock("@/features/query-planner/applyPlan", () => ({
-  applyPlan: (...args: unknown[]) => applyPlan(...(args as [])),
+  applyPlan: (...args: unknown[]) => applyPlan(...args),
 }));
 
 const nodes = [
@@ -32,6 +43,8 @@ import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { byKind } from "@/entities/query/model/derivedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistryStore";
+import { AnswerError } from "@/features/query-planner/answerClient";
 import { PlannerError } from "@/features/query-planner/planClient";
 import { usePlannerStore } from "@/features/query-planner/plannerStore";
 import { installCommandPaletteDom } from "@/shared/test/commandPaletteDom";
@@ -64,6 +77,14 @@ describe("asking the query planner from the palette", () => {
     });
     requestPlanTurn.mockReset();
     applyPlan.mockClear();
+    requestAnswer.mockReset();
+    claimFrameRequest.mockClear();
+    const brain = createGraphologyBrain();
+    brain.mutate.addNode("i1", { id: "i1", label: "Crash", type: "Issue", active: true });
+    brain.mutate.addNode("i2", { id: "i2", label: "Dark mode", type: "Issue", active: true });
+    brain.mutate.addEdge("e1", "i1", "i2", { id: "e1", source: "i1", target: "i2", type: "blocks", active: true });
+    useGraphStore.setState({ brain });
+    queryResultRegistry.register({ kind: "pipeline", resultId: "drawn", nodeIds: new Set(["i1", "i2"]) });
   });
 
   afterEach(() => {
@@ -89,7 +110,55 @@ describe("asking the query planner from the palette", () => {
     fireEvent.keyDown(composer(), { key: "Enter" });
     await waitFor(() => expect(applyPlan).toHaveBeenCalledTimes(1));
     expect(applyPlan.mock.calls[0]).toMatchObject(["Hide closed issues", { diagnostics: [] }, { sourceId: "s" }]);
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  const runPlan = async () => {
+    requestPlanTurn.mockResolvedValue({ kind: "plan", plan, continuation: "c" });
+    render(<CommandPaletteContent sourceId="s" query="hide closed issues" setQuery={() => {}} onClose={vi.fn()} />);
+    fireEvent.keyDown(composer(), { key: "Enter", metaKey: true });
+    await waitFor(() => expect(screen.getByText("Hide closed issues")).toBeTruthy());
+    fireEvent.keyDown(composer(), { key: "Enter" });
+  };
+
+  it("shows the answer under the reading with one button per cited node, and a click moves the camera", async () => {
+    requestAnswer.mockResolvedValue({ text: "[n:i1] blocks [n:i2].", cited: ["i1", "i2"] });
+    await runPlan();
+    await waitFor(() => expect(screen.getByTestId("plan-answer")).toBeTruthy());
+    expect(screen.getByText("Hides every issue that is closed.")).toBeTruthy();
+    expect(requestAnswer.mock.calls[0]![0]).toMatchObject({
+      question: "hide closed issues",
+      nodes: [{ id: "i1", label: "Crash", kind: "Issue" }, { id: "i2" }],
+      links: [{ source: "i1", target: "i2", relation: "blocks" }],
+    });
+    const answer = screen.getByTestId("plan-answer");
+    expect(answer.textContent).toBe("Crash blocks Dark mode.");
+    const buttons = answer.querySelectorAll("button");
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]!);
+    expect(claimFrameRequest).toHaveBeenCalledWith(["i2"]);
+  });
+
+  it("asks a suggested question when it is clicked", async () => {
+    requestPlanTurn.mockResolvedValueOnce({
+      kind: "plan",
+      plan: { ...plan, steps: [], unresolved: [], explanation: "The graph has no dates.", suggestions: ["Which issues are open?"] },
+      continuation: "c",
+    });
+    render(<CommandPaletteContent sourceId="s" query="when was it fixed" setQuery={() => {}} />);
+    fireEvent.keyDown(composer(), { key: "Enter", metaKey: true });
+    const suggestion = await screen.findByRole("button", { name: "Which issues are open?" });
+    requestPlanTurn.mockResolvedValueOnce({ kind: "plan", plan, continuation: "d" });
+    fireEvent.click(suggestion);
+    await waitFor(() => expect(requestPlanTurn).toHaveBeenCalledTimes(2));
+    expect(requestPlanTurn.mock.calls[1]![0]).toMatchObject({ prompt: "Which issues are open?" });
+  });
+
+  it("keeps the plan applied and shows one line when the answer fails", async () => {
+    requestAnswer.mockRejectedValue(new AnswerError("Written answers are not on this plan."));
+    await runPlan();
+    await waitFor(() => expect(screen.getByText(/Written answers are not on this plan\./)).toBeTruthy());
+    expect(applyPlan).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("plan-answer")).toBeNull();
   });
 
   it("says why when there is no plan, and Back returns to the list", async () => {

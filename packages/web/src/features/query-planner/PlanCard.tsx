@@ -1,8 +1,9 @@
 import { AlertTriangle, Check, CornerDownLeft, Loader2, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { PlannerState } from "./plannerStore";
+import type { PlanAnswer, PlannerState } from "./plannerStore";
 
+import { claimFrameRequest } from "@/features/scene/camera/resultFraming";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -17,6 +18,10 @@ interface PlanCardProps {
   onRun: () => void;
   onBack: () => void;
   onRetry: () => void;
+  /** Ask a suggested question as a new prompt. */
+  onAsk: (text: string) => void;
+  /** Leave the card after the plan has run. */
+  onDone: () => void;
 }
 
 const Key = ({ children }: { children: string }) => (
@@ -26,7 +31,7 @@ const Key = ({ children }: { children: string }) => (
 const actionClass =
   "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
 
-export const PlanCard = ({ state, onRun, onBack, onRetry }: PlanCardProps) => {
+export const PlanCard = ({ state, onRun, onBack, onRetry, onAsk, onDone }: PlanCardProps) => {
   const backButton = (
     <button
       type="button"
@@ -76,18 +81,80 @@ export const PlanCard = ({ state, onRun, onBack, onRetry }: PlanCardProps) => {
         </div>
       )}
 
-      {state.phase === "ready" && <ReadyPlan state={state} onRun={onRun} backButton={backButton} />}
+      {state.phase === "ready" && <ReadyPlan state={state} onRun={onRun} onAsk={onAsk} backButton={backButton} />}
+
+      {state.phase === "applied" && (
+        <div className="flex flex-col gap-2.5">
+          <div>
+            <h3 className="text-[13px] font-semibold text-slate-100">{state.plan.label}</h3>
+            {state.plan.explanation && <p className="text-[12px] text-slate-400">{state.plan.explanation}</p>}
+          </div>
+          <AnswerLine answer={state.answer} />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onDone}
+              className={cn(actionClass, "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800")}
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
     </section>
+  );
+};
+
+/** The answer's text, each `[n:id]` marker turned into the node's name as a button that moves the camera to it. */
+const MARKER = /\[n:([^\]]+)\]/g;
+
+const AnswerLine = ({ answer }: { answer: PlanAnswer }) => {
+  if (answer.status === "none") return null;
+  if (answer.status === "loading") {
+    return (
+      <p className="flex items-center gap-2 text-[12px] text-slate-400">
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-300" aria-hidden />
+        Writing the answer…
+      </p>
+    );
+  }
+  if (answer.status === "failed") {
+    return <p className="text-[12px] text-amber-200/90">{answer.message} The graph shows the plan.</p>;
+  }
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of answer.text.matchAll(MARKER)) {
+    const id = match[1]!;
+    parts.push(answer.text.slice(last, match.index));
+    parts.push(
+      <button
+        key={`${match.index}`}
+        type="button"
+        onClick={() => claimFrameRequest([id])}
+        className="rounded px-0.5 font-medium text-sky-300 underline decoration-sky-500/50 hover:bg-sky-500/15"
+      >
+        {answer.labels[id] ?? id}
+      </button>
+    );
+    last = match.index + match[0].length;
+  }
+  parts.push(answer.text.slice(last));
+  return (
+    <p data-testid="plan-answer" className="text-[13px] leading-relaxed text-slate-200">
+      {parts}
+    </p>
   );
 };
 
 const ReadyPlan = ({
   state,
   onRun,
+  onAsk,
   backButton,
 }: {
   state: Extract<PlannerState, { phase: "ready" }>;
   onRun: () => void;
+  onAsk: (text: string) => void;
   backButton: ReactNode;
 }) => {
   const { plan, compiled } = state;
@@ -121,6 +188,20 @@ const ReadyPlan = ({
             );
           })}
         </ol>
+      ) : plan.suggestions.length > 0 ? (
+        <div className="flex flex-col items-start gap-1.5">
+          <p className="text-[11px] text-slate-500">The graph can answer these:</p>
+          {plan.suggestions.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => onAsk(suggestion)}
+              className="rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-left text-[12px] text-sky-100 hover:bg-sky-500/20"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
       ) : (
         <p className="text-[12px] text-slate-400">The plan has no steps.</p>
       )}

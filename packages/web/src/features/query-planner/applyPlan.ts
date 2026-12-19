@@ -20,6 +20,8 @@ import { buildOrderedTimeline } from "@/features/scene/sequence/orderedTimeline"
 export interface AppliedPlan {
   queries: number;
   timelines: number;
+  /** The ids of the effect queries it made, whose results are what the plan drew. */
+  queryIds: string[];
 }
 
 const isEffect = (command: QueryCommand): command is Extract<QueryCommand, { kind: "applyEffect" }> =>
@@ -33,6 +35,7 @@ export const applyPlan = async (
   const effects = compiled.steps.flatMap((step) => (step.kind === "commands" ? step.commands.filter(isEffect) : []));
   const folderId = effects.length > 1 ? `group:${generateUUID()}` : undefined;
   const children: string[] = [];
+  const queryIds: string[] = [];
   let timelines = 0;
 
   for (const step of compiled.steps) {
@@ -41,6 +44,11 @@ export const applyPlan = async (
         const id = `query:effect:${generateUUID()}`;
         await runQueryCommand({ ...command, id, parentId: folderId }, context);
         children.push(id);
+        queryIds.push(id);
+      } else if (isEffect(command)) {
+        const id = command.id ?? `query:effect:${generateUUID()}`;
+        await runQueryCommand({ ...command, id }, context);
+        queryIds.push(id);
       } else {
         await runQueryCommand(command, context);
       }
@@ -74,5 +82,5 @@ export const applyPlan = async (
     store.upsert(folder);
   }
 
-  return { queries: effects.length, timelines };
+  return { queries: effects.length, timelines, queryIds };
 };

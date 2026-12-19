@@ -324,9 +324,9 @@ export const CommandPaletteContent = ({
     [askEnabled, askPlanner, queryContext, plannerOwner]
   );
   const runPlanAndClose = useCallback(async () => {
-    const applied = await runPlan(sourceId);
-    if (applied && onClose) onClose();
-  }, [runPlan, sourceId, onClose]);
+    // The card stays after the plan runs: the short answer lands in it. Its Done button leaves.
+    await runPlan(sourceId);
+  }, [runPlan, sourceId]);
   // A plan answers the text it was asked for: editing the text drops it.
   useEffect(() => {
     const current = usePlannerStore.getState().state;
@@ -935,6 +935,14 @@ export const CommandPaletteContent = ({
                 onRun={() => void runPlanAndClose()}
                 onBack={cancelPlan}
                 onRetry={() => ask(planHere.prompt)}
+                onAsk={(text) => {
+                  setQuery(text);
+                  ask(text);
+                }}
+                onDone={() => {
+                  cancelPlan();
+                  onClose?.();
+                }}
               />
             ) : (
               <>
