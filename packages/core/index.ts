@@ -292,6 +292,8 @@ export {
 export type { Claim, FileStat, IndexEnv, IndexFs, IndexPaths, MarkerHandle, ReadOutcome, SaveResult } from "./src/graph/vault/embedding/indexStore";
 export { bestPassage, cosine, FULL_SCORE_DEVIATIONS, RRF_K, scoreSearch, scoreVectors } from "./src/graph/vault/embedding/score";
 export type { Scored } from "./src/graph/vault/embedding/score";
+export { clusterNotes } from "./src/graph/vault/embedding/clusterNotes";
+export type { NoteCluster } from "./src/graph/vault/embedding/clusterNotes";
 export { bm25, termDoc, termIndex, wordsOf } from "./src/graph/vault/embedding/lexical";
 export type { TermDoc, TermIndex } from "./src/graph/vault/embedding/lexical";
 export type {
