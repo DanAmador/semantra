@@ -4,9 +4,10 @@ import { create } from "zustand";
 import { applyPlan, type AppliedPlan } from "./applyPlan";
 import type { CompiledPlan } from "./compilePlan";
 import { AnswerError, requestAnswer } from "./answerClient";
+import { planLocally } from "./localAsk";
 import { PlannerError, requestPlanTurn } from "./planClient";
 import { readPlannerScene } from "./readPlannerScene";
-import { runPlanner } from "./runPlanner";
+import { runPlanner, type PlannerOutcome } from "./runPlanner";
 
 import { useGraphStore } from "@/entities/brain/store";
 import { queryResultNodeIds } from "@/entities/query/lib/queryResultRegistry";
@@ -31,7 +32,7 @@ export type PlanAnswer =
 export type PlannerState =
   | { phase: "idle" }
   | { phase: "planning"; owner: PlannerOwner; prompt: string; status: string }
-  | { phase: "ready"; owner: PlannerOwner; prompt: string; plan: Plan; compiled: CompiledPlan }
+  | { phase: "ready"; owner: PlannerOwner; prompt: string; plan: Plan; compiled: CompiledPlan; local?: true }
   | { phase: "applied"; owner: PlannerOwner; prompt: string; plan: Plan; answer: PlanAnswer }
   | { phase: "error"; owner: PlannerOwner; prompt: string; message: string };
 
@@ -82,19 +83,39 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
     set({ state: { phase: "planning", owner, prompt: trimmed, status: "Reading the Scene" } });
     try {
       const { scene, compileContext } = readPlannerScene(context);
-      const outcome = await runPlanner(
-        trimmed,
-        {
-          requestTurn: requestPlanTurn,
-          scene,
-          compileContext,
-          onStatus: (status) => {
-            if (current()) set({ state: { phase: "planning", owner, prompt: trimmed, status } });
+      let outcome: PlannerOutcome;
+      let local = false;
+      try {
+        outcome = await runPlanner(
+          trimmed,
+          {
+            requestTurn: requestPlanTurn,
+            scene,
+            compileContext,
+            onStatus: (status) => {
+              if (current()) set({ state: { phase: "planning", owner, prompt: trimmed, status } });
+            },
           },
-        },
-        controller.signal
-      );
-      if (current()) set({ state: { phase: "ready", owner, prompt: trimmed, ...outcome } });
+          controller.signal
+        );
+      } catch (error) {
+        // Only when the server cannot plan (no model key, not signed in, offline: the request itself
+        // failed, which is what carries a cause), so Pro always gets the model.
+        if (!(error instanceof PlannerError) || error.cause === undefined || controller.signal.aborted) throw error;
+        if (current()) set({ state: { phase: "planning", owner, prompt: trimmed, status: "Planning on this device" } });
+        const asked = await planLocally(trimmed, compileContext, { sceneRoute: context.sceneRoute });
+        if (!current()) return;
+        if (!asked) {
+          throw new PlannerError(
+            `${error.message} Asking in plain words is Pro. On this device you can ask "how is A connected to B" or "what is around A".`,
+            { cause: error }
+          );
+        }
+        if ("message" in asked) throw new PlannerError(asked.message, { cause: error });
+        outcome = asked.outcome;
+        local = true;
+      }
+      if (current()) set({ state: { phase: "ready", owner, prompt: trimmed, ...outcome, ...(local ? { local: true as const } : {}) } });
     } catch (error) {
       if (!current() || controller.signal.aborted) return;
       const message = error instanceof PlannerError ? error.message : "Could not make a plan right now.";
@@ -108,7 +129,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
   run: async (sourceId) => {
     const { state } = get();
     if (state.phase !== "ready" || state.compiled.steps.length === 0) return null;
-    const { owner, prompt, plan } = state;
+    const { owner, prompt, plan, local } = state;
     inFlight?.abort();
     const controller = new AbortController();
     inFlight = controller;
@@ -117,7 +138,8 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
     const applied = await applyPlan(plan.label, state.compiled, sourceId ? { sourceId } : {});
     if (!current()) return applied;
     const { nodes, links } = drawnNodesAndLinks(applied.queryIds);
-    if (nodes.length === 0) {
+    // A plan made on the device has no written answer: that is Pro.
+    if (nodes.length === 0 || local) {
       set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "none" } } });
       inFlight = null;
       return applied;
