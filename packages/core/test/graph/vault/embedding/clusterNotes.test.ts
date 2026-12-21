@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { clusterNotes, decodeInt8, encodeInt8, meanNormalised } from "../../../../index";
+import { fitClusters } from "../../../../src/graph/vault/embedding/clusterNotes";
 
 const vector = (...values: number[]): Float32Array => meanNormalised([Float32Array.from(values)]);
 
@@ -49,6 +50,29 @@ describe("clusterNotes", () => {
       expect(centralNoteId).toBe(memberIds[0]);
     }
     expect(groups.flatMap(({ memberIds }) => memberIds).sort()).toEqual([...notes.keys()].sort());
+  });
+
+  it("keeps sampled notes in their fitted group on cosine ties in a vault large enough to sample", () => {
+    // One decoded int8 vector, as the vault index stores it, copied past the 1,024-note fit sample.
+    let seed = 7;
+    const embedding = meanNormalised([Float32Array.from({ length: 384 }, () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 2 ** 32 - 0.5;
+    })]);
+    const shared = decodeInt8(encodeInt8(embedding), embedding.length)!;
+    const ids = Array.from({ length: 1_025 }, (_, index) => `copy-${String(index).padStart(4, "0")}`);
+    const notes = new Map(ids.map((id) => [id, shared] as const));
+
+    const fit = fitClusters(ids.map(() => shared), 12);
+    expect(fit.sampleIndices).toHaveLength(1_024);
+    const groups = clusterNotes(notes, 12);
+    const groupOf = new Map(groups.flatMap(({ memberIds }, group) => memberIds.map((id) => [id, group] as const)));
+
+    const moved = fit.sampleIndices.filter((note, sampled) => groupOf.get(ids[note]!) !== fit.fittedMembership[sampled]);
+    expect(moved).toEqual([]);
+    expect(groups).toHaveLength(12);
+    expect(groups.every(({ memberIds }) => memberIds.length > 0)).toBe(true);
+    expect([...groupOf.keys()].sort()).toEqual(ids);
   });
 
   it("groups 5,000 random 384-dimensional vectors in under 200 ms in Node", () => {

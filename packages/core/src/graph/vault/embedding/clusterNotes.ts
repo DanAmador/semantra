@@ -12,11 +12,12 @@ const SEED = 42;
 
 const nextSeed = (seed: number): number => (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 
-function sampleForFit(vectors: Float32Array[], count: number): Float32Array[] {
+/** Indices of the notes the centers are fitted on: every note, or a seeded sample. */
+function sampleForFit(noteCount: number, count: number): number[] {
   const size = Math.max(count, MAX_FIT_NOTES);
-  if (vectors.length <= size) return vectors;
+  const sample = Array.from({ length: noteCount }, (_, index) => index);
+  if (noteCount <= size) return sample;
 
-  const sample = vectors.slice();
   let seed = SEED;
   // Partial Fisher-Yates: draw distinct notes without changing the order used for output.
   for (let index = 0; index < size; index += 1) {
@@ -122,20 +123,22 @@ function sumMembers(vectors: readonly Float32Array[], membership: Int32Array, su
   }
 }
 
+export interface ClusterFit {
+  /** Unit centers, one per group. */
+  centers: Float32Array[];
+  /** Index into the sorted notes of each note the centers were fitted on. */
+  sampleIndices: number[];
+  /** Group of each sampled note after fitting, parallel to `sampleIndices`. */
+  fittedMembership: Int32Array;
+}
+
 /**
- * Partition normalized note vectors of the same dimension by cosine similarity.
- * Groups and members are deterministic for the same ids and vectors, regardless of map
- * order. Each group names the member nearest its arithmetic mean, with id breaking ties.
+ * Fit `count` centers on `vectors` (already in sorted-id order), using a seeded sample for
+ * large vaults. Exported for tests; callers use `clusterNotes`.
  */
-export function clusterNotes(vectorsById: ReadonlyMap<string, Float32Array>, count: number): NoteCluster[] {
-  if (!Number.isSafeInteger(count) || count < 0) throw new RangeError("Group count must be a nonnegative integer");
-  if (count === 0) return [];
-
-  const ids = [...vectorsById.keys()].sort();
-  if (ids.length <= count) return ids.map((id) => ({ centralNoteId: id, memberIds: [id] }));
-
-  const vectors = ids.map((id) => vectorsById.get(id)!);
-  const fittingVectors = sampleForFit(vectors, count);
+export function fitClusters(vectors: readonly Float32Array[], count: number): ClusterFit {
+  const sampleIndices = sampleForFit(vectors.length, count);
+  const fittingVectors = sampleIndices.map((index) => vectors[index]!);
   const fittedMembership = new Int32Array(fittingVectors.length).fill(-1);
   const fittedScores = new Float64Array(fittingVectors.length);
   const sizes = new Uint32Array(count);
@@ -154,13 +157,34 @@ export function clusterNotes(vectorsById: ReadonlyMap<string, Float32Array>, cou
       for (let dim = 0; dim < sum.length; dim += 1) center[dim] = sum[dim]! / norm;
     }
   }
+  return { centers, sampleIndices, fittedMembership };
+}
 
-  let membership = fittedMembership;
-  if (fittingVectors !== vectors) {
-    membership = new Int32Array(vectors.length).fill(-1);
-    assignNotes(vectors, centers, membership, sizes, new Float64Array(vectors.length));
-    sumMembers(vectors, membership, sums);
-  }
+/**
+ * Partition normalized note vectors of the same dimension by cosine similarity.
+ * Groups and members are deterministic for the same ids and vectors, regardless of map
+ * order. Each group names the member nearest its arithmetic mean, with id breaking ties.
+ */
+export function clusterNotes(vectorsById: ReadonlyMap<string, Float32Array>, count: number): NoteCluster[] {
+  if (!Number.isSafeInteger(count) || count < 0) throw new RangeError("Group count must be a nonnegative integer");
+  if (count === 0) return [];
+
+  const ids = [...vectorsById.keys()].sort();
+  if (ids.length <= count) return ids.map((id) => ({ centralNoteId: id, memberIds: [id] }));
+
+  const vectors = ids.map((id) => vectorsById.get(id)!);
+  const { centers, sampleIndices, fittedMembership } = fitClusters(vectors, count);
+
+  // Assign every note, starting from the fitted groups so a sampled note keeps its group
+  // on a cosine tie; notes outside the sample start unassigned.
+  const membership = new Int32Array(vectors.length).fill(-1);
+  sampleIndices.forEach((note, sampled) => {
+    membership[note] = fittedMembership[sampled]!;
+  });
+  const sizes = new Uint32Array(count);
+  const sums = centers.map((center) => new Float64Array(center.length));
+  assignNotes(vectors, centers, membership, sizes, new Float64Array(vectors.length));
+  sumMembers(vectors, membership, sums);
 
   const groups: NoteCluster[] = sums.map(() => ({ centralNoteId: "", memberIds: [] }));
   const bestDistances = new Float64Array(count).fill(Infinity);
