@@ -183,14 +183,13 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     assert.deepEqual(commands, Object.fromEntries(Object.entries(COMMANDS).map(([id, name]) => [id, `Semantra: ${name}`])));
   });
 
-  it("draws the Scene in the sidebar", async () => {
-    await browser.executeObsidianCommand(`${pluginId}:open`);
+  it("shows the whole vault for a command sent from a closed pane", async () => {
+    const open = () => browser.executeObsidian(({ app }, type) => app.workspace.getLeavesOfType(type).length, viewType);
+    assert.equal(await open(), 0, "The pane was open before the command.");
+    // Nothing has been read yet: the command opens the pane and has to be kept until the vault is in.
+    await browser.executeObsidianCommand(`${pluginId}:show-vault`);
     const inSidebar = await browser.executeObsidian(({ app }, type) => app.workspace.getLeavesOfType(type)[0]?.getRoot() === app.workspace.rightSplit, viewType);
-    assert.equal(inSidebar, true, "Open Semantra did not open it in the right sidebar.");
-    // With no note open, Semantra draws nothing until it is told what to: the card that asks has this button.
-    const wholeVault = await $("button*=Show the whole vault");
-    await wholeVault.waitForClickable({ timeout: PATIENCE });
-    await wholeVault.click();
+    assert.equal(inSidebar, true, "Show the whole vault did not open the pane in the right sidebar.");
     await sceneDraws("in the sidebar");
   });
 

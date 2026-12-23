@@ -44,6 +44,19 @@ describe("the host's commands (plugin spec §9, §10)", () => {
     vault.listeners.clear();
   });
 
+  const wholeVaultQueries = () => {
+    const plan = (operation: object) => ({
+      kind: "remote",
+      plan: { kind: "remote", connectorId: "imported", sourceId: "imported-vault-abc", sourceName: "Vault", operation },
+    });
+    useNamedQueryStore.setState({
+      queries: [
+        { id: "load-1", handle: "load_1", label: "Load", enabled: false, producer: plan({ kind: "load" }) },
+        { id: "vault-drop:imported-vault-abc", handle: "from_obsidian", label: "From Obsidian: f/", enabled: true, producer: plan({ kind: "load", within: { roots: ["f"] } }) },
+      ],
+    } as never);
+  };
+
   it("Show in Semantra shows only those items, through the exclusive load", async () => {
     await handleHostCommand({ kind: "show-items", items: { notes: ["a.md"], folders: ["folder"] } });
     expect(showOnlyVaultItems).toHaveBeenCalledWith("imported-vault-abc", { notes: ["a.md"], folders: ["folder"] });
@@ -99,6 +112,41 @@ describe("the host's commands (plugin spec §9, §10)", () => {
     stop();
   });
 
+  it.each([
+    ["from a closed pane, sent before the app listens", true],
+    ["to an open pane", false],
+  ])("Show the whole vault before the vault's Dataset exists waits for it: %s", async (_name, sentFirst) => {
+    vault.id = null;
+    vault.present = false;
+    wholeVaultQueries();
+    const commands = createHostCommands();
+    if (sentFirst) commands.emit({ kind: "show-vault" });
+    const stop = startHostCommands({ onCommand: commands.onCommand } as never);
+    if (!sentFirst) commands.emit({ kind: "show-vault" });
+    expect(withVaultDrop).not.toHaveBeenCalled();
+    ready();
+    await vi.waitFor(() => expect(vi.mocked(setStructuralEnabled).mock.calls).toEqual([["vault-drop:imported-vault-abc", false], ["load-1", true]]));
+    expect(vault.listeners.size).toBe(0);
+    stop();
+  });
+
+  it("Show the whole vault is still kept when a big vault takes longer than other commands wait", async () => {
+    vault.id = null;
+    vault.present = false;
+    wholeVaultQueries();
+    let time = 1_000;
+    const delays: number[] = [];
+    __setClockForTest({ now: () => time, schedule: (_callback, delay) => delays.push(delay) as never, cancel: () => undefined });
+    const commands = createHostCommands();
+    const stop = startHostCommands({ onCommand: commands.onCommand } as never);
+    commands.emit({ kind: "show-vault" });
+    expect(delays).toEqual([180_000]);
+    time += 60_000;
+    ready();
+    await vi.waitFor(() => expect(withVaultDrop).toHaveBeenCalledOnce());
+    stop();
+  });
+
   it("a command that comes after the Dataset exists runs at once, with no wait", () => {
     const commands = createHostCommands();
     const stop = startHostCommands({ onCommand: commands.onCommand } as never);
@@ -119,19 +167,6 @@ describe("the host's commands (plugin spec §9, §10)", () => {
     expect(showOnlyVaultItems).toHaveBeenCalledOnce();
     stop();
   });
-
-  const wholeVaultQueries = () => {
-    const plan = (operation: object) => ({
-      kind: "remote",
-      plan: { kind: "remote", connectorId: "imported", sourceId: "imported-vault-abc", sourceName: "Vault", operation },
-    });
-    useNamedQueryStore.setState({
-      queries: [
-        { id: "load-1", handle: "load_1", label: "Load", enabled: false, producer: plan({ kind: "load" }) },
-        { id: "vault-drop:imported-vault-abc", handle: "from_obsidian", label: "From Obsidian: f/", enabled: true, producer: plan({ kind: "load", within: { roots: ["f"] } }) },
-      ],
-    } as never);
-  };
 
   it("Show the whole vault takes the drop first, and the switching waits for the drop still running to end", async () => {
     let start: () => void = () => undefined;

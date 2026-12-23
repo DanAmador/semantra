@@ -9,6 +9,8 @@ import { browser } from "@wdio/globals";
 
 import { PLUGIN_ID } from "../scripts/plan.mjs";
 
+import { drawnPixels } from "./drawnPixels.mjs";
+
 const pluginId = PLUGIN_ID[process.env.SEMANTRA_E2E_EDITION];
 const viewType = `${pluginId}-view`;
 
@@ -39,6 +41,22 @@ const cardCounts = async (when) => {
       throw new Error(`${when}, the start card never counted 5,000 notes. It said: "${card?.text}"`);
     });
   console.log(`${when}: "${card.whole}" after ${((Date.now() - started) / 1000).toFixed(1)} s`);
+};
+
+/** Coloured pixels a drawn graph has at least; an empty Scene has none. */
+const LEAST_DRAWN = 2_000;
+
+/** Sent once: nothing here asks a second time. */
+const drawsWholeVault = async (when) => {
+  const started = Date.now();
+  await browser.waitUntil(async () => (await browser.execute(drawnPixels)) >= LEAST_DRAWN, {
+    timeout: 3 * 60_000,
+    timeoutMsg: `${when}, Show the whole vault drew no graph.`,
+  });
+  console.log(`${when}, the whole vault was drawn after ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  // The layout comes to rest, for the picture.
+  await browser.pause(5_000);
+  await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `${when.toLowerCase().replaceAll(" ", "-")}.png`));
 };
 
 const layoutReady = () =>
@@ -91,6 +109,31 @@ describe(`Semantra (${pluginId}) after a reload, 5,000 notes`, function () {
   before(async () => {
     await layoutReady();
     await browser.execute(() => window.resizeTo(1440, 900));
+  });
+
+  it("shows the whole vault for a command sent right after a start, with the pane closed", async () => {
+    await browser.executeObsidian(({ app }, type) => app.workspace.detachLeavesOfType(type), viewType);
+    await reload();
+    await browser.executeObsidianCommand(`${pluginId}:show-vault`);
+    await drawsWholeVault("Sent with the pane closed");
+  });
+
+  it("shows the whole vault for a command sent right after a start, with the pane open", async () => {
+    // The reload saves the layout, and so brings the pane back.
+    await browser.executeObsidian(({ app }, type) => app.workspace.detachLeavesOfType(type), viewType);
+    await PLACES.sidebar();
+    await reload();
+    // Sent from inside the page the moment the pane says it is reading, before the vault is in.
+    await browser.waitUntil(
+      () =>
+        browser.execute((id) => {
+          const card = document.querySelector("[data-vault-start-card]");
+          if (!card?.textContent.includes("Reading your vault")) return false;
+          return window.app.commands.executeCommandById(id);
+        }, `${pluginId}:show-vault`),
+      { timeout: PATIENCE, interval: 50, timeoutMsg: "The restored pane never said it was reading the vault." },
+    );
+    await drawsWholeVault("Sent with the pane open");
   });
 
   for (const [place, open] of Object.entries(PLACES)) {
