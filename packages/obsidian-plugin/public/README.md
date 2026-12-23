@@ -13,7 +13,7 @@ Semantra is an alternative view. It does not replace Obsidian's graph view.
   it is uploaded. There is no account, no sign-in and nothing saved online: your graph stays on this
   computer.
 - **Similar's downloads** (below) happen only if you say yes to them. Similar never uploads a note.
-- **Other services** are contacted only when you ask for what they hold, and your notes are not sent: Wikidata, Wikipedia and Wikimedia (`wikidata.org`, `query.wikidata.org`, `wd-vectordb.wmcloud.org`, `wikipedia.org`, `commons.wikimedia.org`) when you search Wikidata or open an entity from the pane, a SPARQL address you type yourself, GitHub (`api.github.com`) when you import a repository, and jsDelivr (`cdn.jsdelivr.net`) for the glyph data of unusual characters in graph labels.
+- **Other services** are contacted only when you ask for what they hold, and your notes are not sent: Wikidata, Wikipedia and Wikimedia (`wikidata.org`, `query.wikidata.org`, `wd-vectordb.wmcloud.org`, `wikipedia.org`, `commons.wikimedia.org`) when you pick **Search Wikidata** in the search (typing there searches only your vault), run a search of Wikidata yourself, or open an entity from the pane, a SPARQL address you type yourself, GitHub (`api.github.com`) when you import a repository, and jsDelivr (`cdn.jsdelivr.net`) for the glyph data of unusual characters in graph labels.
 - No telemetry is collected by this plugin.
 
 ## Similar: find notes by meaning (optional download)

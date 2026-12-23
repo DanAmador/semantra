@@ -226,6 +226,53 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     console.log(said);
   });
 
+  it("sends typed words to Wikidata only when its row is picked", async () => {
+    // Every request the window makes is recorded: fetch as it is called, everything else as the browser logs it.
+    await browser.execute(() => {
+      window.semantraSent = [];
+      const send = window.fetch;
+      window.fetch = (input, init) => {
+        window.semantraSent.push(String(input?.url ?? input));
+        return send.call(window, input, init);
+      };
+    });
+    const toWikimedia = () =>
+      browser.execute(() => {
+        const outside = /^https?:\/\/([\w-]+\.)*(wikidata\.org|wikimedia\.org|wikipedia\.org|wmcloud\.org)\//;
+        const logged = performance.getEntriesByType("resource").map(({ name }) => name);
+        return { asked: window.semantraSent.filter((url) => outside.test(url)), logged: logged.filter((url) => outside.test(url)) };
+      });
+
+    await $(".semantra-root [data-scene-canvas]").waitForExist();
+    await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
+    await browser.keys("/");
+    const input = await $('textarea[aria-label="Query composer"]');
+    await input.waitForDisplayed({ timeoutMsg: "The search did not open." });
+    await input.click();
+    await browser.keys([..."Travel"]);
+    const row = await $("[cmdk-item]*=Search Wikidata for");
+    await row.waitForDisplayed({ timeoutMsg: "The search has no Search Wikidata row." });
+    // Longer than the search's own waits, so a request on its way would be in the record.
+    await browser.pause(2_000);
+    assert.deepEqual(await toWikimedia(), { asked: [], logged: [] }, "Typing sent a request.");
+    // The vault's search names each note; its own `find` row does not say it a second time.
+    if (!BIG) assert.equal(await $("[cmdk-item]*=Bring Travel into").isExisting(), false, "A note is offered twice.");
+    await row.scrollIntoView({ block: "end" });
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "search-typed.png"));
+
+    await row.click();
+    await browser.waitUntil(async () => (await toWikimedia()).asked.length > 0, { timeoutMsg: "Picking the row sent nothing." });
+    await $("[cmdk-item]*=Search Wikidata for").waitForExist({ reverse: true });
+    await $("[cmdk-item]*=Searching Wikidata").waitForExist({ reverse: true, timeout: PATIENCE });
+    await browser.pause(1_000);
+    const { asked } = await toWikimedia();
+    assert.equal(asked.length, 1, `Picking the row sent ${asked.length} requests: ${asked.join(", ")}`);
+    assert.match(asked[0], /wikidata\.org\/.*search=Travel/);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "search-wikidata.png"));
+    await browser.keys("Escape");
+    await input.waitForDisplayed({ reverse: true });
+  });
+
   it("puts Show in Semantra in a file's menu", async () => {
     const note = await $(`.nav-file-title[data-path="${NOTE}"]`);
     const parts = NOTE.split("/").slice(0, -1);

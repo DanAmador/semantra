@@ -2,6 +2,7 @@ import type { KeyboardEvent } from "react";
 
 import { entityPinOf, isOneEnterRow, isPendingEntityRow } from "./oneEnterLookup";
 import { TEMPLATE_INSERT_TEXT } from "./paletteTemplates";
+import { isWebRow } from "./webSearch";
 
 import { actsUnpicked, type CommandCandidate } from "@/entities/query/command/text";
 import type { CaretTripleSlot } from "@/entities/query/command/text/tripleSlots";
@@ -104,6 +105,8 @@ export const handlePaletteKeyDown = (
       event.preventDefault();
       if (applySharedTemplateBranch(active)) {
         // consumed (descriptor / path / select-neighbors)
+      } else if (isWebRow(active)) {
+        // Nothing to complete: its label is not something to type.
       } else if (isPendingEntityRow(active)) {
         // #60 review I1: the row answers an older term; pinning it would insert the previous
         // term's entity. Consumed and inert until the newer search lands.

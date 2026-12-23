@@ -4,6 +4,7 @@ import { assembleSuggestions } from "./assembleSuggestions";
 import { CollapsibleSuggestions } from "./CollapsibleSuggestions";
 import { type PathSeed, useCommandPaletteStore } from "./commandPaletteStore";
 import { DescriptorModeForm } from "./DescriptorModeForm";
+import { deriveEntitySearchTerm } from "./entitySearchTerm";
 import {
   computeHasCommittedPillBeforeCaret,
   entityTermAtCaret,
@@ -45,6 +46,7 @@ import { useEntitySearch } from "./useEntitySearch";
 import { usePalettePreview } from "./usePalettePreview";
 import { useQueryContext } from "./useQueryContext";
 import { useRemoteQueryProposal } from "./useRemoteQueryProposal";
+import { isWebRow, onePerLookup, useTypingSourceId, useWebSearch } from "./webSearch";
 
 import type { QueryCommand } from "@/entities/query/command/queryCommand";
 import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
@@ -166,7 +168,7 @@ export const CommandPaletteContent = ({
     canSearchEntities,
     entityResolve,
     entitySearchHost,
-  } = useConnectorBindings(sourceId);
+  } = useConnectorBindings(useTypingSourceId(sourceId));
 
   const composerState = useComposerState({
     initialValue: query,
@@ -418,10 +420,16 @@ export const CommandPaletteContent = ({
   // The tour leads the bare field while the Scene is empty (ticket semantra/quiet-scene/133).
   const tourOffered = useTourOffered();
   const showTourRow = tourOffered && sceneIsEmpty && emptyQuery;
+  const webSearch = useWebSearch({
+    term: deriveEntitySearchTerm(autocompleteQuery),
+    offered: entityEnterRuns,
+  });
   const suggestions = useMemo(
-    () =>
-      withTourRow(withAskRow(assembledSuggestions, autocompleteQuery, askEnabled), showTourRow),
-    [assembledSuggestions, autocompleteQuery, askEnabled, showTourRow]
+    () => [
+      ...withTourRow(withAskRow(onePerLookup(assembledSuggestions), autocompleteQuery, askEnabled), showTourRow),
+      ...webSearch.rows,
+    ],
+    [assembledSuggestions, autocompleteQuery, askEnabled, showTourRow, webSearch.rows]
   );
 
 
@@ -434,6 +442,7 @@ export const CommandPaletteContent = ({
     suggestion.id.startsWith("triple-") ||
     isAskRow(suggestion) ||
     isTourRow(suggestion) ||
+    isWebRow(suggestion) ||
     (!suggestion.disabled && suggestionCommands(suggestion).length > 0);
 
   const suggestionIndexById = useMemo(
@@ -665,6 +674,12 @@ export const CommandPaletteContent = ({
 
   /** Shared by the keyboard and mouse/Enter runners: routes composer-editing rows (template, entity-disambiguate, triple prefill/commit) instead of dispatching a command; returns true if it consumed the candidate. */
   const routeSpecialCandidate = (candidate: CommandCandidate): boolean => {
+    // The plugin's one call to Wikidata from the palette: the person picked the row that says so.
+    if (isWebRow(candidate)) {
+      void webSearch.ask();
+      composerState.textareaRef.current?.focus();
+      return true;
+    }
     // #60 review I1: a row that still answers an older term does nothing, rather than run or
     // pin the previous term's hit; the fresh rows replace it when the newer search lands.
     if (isPendingEntityRow(candidate)) return true;

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { type LocalEntity } from "./PathComposer";
+import { typingSources } from "./webSearch";
 
 import { useGraphStore } from "@/entities/brain/store";
 import { selectInactiveNodeKinds } from "@/entities/ontology/store/ontologyQueryStore";
@@ -55,8 +56,8 @@ export const useQueryContext = () => {
       knownKinds: Array.from(nodeTags),
       knownEdgeTypes: Array.from(linkTags),
       entities: localEntities,
-      // The attached set: every source the Scene can run a command against.
-      dataSources: Array.from(attachedSources.values()).map((active) => ({
+      // The attached set: every source the Scene can run a command against as someone types.
+      dataSources: typingSources(Array.from(attachedSources.values())).map((active) => ({
         sourceId: active.sourceId,
         sourceName: active.sourceName,
         connectorId: active.connectorId,
@@ -93,7 +94,7 @@ export const useQueryContext = () => {
   );
   const scopeLabel = useMemo(
     () =>
-      Array.from(attachedSources.values())
+      typingSources(Array.from(attachedSources.values()))
         .map((s) => s.sourceName)
         .filter(Boolean)
         .join(", "),
