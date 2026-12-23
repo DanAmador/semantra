@@ -4,7 +4,10 @@ import type { Vector3Like } from "three";
 import { MenuItem, MenuSeparator, SubMenu } from "./menuPrimitives";
 
 import { useGraphStore } from "@/entities/brain/store";
+import { useMeaningPendingStore } from "@/entities/query/lib/importedConnector/meaningPending";
+import { DEFAULT_NOTE_GROUPS, MAX_NOTE_GROUPS, MIN_NOTE_GROUPS, NOTE_GROUPS_LABEL } from "@/entities/query/model/noteGroups";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { shortcutKeysOf } from "@/features/interaction/adapters/sceneShortcuts";
 import {
   analyzeGraphCleanup,
@@ -34,6 +37,7 @@ import {
   pathName,
 } from "@/features/interaction/lib/pathFromSelection";
 import { useActiveSelectedIds } from "@/features/interaction/state/selectedIds";
+import { groupNotesByMeaning, noteGroupCountOf, noteGroupsReadiness } from "@/features/scene/query-explorer/noteGroupsDoor";
 import { CAPTURE_LABEL, captureSceneBlock, useCaptureState } from "@/features/scene/sequence/captureSceneBlock";
 import { addSemanticSinkAt } from "@/features/scene/ui/semanticSinkInteractions";
 import { useSimulationConfigStore } from "@/shared/store";
@@ -44,6 +48,8 @@ interface CanvasMenuProps {
   screenPosition: { x: number; y: number };
   onClose: () => void;
 }
+
+const NOTE_GROUP_COUNTS = Array.from({ length: MAX_NOTE_GROUPS - MIN_NOTE_GROUPS + 1 }, (_, index) => MIN_NOTE_GROUPS + index);
 
 const isDefaultOriginGravitySink = (sink: unknown) => {
   const typed = sink as { id?: unknown; position?: Partial<Vector3Like> } | null;
@@ -73,6 +79,13 @@ export const CanvasMenu = ({ worldPosition, screenPosition, onClose }: CanvasMen
   // (ticket semantra/supernodes/050). A clean up already made is expanded first, so it is never stranded.
   const queries = useNamedQueryStore((state) => state.queries);
   const communityFold = useMemo(() => (cleanupActive ? null : communityFoldOf(brain, queries)), [brain, queries, cleanupActive]);
+
+  // "Group by meaning" is offered for each open Dataset that has meaning, or has it on the way.
+  const attachedSources = useSceneDataSourceStore((state) => state.attachedSources);
+  useMeaningPendingStore((state) => state.pending);
+  const groupable = [...attachedSources.values()]
+    .map((source) => ({ ...source, readiness: noteGroupsReadiness(source.sourceId) }))
+    .filter(({ readiness }) => readiness !== "none");
 
   // Loading several selected nodes at once bins their WDQS calls into one
   // request (see expandNodesBatched). Only worth offering for 2+; a single node
@@ -230,6 +243,35 @@ export const CanvasMenu = ({ worldPosition, screenPosition, onClose }: CanvasMen
       ]
     : [cleanupItem];
 
+  const groupByMeaningItems: ReactNode[] = groupable.map(({ sourceId, sourceName, readiness }) => {
+    const label = groupable.length > 1 ? `${NOTE_GROUPS_LABEL}: ${sourceName}` : NOTE_GROUPS_LABEL;
+    const run = (count?: number) => {
+      void groupNotesByMeaning(sourceId, count);
+      onClose();
+    };
+    if (readiness === "waiting") {
+      return (
+        <MenuItem key={`group:${sourceId}`} onClick={() => run()} title="Similar is still reading your notes.">
+          {label} (waits for Similar)
+        </MenuItem>
+      );
+    }
+    const current = noteGroupCountOf(sourceId);
+    return (
+      <SubMenu key={`group:${sourceId}`} label={label}>
+        {NOTE_GROUP_COUNTS.map((count) => (
+          <MenuItem
+            key={count}
+            onClick={() => run(count)}
+            hint={count === current ? "current" : current === null && count === DEFAULT_NOTE_GROUPS ? "default" : undefined}
+          >
+            {count} groups
+          </MenuItem>
+        ))}
+      </SubMenu>
+    );
+  });
+
   // The first capture opens the Timeline Panel, which the menu would cover: it closes on the click.
   const captureGroup: ReactNode[] = [
     <MenuItem
@@ -247,7 +289,7 @@ export const CanvasMenu = ({ worldPosition, screenPosition, onClose }: CanvasMen
 
   return (
     <>
-      {[addGroup, selectionGroup, graphGroup, captureGroup]
+      {[addGroup, selectionGroup, [...graphGroup, ...groupByMeaningItems], captureGroup]
         .filter((group) => group.length > 0)
         .map((group, index) => (
           <Fragment key={index}>

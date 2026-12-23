@@ -33,6 +33,9 @@ let queue: Promise<void> = Promise.resolve();
 
 export const hostVaultDatasetId = (): string | null => vaultDatasetId;
 
+/** Resolves once the reads queued so far are done, and so what is left to embed is known. Never await it from inside a read. */
+export const vaultReadSettled = (): Promise<void> => queue;
+
 /**
  * The vault's Dataset id, only while that Dataset is imported AND in the Scene (a drop needs both: the
  * Dataset's rows, and the source to load them through). The id outlives a Dataset the person
@@ -98,6 +101,12 @@ let embedAbort: AbortController | null = null;
  * asked for the app session. What the cache already knows is shown from the first read either way.
  */
 let meaningAsked = false;
+
+/**
+ * Whether the vault has notes a pass has yet to take: one held back until asked for, or one queued behind
+ * the running pass. A pass that is running, or waits for another writer, is said by `isMeaningPending`.
+ */
+export const isVaultMeaningUnfinished = (datasetId: string): boolean => datasetId === vaultDatasetId && wanted !== null;
 
 const meaningIsWanted = (): boolean =>
   useGraphStore.getState().brain.graph.order > 0 ||
@@ -289,6 +298,8 @@ const read = async (
   // The notes the model already choked on stay out of the pass.
   const missing = known.missing.filter((key) => !unembeddable.has(key));
   if (missing.length === 0) {
+    // A pass held back for an earlier read has nothing left to do.
+    wanted = null;
     // The other writer finished and left nothing to embed: Similar is ready for the vault.
     if (heldOff) endHeldOff(true);
     return;

@@ -232,6 +232,14 @@ export const installSemantra = async (
     },
   });
   plugin.addCommand({ id: "show-vault", name: "Show the whole vault", callback: () => fire(showVault()) });
+  // Grouping reads the notes' vectors, so a build with no Similar has no command for it.
+  if (hasSimilar) {
+    plugin.addCommand({
+      id: "group-by-meaning",
+      name: "Group notes by meaning",
+      callback: () => fire(reveal().then(() => host.commands.emit({ kind: "group-by-meaning" }))),
+    });
+  }
   registerEdition(plugin, options.edition, {
     showNote: (path) => fire(showItems({ notes: [path], folders: [] })),
     isNote: (path) => plugin.app.vault.getFileByPath(path)?.extension === "md",

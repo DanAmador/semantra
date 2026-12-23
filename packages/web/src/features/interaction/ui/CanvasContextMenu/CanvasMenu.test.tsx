@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { EMBED_MODEL, encodeInt8, noteDigest, readVault, toCorpusEmbedding } from "@semantra/core";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasMenu } from "./CanvasMenu";
@@ -9,11 +10,20 @@ import { useGraphStore } from "@/entities/brain/store/graphStore";
 import "@/entities/query/lib/connectors";
 import { liveGroupingLine, setLiveGrouping } from "@/entities/query/command/groupingCommands";
 import { connectorForNode } from "@/entities/query/lib/connectorRuntime";
+import { useImportedDatasetStore } from "@/entities/query/lib/importedConnector/datasetStore";
+import { clearMeaningPending, markMeaningPending } from "@/entities/query/lib/importedConnector/meaningPending";
+import { noteGroupsQueryId, noteGroupSinks } from "@/entities/query/model/noteGroups";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSequenceStore } from "@/entities/query/store/sequenceStore";
+import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { cleanUpGraph } from "@/features/interaction/lib/cleanupGraph";
 import { clearSelection, selectNode } from "@/features/interaction/state/selectionActions";
+import { importVaultBundle } from "@/features/obsidian-connector/obsidianDataset";
 import { clearPipelineCache } from "@/features/scene/derivation/pipelineResolvers";
+
+vi.mock("@/entities/query/lib/importedConnector/loadEmbedRunner", () => ({
+  loadEmbedRunner: vi.fn(async () => ({ run: async () => true })),
+}));
 
 /** What a row shows, without the key hint beside it. */
 const textOf = (element: Element): string =>
@@ -355,5 +365,76 @@ describe("CanvasMenu: Collapse and Expand fold the Scene by Communities (ticket 
     setLiveGrouping({ keys: [{ kind: "algorithm", algorithm: "louvain" }] });
     cleanUpGraph(brain);
     expect(renderMenu()).toEqual(["Add", SEPARATOR, "Expand all"]);
+  });
+});
+
+describe("CanvasMenu: Group by meaning (ticket auto-sinks/305)", () => {
+  beforeEach(() => {
+    useNamedQueryStore.getState().clear();
+    clearSelection("all");
+    useGraphStore.setState({ brain: createGraphologyBrain() });
+  });
+  afterEach(() => {
+    cleanup();
+    useSceneDataSourceStore.setState({ attachedSources: new Map() });
+    useImportedDatasetStore.setState({ datasets: new Map() });
+  });
+
+  /** A vault of 12 notes spread around the circle, as `semantra index` would leave their vectors. */
+  const importVault = (embedded = true) => {
+    const files = Array.from({ length: 12 }, (_, index) => ({ path: `notes/n${index}.md`, text: `# n${index}`, modified: 0, size: 4 }));
+    const bundle = readVault("V", files);
+    if (embedded) {
+      const notes = files.map(({ path, text }) => ({ path, digest: noteDigest(path, text) }));
+      const entries = Object.fromEntries(
+        notes.map(({ digest }, index) => {
+          const angle = (index * Math.PI) / 6;
+          return [digest, { vector: encodeInt8(Float32Array.from([Math.cos(angle), Math.sin(angle)])) }];
+        }),
+      );
+      bundle.embedding = toCorpusEmbedding({ recipe: { ...EMBED_MODEL, dims: 2 }, entries }, notes)!;
+    }
+    return importVaultBundle(bundle, undefined, { reveal: false });
+  };
+  const sinksOf = (datasetId: string) => noteGroupSinks(useNamedQueryStore.getState().queries, noteGroupsQueryId(datasetId));
+
+  it("asks for a number, 2 to 12, and groups the notes into that many sinks", async () => {
+    const datasetId = await importVault();
+    const onClose = vi.fn();
+    expect(renderMenu(onClose)).toContain("Group by meaning");
+
+    fireEvent.click(row("Group by meaning"));
+    const counts = within(screen.getByRole("menu", { name: "Group by meaning" })).getAllByRole("menuitem").map(textOf);
+    expect(counts).toEqual(Array.from({ length: 11 }, (_, index) => `${index + 2} groups`));
+    expect(row("6 groups").textContent).toContain("default");
+    fireEvent.click(row("3 groups"));
+
+    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(sinksOf(datasetId)).toHaveLength(3));
+    cleanup();
+    renderMenu();
+    fireEvent.click(row("Group by meaning"));
+    expect(row("3 groups").textContent).toContain("current");
+  });
+
+  it("says it waits for Similar while the notes are being read, and makes no sinks", async () => {
+    const datasetId = await importVault();
+    markMeaningPending(datasetId);
+    renderMenu();
+
+    const waiting = row("Group by meaning (waits for Similar)");
+    expect(waiting.hasAttribute("aria-haspopup")).toBe(false);
+    await act(async () => void fireEvent.click(waiting));
+
+    expect(useNamedQueryStore.getState().queries.map(({ producer }) => producer.kind)).not.toContain("noteGroups");
+    expect(sinksOf(datasetId)).toEqual([]);
+    // Similar finishes while the menu is open: the row now asks for a number.
+    act(() => clearMeaningPending(datasetId));
+    expect(row("Group by meaning").getAttribute("aria-haspopup")).toBe("menu");
+  });
+
+  it("leaves the row out for notes with no meaning and none on the way", async () => {
+    await importVault(false);
+    expect(renderMenu().join()).not.toContain("Group by meaning");
   });
 });

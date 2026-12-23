@@ -6,6 +6,7 @@ import { noteName, showOnlyVaultItems, vaultDropQueryId, withVaultDrop } from ".
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { openImportedSource } from "@/features/datasets/model/importGraph";
+import { groupNotesByMeaning } from "@/features/scene/query-explorer/noteGroupsDoor";
 import { setStructuralEnabled } from "@/features/scene/query-explorer/structuralQueryControls";
 import { isLocalOnly } from "@/shared/auth/localOnly";
 import type { HostCommand, HostItems, HostPort } from "@/shared/host/hostPort";
@@ -55,6 +56,8 @@ const commandName = (command: HostCommand): string => {
       return "Local view";
     case "show-vault":
       return "Show the whole vault";
+    case "group-by-meaning":
+      return "Group notes by meaning";
     case "open-in-semantra":
       // Never sent in the local-only public plugin (ticket 292), whose file names no such command.
       return isLocalOnly ? "A command" : "Open in Semantra";
@@ -70,6 +73,7 @@ export const handleHostCommand = async (command: HostCommand): Promise<void> => 
   if (command.kind === "open-in-semantra") return isLocalOnly ? undefined : openInSemantra();
   const datasetId = presentHostVaultDatasetId();
   if (!datasetId) return console.warn(`Semantra: ${commandName(command)} did nothing. ${NO_VAULT}`);
+  if (command.kind === "group-by-meaning") return groupNotesByMeaning(datasetId);
   if (command.kind === "show-items") return showOnlyVaultItems(datasetId, command.items);
   // Obsidian's local graph: the open note and what lies within the depth, as the exclusive load.
   await showOnlyVaultItems(
@@ -87,11 +91,11 @@ const itemsOfCommand = (command: HostCommand): HostItems | null => {
 };
 
 /**
- * Whether a command needs the vault's Dataset: one that names items does, and so does Open in
- * Semantra while the host has a vault, or it would save the Scene before the vault is in (F7).
+ * Whether a command needs the vault's Dataset: one that names items does, so does Group notes by
+ * meaning, and so does Open in Semantra while the host has a vault, or it would save the Scene before the vault is in (F7).
  */
 const needsVault = (command: HostCommand, host: HostPort): boolean =>
-  itemsOfCommand(command) !== null || (command.kind === "open-in-semantra" && host.vault.get() !== null);
+  itemsOfCommand(command) !== null || command.kind === "group-by-meaning" || (command.kind === "open-in-semantra" && host.vault.get() !== null);
 
 /**
  * Hear the host's commands. Show in Semantra on a closed pane opens the pane and then asks, and the

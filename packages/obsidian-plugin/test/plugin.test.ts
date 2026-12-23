@@ -177,7 +177,7 @@ describe("installSemantra: what start-up registers, and what stopping removes", 
     const install = await setup(obsidian);
     expect(install.viewType).toBe("semantra-local-view");
     expect([...obsidian.views.keys()]).toEqual(["semantra-local-view"]);
-    expect([...obsidian.commands.keys()].sort()).toEqual(["check-links", "local-view", "open", "show-active-note", "show-vault"]);
+    expect([...obsidian.commands.keys()].sort()).toEqual(["check-links", "group-by-meaning", "local-view", "open", "show-active-note", "show-vault"]);
     expect(obsidian.commands.get("open")!.name).toBe("Open Semantra");
     expect(obsidian.plugin.addRibbonIcon).toHaveBeenCalledWith("git-fork", "Open Semantra", expect.any(Function));
     expect(obsidian.plugin.addSettingTab).toHaveBeenCalledTimes(1);
@@ -327,6 +327,24 @@ describe("node actions: the commands and the menus ask the Scene to show things"
     obsidian.commands.get("show-vault")!.callback!();
     await vi.waitFor(() => expect(install.heard).toEqual([{ kind: "show-vault" }]));
     expect(install.mount).toHaveBeenCalledTimes(1);
+  });
+
+  it("Group notes by meaning opens the pane and asks to group the open vault (ticket auto-sinks/305)", async () => {
+    const obsidian = fakeObsidian();
+    const install = await setup(obsidian);
+    const command = obsidian.commands.get("group-by-meaning")!;
+    expect(command.name).toBe("Group notes by meaning");
+
+    command.callback!();
+
+    await vi.waitFor(() => expect(install.heard).toEqual([{ kind: "group-by-meaning" }]));
+    expect(obsidian.revealed).toHaveLength(1);
+  });
+
+  it("a public build with no Similar has no Group notes by meaning", async () => {
+    const obsidian = fakeObsidian();
+    await setup(obsidian, { edition: "public" });
+    expect(obsidian.commands.has("group-by-meaning")).toBe(false);
   });
 
   it("the file menu offers Show in Semantra for a note or a folder, the whole vault for the root, and nothing for other files", async () => {

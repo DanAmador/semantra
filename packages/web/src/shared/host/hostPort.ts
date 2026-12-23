@@ -56,6 +56,8 @@ export type HostCommand =
   | { kind: "show-items"; items: HostItems }
   | { kind: "local-view"; path: string; depth: 1 | 2 }
   | { kind: "show-vault" }
+  /** Sort the vault's notes into sinks by meaning. */
+  | { kind: "group-by-meaning" }
   /** Save the Scene into a private Workspace and open it on the hosted site (ticket 012, the public edition). */
   | { kind: "open-in-semantra" };
 
