@@ -7,7 +7,7 @@ import { registerEdition } from "./edition";
 import type { ObsidianRuntime } from "./indexSnapshot";
 import { hasItems, itemsOf, type FileLike } from "./items";
 import { linkCheckNotice, linkCompleteness } from "./linkCompleteness";
-import { nodeIndexEnv } from "./nodeIndexEnv";
+import { nodeIndexEnv, nodeReadText } from "./nodeIndexEnv";
 import { createObsidianHost, type ObsidianHost } from "./obsidianHost";
 import { readSettings, type SemantraSettings } from "./settings";
 import { SemantraSettingTab } from "./settingsTab";
@@ -108,7 +108,8 @@ export const installSemantra = async (
   // or the public one built with pins. In the public edition it is gated on the person's answer, so a "no" never makes
   // the folder, and "Remove the downloads" leaves the index (the CLI shares it).
   const hasSimilar = publicSimilar !== null || options.edition !== "public";
-  const root = hasSimilar ? vaultRoot(plugin.app.vault.adapter) : null;
+  const diskRoot = vaultRoot(plugin.app.vault.adapter);
+  const root = hasSimilar ? diskRoot : null;
   const vectorIndex = root
     ? createVectorIndexFile({
         root,
@@ -126,6 +127,7 @@ export const installSemantra = async (
   const host = createObsidianHost(quietUntilShown(plugin.app, () => shown), plugin, runtime, {
     viewType,
     hoverSource: plugin.manifest.id,
+    ...(diskRoot ? { readDisk: nodeReadText(diskRoot) } : {}),
     // A public build with no pins has no Similar: it must not look for files in its folder, which holds none.
     ...(publicSimilar ? { readAsset: publicSimilar.files.readAsset } : options.edition === "public" ? {} : { pluginDir }),
     ...(vectorIndex ? { vectorIndex } : {}),

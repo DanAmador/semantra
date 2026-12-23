@@ -16,6 +16,7 @@ import {
 import { canReadDrag, dragSummary, draggableOf, dragSupport, itemsFromDraggable, itemsFromUriText } from "./dragItems";
 import { readIndexSnapshot, type ObsidianRuntime } from "./indexSnapshot";
 import { readLinkPassage } from "./linkPassage";
+import { createNoteTexts } from "./noteTexts";
 
 /**
  * A file in the plugin's own folder, by plain name (ticket 022: Similar's Worker and its WASM, read
@@ -82,6 +83,8 @@ export const createObsidianHost = (
     vectorIndex?: NonNullable<HostPort["vectorIndex"]> & { dispose?(): void };
     /** The properties whose links are `up` and `related` links (the settings), read at each vault read. */
     linkKeys?: () => { up: string[]; related: string[] };
+    /** Reads a vault file's text from the disk, by its vault path (ticket 308). Without it, Obsidian reads. */
+    readDisk?: (path: string) => Promise<string>;
   } = {},
 ): ObsidianHost => {
   const vault = createHostValue<VaultIndexSnapshot | null>(null);
@@ -89,6 +92,7 @@ export const createObsidianHost = (
   const themeValue = createHostValue<HostTheme>({ mode: "light" });
   const commands = createHostCommands();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const readText = createNoteTexts(app.vault, options.readDisk ?? null);
   let reading = false;
   let again: string | null = null;
   let disposed = false;
@@ -109,7 +113,7 @@ export const createObsidianHost = (
       while (why && !disposed) {
         again = null;
         const started = performance.now();
-        const snapshot = await readIndexSnapshot(app, runtime);
+        const snapshot = await readIndexSnapshot(app, runtime, readText);
         if (disposed) break;
         last = { at: Date.now(), ms: Math.round(performance.now() - started), reason: why, notes: snapshot.notes.length };
         console.debug("Semantra: vault read", last);

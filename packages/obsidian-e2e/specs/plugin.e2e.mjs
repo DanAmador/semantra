@@ -22,11 +22,17 @@ const COMMANDS = {
   "check-links": "Check links against Obsidian",
 };
 
+const BIG = Boolean(process.env.SEMANTRA_E2E_BIG);
+
 /** A note to open the menu on. */
-const NOTE = "Travel/Lisbon.md";
+const NOTE = BIG ? "area-00/topic-00/note-0.md" : "Travel/Lisbon.md";
 
 /** The vault's links between notes that exist, each pair once: 6 from each of the 4 index notes, 4 from each of the other 24. */
 const LINKS = 4 * 6 + 24 * 4;
+/** The 5,000-note vault's links are drawn at random; it has at least this many. */
+const LEAST_BIG_LINKS = 30_000;
+/** 5,000 notes take longer to read, to lay out and to draw. */
+const PATIENCE = BIG ? 180_000 : 20_000;
 
 /** Coloured pixels a drawn graph has at least; an empty Scene has none. */
 const LEAST_DRAWN = 2_000;
@@ -34,7 +40,7 @@ const LEAST_DRAWN = 2_000;
 const sceneDraws = async (where) => {
   let drawn = 0;
   await browser.waitUntil(async () => (drawn = await browser.execute(drawnPixels)) >= LEAST_DRAWN, {
-    timeout: 20_000,
+    timeout: PATIENCE,
     timeoutMsg: `The Scene drew no graph ${where}.`,
   });
   console.log(`Scene drawn ${where}: ${drawn} coloured pixels`);
@@ -57,7 +63,9 @@ const openFullWidth = () =>
     await app.workspace.revealLeaf(leaf);
   }, viewType);
 
-describe(`Semantra (${pluginId}) in Obsidian`, () => {
+describe(`Semantra (${pluginId}) in Obsidian`, function () {
+  if (BIG) this.timeout(2 * PATIENCE);
+
   before(async () => {
     await browser.executeObsidian(async ({ app }) => {
       await new Promise((done) => app.workspace.onLayoutReady(done));
@@ -84,7 +92,7 @@ describe(`Semantra (${pluginId}) in Obsidian`, () => {
     assert.equal(inSidebar, true, "Open Semantra did not open it in the right sidebar.");
     // With no note open, Semantra draws nothing until it is told what to: the card that asks has this button.
     const wholeVault = await $("button*=Show the whole vault");
-    await wholeVault.waitForClickable();
+    await wholeVault.waitForClickable({ timeout: PATIENCE });
     await wholeVault.click();
     await sceneDraws("in the sidebar");
   });
@@ -111,18 +119,25 @@ describe(`Semantra (${pluginId}) in Obsidian`, () => {
           return text;
         });
         const [, found, of, missing] = /^Links checked: ([\d,]+) of ([\d,]+) found, ([\d,]+) missing\./.exec(said) ?? [];
-        return Number(of) === LINKS && found === of && missing === "0";
+        const count = Number(of?.replaceAll(",", ""));
+        const all = BIG ? count >= LEAST_BIG_LINKS : count === LINKS;
+        return all && found === of && missing === "0";
       },
-      { interval: 500, timeoutMsg: "The link check never reported 0 missing." },
+      { interval: 500, timeout: PATIENCE, timeoutMsg: "The link check never reported 0 missing." },
     ).catch((error) => {
-      throw new Error(`${error.message} It should find ${LINKS} links. It last said: "${said}"`);
+      throw new Error(`${error.message} It should find ${BIG ? `at least ${LEAST_BIG_LINKS}` : LINKS} links. It last said: "${said}"`);
     });
     console.log(said);
   });
 
   it("puts Show in Semantra in a file's menu", async () => {
     const note = await $(`.nav-file-title[data-path="${NOTE}"]`);
-    if (!(await note.isExisting())) await $(`.nav-folder-title[data-path="${NOTE.split("/")[0]}"]`).click();
+    const parts = NOTE.split("/").slice(0, -1);
+    for (let depth = 1; depth <= parts.length && !(await note.isExisting()); depth += 1) {
+      const folder = await $(`.nav-folder-title[data-path="${parts.slice(0, depth).join("/")}"]`);
+      const next = depth < parts.length ? `.nav-folder-title[data-path="${parts.slice(0, depth + 1).join("/")}"]` : `.nav-file-title[data-path="${NOTE}"]`;
+      if (!(await $(next).isExisting())) await folder.click();
+    }
     await note.waitForDisplayed();
     await note.click({ button: "right" });
     const row = await $(".menu").$("div.menu-item-title=Show in Semantra");

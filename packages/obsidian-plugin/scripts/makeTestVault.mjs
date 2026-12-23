@@ -2,7 +2,7 @@
 // Writes a generated vault of 5,000 notes for ticket 014's measurement (plugin spec §11), then
 // installs the bundled plugin into it. Never inside the vault SEMANTRA_OWNER_VAULT names; never over
 // a folder it did not make (the marker file says so).
-// Usage: pnpm --filter @semantra/obsidian-plugin make:test-vault -- <folder>
+// Usage: pnpm --filter @semantra/obsidian-plugin make:test-vault -- <folder> [--no-install]
 //        (or SEMANTRA_TEST_VAULT=<folder>; SEMANTRA_OWNER_VAULT=<your vault> adds the guard)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
@@ -59,7 +59,10 @@ for (let i = 0; i < NOTES; i += 1) {
 }
 console.log(`wrote ${NOTES} notes to ${dest}`);
 
-execFileSync(process.execPath, [fileURLToPath(new URL("./installToVault.mjs", import.meta.url))], {
-  stdio: "inherit",
-  env: { ...process.env, SEMANTRA_VAULT: dest },
-});
+// `--no-install`: the notes only, for the check in a real Obsidian, which installs the edition it tests.
+if (!process.argv.includes("--no-install")) {
+  execFileSync(process.execPath, [fileURLToPath(new URL("./installToVault.mjs", import.meta.url))], {
+    stdio: "inherit",
+    env: { ...process.env, SEMANTRA_VAULT: dest },
+  });
+}

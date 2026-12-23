@@ -60,11 +60,16 @@ const readBookmarksText = async (app: IndexApp, runtime: ObsidianRuntime): Promi
  * Obsidian's bookmarks (`<configDir>/bookmarks.json`) are no vault file: the adapter reads them, in
  * `bookmarks`. They raise no vault event, so a change shows on the next re-read or view open.
  */
-export const readIndexSnapshot = async (app: IndexApp, runtime: ObsidianRuntime): Promise<VaultIndexSnapshot> => {
+export const readIndexSnapshot = async (
+  app: IndexApp,
+  runtime: ObsidianRuntime,
+  readText: (file: TFile) => Promise<string> = (file) => app.vault.cachedRead(file),
+): Promise<VaultIndexSnapshot> => {
   const notes = await Promise.all(
     app.vault.getMarkdownFiles().map(async (file): Promise<IndexedNote> => {
+      const text = await readText(file);
+      // Asked after the wait, so it is what Obsidian knows of the file by now.
       const cache = app.metadataCache.getFileCache(file);
-      const text = await app.vault.cachedRead(file);
       const note: IndexedNote = {
         path: file.path,
         text,
@@ -85,7 +90,7 @@ export const readIndexSnapshot = async (app: IndexApp, runtime: ObsidianRuntime)
       .map(
         async (file): Promise<IndexedCanvas> => ({
           path: file.path,
-          text: await app.vault.cachedRead(file),
+          text: await readText(file),
           modified: file.stat.mtime,
           size: file.stat.size,
         }),

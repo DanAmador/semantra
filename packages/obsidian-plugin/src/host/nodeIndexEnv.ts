@@ -22,6 +22,12 @@ const alive = (pid: number): boolean => {
   }
 };
 
+/** Reads a vault file's text straight from the disk, by its vault path (ticket 308). */
+export const nodeReadText =
+  (root: string) =>
+  (path: string): Promise<string> =>
+    nodeFs.readFile(`${root}/${path}`, "utf8");
+
 export const nodeIndexEnv = (): IndexEnv => ({
   fs: nodeFs,
   now: () => Date.now(),
