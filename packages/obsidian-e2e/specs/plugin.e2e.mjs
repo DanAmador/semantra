@@ -26,6 +26,7 @@ const BIG = Boolean(process.env.SEMANTRA_E2E_BIG);
 
 /** A note to open the menu on. */
 const NOTE = BIG ? "area-00/topic-00/note-0.md" : "Travel/Lisbon.md";
+const NOTE_NAME = NOTE.split("/").at(-1).replace(/\.md$/, "");
 
 /** The vault's links between notes that exist, each pair once: 6 from each of the 4 index notes, 4 from each of the other 24. */
 const LINKS = 4 * 6 + 24 * 4;
@@ -50,6 +51,102 @@ const sceneDraws = async (where) => {
 const setTheme = async (theme) => {
   await browser.executeObsidian(({ app }, name) => app.changeTheme(name), theme === "dark" ? "obsidian" : "moonstone");
   await $(`body.theme-${theme}`).waitForExist();
+};
+
+/** The Panels of the pane's strip whose contents must be whole at every width (ticket 309). */
+const PANELS = [
+  ["node-details", "Inspector"],
+  ["datasets", "Datasets"],
+  ["hierarchy-explorer", "Queries"],
+];
+
+/** The pane widths a sidebar is checked at; "full" is Semantra as a tab of its own. */
+const WIDTHS = [300, 400, 520, "full", 300];
+
+/**
+ * Runs inside Obsidian: what is wrong with the open Panel `id`'s layout, in words; empty when nothing is. Its whole
+ * box is inside the pane, nothing else is drawn over any part of it, and nothing in it is wider than its room.
+ */
+const panelFaults = (id) => {
+  const panel = document.querySelector(`.semantra-root [data-semantra-panel="${id}"]`);
+  if (!panel?.checkVisibility()) return ["it is not open"];
+  const pane = panel.closest("[data-docked-layout]").getBoundingClientRect();
+  const box = panel.getBoundingClientRect();
+  const faults = [];
+  // Beside the graph it gets at least 240 px less the 35 px strip; covering it, the pane less the strip.
+  if (box.width < Math.min(240, pane.width) - 36) faults.push(`it is only ${Math.round(box.width)} px wide`);
+  if (box.left < pane.left - 1 || box.right > pane.right + 1) faults.push("it sticks out of the pane");
+  if (panel.scrollWidth > panel.clientWidth + 1) faults.push(`its contents are ${panel.scrollWidth} px in ${panel.clientWidth}`);
+  const over = new Set();
+  for (let x = box.left + 2; x < box.right - 1; x += 8) {
+    for (let y = box.top + 2; y < box.bottom - 1; y += 16) {
+      const top = document.elementFromPoint(x, y);
+      // Obsidian's own notices, status bar and sidebar resize handle float over every pane.
+      if (!top || panel.contains(top) || top.closest(".notice, .status-bar, .workspace-leaf-resize-handle, [data-sonner-toaster]")) continue;
+      over.add(`${top.tagName.toLowerCase()} at ${Math.round(x - pane.left)}px`);
+    }
+  }
+  if (over.size) faults.push(`under ${[...over].slice(0, 3).join(", ")}`);
+  // A value squeezed to a letter a line.
+  for (const value of panel.querySelectorAll("[data-triple-value] > :first-child")) {
+    if (value.textContent.trim().length > 4 && value.getBoundingClientRect().width < 40) faults.push(`"${value.textContent}" is squeezed`);
+  }
+  // A row's name squeezed into a thread of letters.
+  for (const name of panel.querySelectorAll("[data-dataset-row] button[data-pane-opener], [data-query-row-id] button[aria-expanded]")) {
+    if (name.getBoundingClientRect().width < 90) faults.push(`"${name.textContent}" is squeezed`);
+  }
+  // A name or a detail cut off with an ellipsis.
+  for (const line of panel.querySelectorAll("*")) {
+    if (line.clientWidth === 0 || line.scrollWidth <= line.clientWidth + 1) continue;
+    const { textOverflow, overflowX } = getComputedStyle(line);
+    if (textOverflow === "ellipsis") faults.push(`"${line.textContent}" is cut short`);
+    // A list that scrolls sideways hides the end of its rows.
+    else if (overflowX === "auto" || overflowX === "scroll") faults.push(`a list is ${line.scrollWidth} px in ${line.clientWidth}`);
+  }
+  return faults;
+};
+
+const panelTab = (label) => $(`.semantra-root .dv-tab[aria-label="${label}"]`);
+
+/** A tab's icon is its upper half; an open tab has its close cross under it, at the middle. */
+const clickTab = async (label) => (await panelTab(label)).click({ y: -12 });
+
+/** Unfolds the strip on this Panel; a click on the tab already showing would fold it again. */
+const openPanel = async (id, label) => {
+  // A notice lies over the strip's top tabs until it is clicked away.
+  await browser.execute(() => document.querySelectorAll(".notice").forEach((notice) => notice.click()));
+  await $(".notice").waitForExist({ reverse: true });
+  const panel = await $(`.semantra-root [data-semantra-panel="${id}"]`);
+  if (!(await panel.isExisting()) || !(await panel.isDisplayed())) await clickTab(label);
+  await panel.waitForDisplayed();
+};
+
+/** Picks NOTE's node through Semantra's own search, which "/" opens. */
+const selectNote = async () => {
+  // The pane hears its keys only while the focus is inside it.
+  await $(".semantra-root [data-scene-canvas]").waitForExist();
+  await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
+  await browser.keys("/");
+  const input = await $('textarea[aria-label="Query composer"]');
+  await input.waitForDisplayed({ timeoutMsg: "The search did not open." });
+  await input.setValue(NOTE_NAME);
+  await browser.pause(700);
+  await browser.keys("Enter");
+  await input.waitForDisplayed({ reverse: true });
+};
+
+const setWidth = async (width) => {
+  if (width === "full") return openFullWidth();
+  await browser.executeObsidian(async ({ app }, type, px) => {
+    let leaf = app.workspace.getLeavesOfType(type)[0];
+    if (leaf?.getRoot() !== app.workspace.rightSplit) {
+      app.workspace.detachLeavesOfType(type);
+      leaf = app.workspace.getRightLeaf(false);
+      await leaf.setViewState({ type, active: true });
+    }
+    await app.workspace.revealLeaf(leaf);
+    app.workspace.rightSplit.setSize(px);
+  }, viewType, width);
 };
 
 /** Semantra as a tab of its own with both sidebars closed, the widest it gets. */
@@ -144,6 +241,32 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     await row.waitForDisplayed({ timeoutMsg: "The file menu has no Show in Semantra." });
     await browser.keys("Escape");
     await $(".menu").waitForExist({ reverse: true });
+  });
+
+  it("shows each Panel whole, beside the graph or over it, at every width", async () => {
+    const bad = [];
+    for (const [step, width] of WIDTHS.entries()) {
+      await setWidth(width);
+      // The Inspector with a note in it: its name, its values, its date.
+      await selectNote();
+      for (const [id, label] of PANELS) {
+        await openPanel(id, label);
+        // dockview and the pane's own resize come to rest.
+        await browser.pause(700);
+        const faults = await browser.execute(panelFaults, id);
+        if (id === "node-details") {
+          const text = await $(`.semantra-root [data-semantra-panel="${id}"]`).getText();
+          if (!text.includes(NOTE_NAME)) faults.push("it does not show the chosen note");
+          if (/\b\d{12,}\b/.test(text)) faults.push("it shows a raw time");
+          if (/imported-[\w-]+/.test(text)) faults.push("it shows the source's id");
+        }
+        if (faults.length) bad.push(`${label} at ${width}: ${faults.join("; ")}`);
+        await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `panel-${step}-${width}-${id}.png`));
+      }
+    }
+    assert.deepEqual(bad, []);
+    // Fold the strip again: the next check looks at the graph.
+    await clickTab(PANELS.at(-1)[1]);
   });
 
   it("draws the Scene in the sidebar and at full width, light and dark", async () => {

@@ -25,6 +25,7 @@ import {
 } from "@/features/scene/panels/shared";
 import { tourAnchorProps } from "@/features/tour/tourAnchors";
 import { useCopiedFlag } from "@/shared/hooks/useCopiedFlag";
+import { getHost } from "@/shared/host/currentHost";
 import { LoadingState, ScrollArea } from "@/shared/ui";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/shared/ui/primitives/popover";
 
@@ -116,6 +117,8 @@ export const NodeDetailsPanel = ({ panelId: _panelId }: FloatingPanelProps) => {
     // The node's owning connector drives its detail tabs and provenance variant.
     // Extra tabs are connector-contributed keys resolved through the UI registry.
     const owner = connectorForNode(brain, activeNode.id);
+    // A connector's nodes carry their source's id as a tag; in a host pane it reads as noise (ticket 309).
+    const inHostPane = getHost().preferredLayout === "thin";
     const extraTabKeys = (owner?.nodeDetailTabKeys ?? []).filter(
         (key) => nodeDetailTabRegistry[key]
     );
@@ -162,7 +165,7 @@ export const NodeDetailsPanel = ({ panelId: _panelId }: FloatingPanelProps) => {
                             </PopoverContent>
                         </Popover>
                         <p className="text-caption text-muted-foreground [overflow-wrap:anywhere]">
-                            {[nodeType ?? "Unknown type", ...(Array.isArray(attributes.tags) ? (attributes.tags as string[]).filter(isDisplayableTag) : [])].join(" · ")}
+                            {[nodeType ?? "Unknown type", ...(Array.isArray(attributes.tags) ? (attributes.tags as string[]).filter((tag) => isDisplayableTag(tag) && !(inHostPane && tag === properties.sourceId)) : [])].join(" · ")}
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-0.5">

@@ -1,4 +1,8 @@
+import { readVault } from "@semantra/core";
 import { describe, expect, it } from "vitest";
+
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 
 import {
   buildNodePropertyTriples,
@@ -104,5 +108,35 @@ describe("buildNodePropertyTriples", () => {
     );
 
     expect(triples.map((t) => t.predicate)).toEqual(["Role"]);
+  });
+});
+
+describe("buildNodePropertyTriples in a host pane", () => {
+  const modified = Date.UTC(2026, 11, 23, 10, 54);
+  const [note] = readVault("vault", [{ path: "Travel/Lisbon.md", text: "A city.", size: 7, modified }]).nodes;
+  const rows = () =>
+    Object.fromEntries(
+      buildNodePropertyTriples(
+        "n",
+        { label: note.label, properties: { ...note, importedDatasetId: "imported-small-vault-1w69oao" } },
+        "note",
+        emptySchema,
+      ).map((triple) => [triple.predicate, triple.value]),
+    );
+
+  it("reads a note's file time as a date and leaves out the source's internal id", () => {
+    const undo = setHost({ ...browserHost, preferredLayout: "thin" });
+    try {
+      expect(rows().Modified).toMatch(/2026/);
+      expect(rows().Modified).not.toContain(String(modified));
+      expect(Object.values(rows())).not.toContain("imported-small-vault-1w69oao");
+    } finally {
+      undo();
+    }
+  });
+
+  it("leaves the web app's rows as they were", () => {
+    expect(String(rows().Modified)).toBe(String(modified));
+    expect(Object.values(rows())).toContain("imported-small-vault-1w69oao");
   });
 });

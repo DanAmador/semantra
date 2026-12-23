@@ -2,6 +2,8 @@ import type { DockviewApi, DockviewGroupPanelApi, DockviewIDisposable } from "do
 
 import { THIN_EDGE, THIN_GROUP_ID } from "./panelIds";
 
+import { getHost } from "@/shared/host/currentHost";
+
 /** The least a Panel beside the Scene is given, and the Thin side group's width when it opens. */
 export const MIN_SIDE_PX = 240;
 export const THIN_OPEN_PX = 360;
@@ -40,6 +42,11 @@ export const fitThinSide = (api: DockviewApi): void => {
   const windowMoved = fittedAt.get(api) !== layoutWidth;
   fittedAt.set(api, layoutWidth);
   const open = group.isCollapsed() ? (api.toJSON().edgeGroups?.[THIN_EDGE]?.size ?? 0) : group.width;
+  // A host pane squeezed narrow leaves dockview remembering less than a Panel needs: give it back once there is room for both.
+  if (getHost().preferredLayout === "thin" && open < MIN_SIDE_PX && layoutWidth >= MIN_SIDE_PX + MIN_SCENE_PX) {
+    group.setSize({ width: windowMoved ? thinSideWidth(layoutWidth) : MIN_SIDE_PX });
+    return;
+  }
   if (windowMoved) {
     const fitted = thinSideWidth(layoutWidth);
     if (open > Math.max(fitted, Math.floor(layoutWidth / 2))) group.setSize({ width: fitted });

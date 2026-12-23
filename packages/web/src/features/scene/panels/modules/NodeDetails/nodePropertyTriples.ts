@@ -2,6 +2,7 @@ import { LEAN_HIDDEN_PROPERTIES, type OntologyDatatypeProperty } from "@semantra
 
 import type { useOntologySchemaStore } from "@/entities/ontology/store/ontologySchemaStore";
 import { humanizePredicate, type Triple, type TripleNodeRef } from "@/entities/query/lib/tripleView";
+import { getHost } from "@/shared/host/currentHost";
 
 /**
  * Turns a node's data properties into the canonical `Triple[]` consumed by
@@ -49,6 +50,14 @@ const formatValue = (value: unknown): string => {
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
 };
+
+/** A vault file's times come as milliseconds (`noteNode`); in a host pane they read as a date. */
+const FILE_TIMES = new Set(["modified", "created"]);
+
+const formatProperty = (name: string, value: unknown, inHostPane: boolean): string =>
+  typeof value === "number" && FILE_TIMES.has(name) && inHostPane
+    ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : formatValue(value);
 
 const datatypeLabel = (range?: string) => {
   const label = labelFromUri(range);
@@ -160,18 +169,21 @@ export const buildNodePropertyTriples = (
     type: nodeType ?? null,
   };
 
+  // In a host pane (ticket 309) the source's internal id is noise, and a file's times read as dates.
+  const inHostPane = getHost().preferredLayout === "thin";
+
   return getExtractedDataProperties(
     attributes,
     nodeType,
     schema.classes,
     schema.datatypeProperties,
-  ).map(({ name, value, definition }) => ({
+  ).filter(({ name }) => !(inHostPane && name === "importedDatasetId")).map(({ name, value, definition }) => ({
     id: `${nodeId}|${name}`,
     kind: "property" as const,
     subject,
     predicate: propertyLabel(definition, humanizePredicate(name)),
     object: null,
-    value: formatValue(value),
+    value: formatProperty(name, value, inHostPane),
     valueType: datatypeLabel(definition?.["rdfs:range"]),
   }));
 };

@@ -11,3 +11,66 @@
   gap: var(--size-4-3);
   margin-top: var(--size-4-12);
 }
+/*
+ * Panels in the pane (ticket 309). The app's Panels are laid out inside their own room, and where the pane is too
+ * narrow for a Panel beside the graph (240 px each, thinSide.ts), the open Panel covers the graph.
+ */
+.semantra-root [data-docked-layout] {
+  container: semantra-pane / inline-size;
+}
+/* A flex item beside the tab strip: without this a long name makes the Panel wider than its room, under the graph. */
+.semantra-root .dv-content-container {
+  min-width: 0;
+}
+/* Over the Scene's overlay (z 1) and dockview's resize handle (z 99), which both lie outside the Scene's column. */
+@container semantra-pane (max-width: 479.98px) {
+  .semantra-root .dv-view:has(> .dv-edge-group:not(.dv-edge-collapsed)) {
+    left: 0 !important;
+    width: 100% !important;
+    z-index: 100;
+  }
+}
+/* `:not(#\#)` below: the app's utility classes are built with it (postcss), and these rules have to outrank them. */
+/* The Inspector's value and its datatype: the badge drops below before the value breaks into single letters. */
+.semantra-root:not(#\#) [data-triple-value] {
+  flex-wrap: wrap;
+  row-gap: var(--size-2-1);
+}
+.semantra-root:not(#\#) [data-triple-value] > :first-child {
+  min-width: min(100%, 8ch);
+}
+/* Obsidian lays every button out as one short unwrapped line, which puts a row's name and its details side by side and
+   cuts both. A Dataset's and a query's row read line by line, wrapped. */
+.semantra-root:not(#\#) [data-dataset-row] button[data-pane-opener],
+.semantra-root:not(#\#) [data-query-row-id] button[aria-expanded] {
+  display: block;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.semantra-root:not(#\#) [data-dataset-row] button[data-pane-opener] .truncate,
+.semantra-root:not(#\#) [data-query-row-id] button[aria-expanded] .truncate {
+  white-space: normal;
+}
+/* The Inspector in the pane is a narrow column: a property's value goes under its name, and a long name (the note's
+   source, say) wraps instead of being cut. */
+.semantra-root:not(#\#) [data-semantra-panel="node-details"] .grid:has(> [data-triple-value]) {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--size-4-1);
+}
+.semantra-root:not(#\#) [data-semantra-panel="node-details"] .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* A query's name keeps a readable width; its status drops to a line of its own where both do not fit. */
+.semantra-root:not(#\#) [data-query-row-id] > div:first-child {
+  flex-wrap: wrap;
+}
+.semantra-root:not(#\#) [data-query-row-id] button[aria-expanded] {
+  flex: 1 1 14ch;
+  min-width: min(100%, 14ch);
+}
+.semantra-root:not(#\#) [data-query-row-id] > div:first-child > :last-child {
+  margin-left: auto;
+}

@@ -311,7 +311,7 @@ const TripleRow = memo(
           onLoad={() => onLoadNode?.(triple.object!.id)}
         />
       ) : (
-        <div className="flex min-w-0 items-center gap-2">
+        <div data-triple-value="" className="flex min-w-0 items-center gap-2">
           {/* Mono is reserved for data literals (design.md); the datatype badge below is a
               label about the value, not the value itself, so it stays sans. */}
           <span className="min-w-0 break-words font-mono text-sm text-slate-300/90" title={triple.value ?? ""}>
