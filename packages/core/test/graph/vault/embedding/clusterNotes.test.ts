@@ -1,7 +1,7 @@
 // eslint-disable-next-line import/no-unresolved -- packages/web runs these tests and has vitest
 import { describe, expect, it } from "vitest";
 
-import { clusterNotes, decodeInt8, encodeInt8, meanNormalised } from "../../../../index";
+import { clusterNotes, cosine, decodeInt8, encodeInt8, meanNormalised } from "../../../../index";
 import { fitClusters } from "../../../../src/graph/vault/embedding/clusterNotes";
 
 const vector = (...values: number[]): Float32Array => meanNormalised([Float32Array.from(values)]);
@@ -23,9 +23,16 @@ describe("clusterNotes", () => {
     const groups = clusterNotes(notes, 2);
     expect(groups).toHaveLength(2);
     expect(groups).toEqual(expect.arrayContaining([
-      { centralNoteId: "east-middle", memberIds: ["east-high", "east-low", "east-middle"] },
-      { centralNoteId: "west-middle", memberIds: ["west-high", "west-low", "west-middle"] },
+      { centralNoteId: "east-middle", memberIds: ["east-high", "east-low", "east-middle"], center: expect.any(Float32Array) },
+      { centralNoteId: "west-middle", memberIds: ["west-high", "west-low", "west-middle"], center: expect.any(Float32Array) },
     ]));
+    // A group's center is the one its notes were assigned to.
+    for (const { memberIds, center } of groups) {
+      const others = groups.filter((group) => group.center !== center);
+      for (const id of memberIds) {
+        for (const other of others) expect(cosine(notes.get(id)!, center)).toBeGreaterThan(cosine(notes.get(id)!, other.center));
+      }
+    }
     expect(clusterNotes(notes, 2)).toEqual(groups);
     expect(clusterNotes(new Map([...notes].reverse()), 2)).toEqual(groups);
   });
@@ -33,8 +40,8 @@ describe("clusterNotes", () => {
   it("returns one group per note when there are fewer notes than requested groups", () => {
     const notes = new Map([["b", vector(1, 0)], ["a", vector(0, 1)]]);
     expect(clusterNotes(notes, 6)).toEqual([
-      { centralNoteId: "a", memberIds: ["a"] },
-      { centralNoteId: "b", memberIds: ["b"] },
+      { centralNoteId: "a", memberIds: ["a"], center: notes.get("a") },
+      { centralNoteId: "b", memberIds: ["b"], center: notes.get("b") },
     ]);
     expect(clusterNotes(new Map(), 6)).toEqual([]);
   });

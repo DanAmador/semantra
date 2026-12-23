@@ -1,9 +1,11 @@
-import { decodeInt8, EMBED_MODEL, scoreSearch, scoreVectors, type CorpusEmbedding, type TermIndex, termIndex } from "@semantra/core";
+import { cosine, decodeInt8, EMBED_MODEL, scoreSearch, scoreVectors, type CorpusEmbedding, type TermIndex, termIndex } from "@semantra/core";
 
 import type { ImportedDataset } from "./datasetGraph";
 import { importedSceneId } from "./identity";
 import { loadEmbedRunner } from "./loadEmbedRunner";
 import { termDocOf } from "./termDocs";
+
+import type { NoteGroup } from "@/entities/query/model/namedQuery";
 
 /**
  * What an imported Dataset knows of meaning (CONTEXT.md: a Dataset that stores meaning offers
@@ -177,6 +179,70 @@ export const scoreByStoredAnchor = (
   return scoreVectors(anchor, meaning.vectors, { ids: candidateNodeIds, limit }).map(({ id, score }) => ({
     nodeId: id,
     score,
+  }));
+};
+
+const memberships = new WeakMap<DatasetMeaning, { key: string; members: ReadonlyMap<string, string[]> }>();
+
+/**
+ * Every note of the Dataset under its nearest group's central note, so no note is in two groups. A
+ * central note is always in its own group. The last grouping asked is kept per Dataset, as every sink
+ * of it asks.
+ */
+export const noteGroupMembers = (
+  meaning: DatasetMeaning,
+  groups: readonly NoteGroup[],
+): ReadonlyMap<string, string[]> => {
+  const key = JSON.stringify(groups);
+  const known = memberships.get(meaning);
+  if (known?.key === key) return known.members;
+  const dims = meaning.vectors.values().next().value?.length ?? 0;
+  const centers = groups.flatMap(({ noteId, center }) => {
+    const vector = decodeInt8(center, dims);
+    return vector ? [{ noteId, vector }] : [];
+  });
+  const members = new Map(centers.map(({ noteId }): [string, string[]] => [noteId, []]));
+  for (const [id, vector] of meaning.vectors) {
+    let nearest = members.has(id) ? id : undefined;
+    let bestFit = -Infinity;
+    if (nearest === undefined) {
+      for (const center of centers) {
+        const fit = cosine(vector, center.vector);
+        if (fit <= bestFit) continue;
+        bestFit = fit;
+        nearest = center.noteId;
+      }
+    }
+    if (nearest !== undefined) members.get(nearest)!.push(id);
+  }
+  memberships.set(meaning, { key, members });
+  return members;
+};
+
+/** What the least alike note of a group scores. Above 0, so the group's sink still pulls it. */
+const MIN_MEMBER_SCORE = 0.05;
+
+/**
+ * Scores the candidates that are in one group, and no others: how alike each is to the group's central
+ * note (to the group's center once that note is gone from the vault). Being in the group is what makes
+ * a note the sink's, so every member scores above 0 however far it is from the central note.
+ */
+export const scoreByNoteGroup = (
+  dataset: ImportedDataset,
+  anchorNodeId: string,
+  groups: readonly NoteGroup[],
+  candidateNodeIds: readonly string[],
+): { nodeId: string; score: number }[] => {
+  const meaning = datasetMeaning(dataset);
+  const group = groups.find(({ noteId }) => noteId === anchorNodeId);
+  if (!meaning || !group) return [];
+  const members = new Set(noteGroupMembers(meaning, groups).get(anchorNodeId));
+  const ids = candidateNodeIds.filter((id) => members.has(id));
+  const anchor = meaning.vectors.get(anchorNodeId) ?? decodeInt8(group.center, meaning.vectors.values().next().value?.length ?? 0);
+  if (!anchor || ids.length === 0) return [];
+  return scoreVectors(anchor, meaning.vectors, { ids, limit: ids.length }).map(({ id, score }) => ({
+    nodeId: id,
+    score: Math.max(MIN_MEMBER_SCORE, score),
   }));
 };
 

@@ -5,7 +5,7 @@ import { useGraphStore, useGraphEvents } from "@/entities/brain/store";
 import { scoreAnchorSimilarity } from "@/entities/query/lib/embedding/anchorSink";
 import { getImportedDataset } from "@/entities/query/lib/importedConnector/datasetStore";
 import { parseImportedSceneId } from "@/entities/query/lib/importedConnector/identity";
-import { scoreByStoredAnchor } from "@/entities/query/lib/importedConnector/meaning";
+import { scoreByNoteGroup, scoreByStoredAnchor } from "@/entities/query/lib/importedConnector/meaning";
 import { meaningPendingOf, meaningRevisionOf, meaningSignature, subscribeMeaning } from "@/entities/query/lib/semanticMeaning";
 import {
   influenceBySink,
@@ -125,7 +125,7 @@ const useDebouncedValue = <T,>(value: T, delayMs: number): T => {
 /** Scores one job against a stored note vector, a Wikidata entity, or embedded text. */
 export const runSemanticJob = async (
   job: {
-    params: Pick<SemanticQueryParams, "queryText" | "limit" | "anchorNodeId">;
+    params: Pick<SemanticQueryParams, "queryText" | "limit" | "anchorNodeId" | "noteGroups">;
     source: { sourceId: string; connectorId?: SourceTarget["connectorId"] };
     candidateIds: string[];
   },
@@ -138,6 +138,9 @@ export const runSemanticJob = async (
       const dataset = anchor.datasetId === job.source.sourceId
         ? getImportedDataset(anchor.datasetId)
         : undefined;
+      if (dataset && job.params.noteGroups) {
+        return { matches: scoreByNoteGroup(dataset, job.params.anchorNodeId, job.params.noteGroups, job.candidateIds) };
+      }
       return {
         matches: dataset
           ? scoreByStoredAnchor(dataset, job.params.anchorNodeId, job.candidateIds, job.params.limit)
@@ -348,6 +351,8 @@ export const useSemanticQueryRuntime = ({
           nodeIds: job.scopeSig,
           // Vectors that arrive, or are made whole, score again over the same nodes.
           meaning: job.source.meaningRevision,
+          // Other groups give the same sink other notes.
+          noteGroups: job.params.noteGroups,
         },
       ],
       queryFn: ({ signal }: { signal: AbortSignal }) => runSemanticJob(job, signal),

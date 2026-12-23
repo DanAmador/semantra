@@ -3,6 +3,8 @@ import { cosine } from "./score";
 export interface NoteCluster {
   centralNoteId: string;
   memberIds: string[];
+  /** The unit center the notes were assigned to: a note belongs to the group whose center it is most similar to. */
+  center: Float32Array;
 }
 
 // Bound the refinement work for large vaults. Final assignment still reads every note.
@@ -170,7 +172,7 @@ export function clusterNotes(vectorsById: ReadonlyMap<string, Float32Array>, cou
   if (count === 0) return [];
 
   const ids = [...vectorsById.keys()].sort();
-  if (ids.length <= count) return ids.map((id) => ({ centralNoteId: id, memberIds: [id] }));
+  if (ids.length <= count) return ids.map((id) => ({ centralNoteId: id, memberIds: [id], center: vectorsById.get(id)! }));
 
   const vectors = ids.map((id) => vectorsById.get(id)!);
   const { centers, sampleIndices, fittedMembership } = fitClusters(vectors, count);
@@ -186,7 +188,7 @@ export function clusterNotes(vectorsById: ReadonlyMap<string, Float32Array>, cou
   assignNotes(vectors, centers, membership, sizes, new Float64Array(vectors.length));
   sumMembers(vectors, membership, sums);
 
-  const groups: NoteCluster[] = sums.map(() => ({ centralNoteId: "", memberIds: [] }));
+  const groups: NoteCluster[] = centers.map((center) => ({ centralNoteId: "", memberIds: [], center }));
   const bestDistances = new Float64Array(count).fill(Infinity);
   for (let note = 0; note < ids.length; note += 1) {
     const group = membership[note]!;

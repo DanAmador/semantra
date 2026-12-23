@@ -42,6 +42,26 @@ export interface CompoundProducer {
   concurrency?: number;
 }
 
+/** One group of a Dataset's notes: its central note, and the center its notes are nearest to (int8 base64, as the vault index keeps vectors). */
+export interface NoteGroup {
+  noteId: string;
+  center: string;
+}
+
+/**
+ * "Group by meaning" (#304): sorts a Dataset's notes into `count` groups and places one sink on each
+ * group's central note. The sinks are queries of their own whose `parentId` is this query; they come,
+ * change and go with it. `groups` is what the last run found. It is saved, so a restored Workspace or
+ * an edited vault keeps its groups, and a new note joins the nearest one.
+ */
+export interface NoteGroupsProducer {
+  kind: "noteGroups";
+  /** The imported Dataset (its scene source id). */
+  datasetId: string;
+  count: number;
+  groups?: NoteGroup[];
+}
+
 /**
  * A Grouping (`group by folder then community`, see `grouping.ts`) is its own arm, not a
  * pipeline: it computes a partition of the scene's nodes into Groups rather than a node set,
@@ -53,7 +73,8 @@ export type Producer =
   | RemoteProducer
   | SinkProducer
   | CompoundProducer
-  | GroupingProducer;
+  | GroupingProducer
+  | NoteGroupsProducer;
 
 /**
  * Does this producer's graph claim belong to `sourceId`? A remote producer names its
@@ -62,6 +83,7 @@ export type Producer =
  */
 export const producerReferencesSource = (producer: Producer, sourceId: string): boolean => {
   if (producer.kind === "remote") return producer.plan.sourceId === sourceId;
+  if (producer.kind === "noteGroups") return producer.datasetId === sourceId;
   if (producer.kind === "compound") {
     return producer.children.some((child) => producerReferencesSource(child.producer, sourceId));
   }
@@ -160,6 +182,7 @@ export const resultIdForNamedQuery = (nq: NamedQuery): string => {
   if (producer.kind === "compound") return `${NAMED_RESULT_PREFIX}${nq.id}`;
   if (producer.kind === "sink") return `${NAMED_RESULT_PREFIX}${nq.id}`;
   if (producer.kind === "grouping") return `${NAMED_RESULT_PREFIX}${nq.id}`;
+  if (producer.kind === "noteGroups") return `${NAMED_RESULT_PREFIX}${nq.id}`;
   return remoteResultId(nq.id);
 };
 

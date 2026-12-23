@@ -14,9 +14,10 @@ export const setRowEnabled = (item: QueryListItem, enabled: boolean): void => {
 
 const removeQueryRow = (item: QueryListItem): void => {
   const query = useNamedQueryStore.getState().queries.find((candidate) => candidate.id === item.id);
-  const materializes =
-    query?.producer.kind === "compound" || query?.producer.kind === "remote";
-  if (item.type === "structural" || materializes) {
+  const kind = query?.producer.kind;
+  // A sink's scores, and the sinks of a "Group by meaning", are kept beside the query list.
+  const hasMore = kind === "compound" || kind === "remote" || kind === "sink" || kind === "noteGroups";
+  if (item.type === "structural" || hasMore) {
     removeStructuralQuery(item.id);
   } else if (query) {
     useNamedQueryStore.getState().removeByHandle(query.handle);

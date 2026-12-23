@@ -1,3 +1,5 @@
+import type { NoteGroup } from "./namedQuery";
+
 import { parseImportedSceneId } from "@/entities/query/lib/importedConnector/identity";
 import { clamp } from "@/shared/lib/math";
 
@@ -34,6 +36,8 @@ export interface SemanticQueryParams {
   // Node-anchored sink: when set, scoring is local cosine against this anchor's cached vector
   // instead of a text embedding search; `queryText` is then only a display label.
   anchorNodeId?: string;
+  // A "Group by meaning" sink: every group of its Dataset. It pulls only the notes nearest its own.
+  noteGroups?: readonly NoteGroup[];
 }
 
 export interface SemanticQueryProjectStatus {
@@ -101,6 +105,7 @@ export const readSemanticQueryParams = (
     mode: isSemanticMode(params.mode) ? params.mode : undefined,
     sinkId: typeof params.sinkId === "string" ? params.sinkId : undefined,
     ...(anchorNodeId ? { anchorNodeId } : {}),
+    ...(Array.isArray(params.noteGroups) ? { noteGroups: params.noteGroups as NoteGroup[] } : {}),
   };
 };
 
@@ -124,11 +129,22 @@ const DATASET_ANCHOR_SINK_ID_PREFIX = "imported:anchor-sink:";
 export const datasetAnchorSinkDescriptorId = (nodeId: string): string =>
   `${DATASET_ANCHOR_SINK_ID_PREFIX}${nodeId}`;
 
+// A "Group by meaning" sink is anchored the same way, but its id also carries how many groups its
+// Dataset was sorted into: it never clashes with a sink the person put on the same note, and a new
+// number always makes new sinks.
+const GROUP_SINK_ID = /^imported:group-sink:(\d+):(.+)$/s;
+
+export const groupSinkDescriptorId = (groupCount: number, nodeId: string): string =>
+  `imported:group-sink:${groupCount}:${nodeId}`;
+
+/** The note a vault sink is anchored on; `groupCount` only for a "Group by meaning" sink. */
 export const readDatasetAnchorSinkId = (id: string) => {
-  if (!id.startsWith(DATASET_ANCHOR_SINK_ID_PREFIX)) return null;
-  const nodeId = id.slice(DATASET_ANCHOR_SINK_ID_PREFIX.length);
+  const grouped = GROUP_SINK_ID.exec(id);
+  if (!grouped && !id.startsWith(DATASET_ANCHOR_SINK_ID_PREFIX)) return null;
+  const nodeId = grouped ? grouped[2]! : id.slice(DATASET_ANCHOR_SINK_ID_PREFIX.length);
   const anchor = parseImportedSceneId(nodeId);
-  return anchor ? { datasetId: anchor.datasetId, nodeId } : null;
+  if (!anchor) return null;
+  return { datasetId: anchor.datasetId, nodeId, ...(grouped ? { groupCount: Number(grouped[1]) } : {}) };
 };
 
 const isSemanticMode = (value: unknown): value is SemanticQueryMode =>

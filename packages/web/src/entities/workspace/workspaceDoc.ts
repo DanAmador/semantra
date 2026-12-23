@@ -189,6 +189,7 @@ const RUNNABLE_PRODUCER_KINDS = new Set([
   "sink",
   "compound",
   "grouping",
+  "noteGroups",
 ] as const satisfies readonly Producer["kind"][]);
 
 /**

@@ -106,6 +106,12 @@ interface QueryListState {
   status: Readonly<Record<string, NamedQueryStatus>>;
 }
 
+/** Whether a "Group by meaning" has another number, so other sinks. */
+const recounted = (before: NamedQuery, after: NamedQuery): boolean =>
+  before.producer.kind === "noteGroups" &&
+  after.producer.kind === "noteGroups" &&
+  before.producer.count !== after.producer.count;
+
 /**
  * Whether a Grouping line now sorts by something else: its keys or its scope changed (#211: any
  * key picked on the line). Its
@@ -138,7 +144,7 @@ const refolded = (before: NamedQuery, after: NamedQuery): boolean =>
  * What the user can see changed between two states of the list: undoable queries
  * that appeared, disappeared, or were switched on or off, and Grouping lines that
  * now sort by other keys, colour their nodes the other way, give Groups other colours
- * or fold their Groups differently.
+ * or fold their Groups differently, and a "Group by meaning" with another number.
  * Everything else (labels, `active`, selection stamps, statuses) is not a step.
  */
 const diffUndoable = (start: QueryListState, end: QueryListState, isTimelineHide: (id: string) => boolean): QueryChange[] => {
@@ -154,6 +160,7 @@ const diffUndoable = (start: QueryListState, end: QueryListState, isTimelineHide
     } else if (
       isUndoableQuery(after) &&
       (isEnabled(before) !== isEnabled(after) ||
+        recounted(before, after) ||
         regrouped(before, after) ||
         repainted(before, after) ||
         recoloured(before, after) ||

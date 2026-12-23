@@ -1,5 +1,6 @@
 import { evictRemoteQueryCache } from "@/entities/query/lib/remoteQueryExecutor";
 import type { NamedQuery, NamedQueryStatus } from "@/entities/query/model/namedQuery";
+import { hasSinksForCount, isNoteGroupsQuery, noteGroupSinks, type NoteGroupsQuery } from "@/entities/query/model/noteGroups";
 import { recomputeCompoundCount, useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSemanticQueryResultStore } from "@/entities/query/store/semanticQueryResultStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
@@ -77,6 +78,19 @@ const hasCachedResult = (nq: NamedQuery, status: NamedQueryStatus): boolean =>
   nq.producer.kind !== "remote" || status.materializations !== undefined;
 
 /**
+ * "Group by meaning" on and off: its sinks go off with it and come back as they were. It sorts the
+ * notes again only when the sinks standing are not for its number (it changed while off, or they are
+ * gone). `wasOn` is an undo's call, which has already put each sink back to its own on or off.
+ */
+const setNoteGroupsEnabled = async (query: NoteGroupsQuery, enabled: boolean, wasOn: boolean): Promise<void> => {
+  const { queries, setEnabled } = useNamedQueryStore.getState();
+  if (enabled && !hasSinksForCount(query, queries)) return retryNamedQuery(query.id);
+  if (enabled !== wasOn) for (const sink of noteGroupSinks(queries, query.id)) setEnabled(sink.id, enabled);
+  const { status, setStatus } = useNamedQueryStore.getState();
+  if (status[query.handle]) setStatus(query.handle, { ...status[query.handle], enabled });
+};
+
+/**
  * Non-destructive on/off for a structural query: toggling off despawns its
  * materialized subgraphs from the scene; toggling on re-ingests the cached
  * payloads, or runs the query again when it has none. The descriptor stays in
@@ -88,6 +102,7 @@ export const setStructuralEnabled = async (id: string, enabled: boolean): Promis
   if (!nq) return;
   const status = namedStore.status[nq.handle];
   namedStore.setEnabled(id, enabled);
+  if (isNoteGroupsQuery(nq)) return setNoteGroupsEnabled(nq, enabled, nq.enabled !== false);
 
   if (!enabled) {
     despawn(nq, status);
@@ -145,6 +160,8 @@ export const removeStructuralQuery = (id: string) => {
   if (nq) {
     const status = namedStore.status[nq.handle];
     if (status && status.enabled !== false) despawn(nq, status);
+    // They leave with it (`namedQueryStore`); their scores are here.
+    for (const sink of noteGroupSinks(namedStore.queries, id)) useSemanticQueryResultStore.getState().remove(sink.id);
     namedStore.removeByHandle(nq.handle);
   }
   useSemanticQueryResultStore.getState().remove(id);

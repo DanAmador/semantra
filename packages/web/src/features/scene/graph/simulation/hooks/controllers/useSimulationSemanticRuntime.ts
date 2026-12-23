@@ -7,6 +7,7 @@ import { selectActionBindings } from "@/entities/query/model/actionBindingSelect
 import { isSinkProducer } from "@/entities/query/model/queryProducerGuards";
 import {
   DEFAULT_SINK_THRESHOLD01,
+  readDatasetAnchorSinkId,
   semanticQueryDescriptor,
 } from "@/entities/query/model/semanticQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
@@ -69,6 +70,9 @@ export const useSimulationSemanticRuntime = ({
       .map((b) => {
         const q = queryMap.get(b.queryId);
         if (!q || !isSinkProducer(q.producer)) return null;
+        // Scored from its note by `useSemanticQueryDescriptors`. Its text is only the note's title: a
+        // search for that would pull notes that are not the sink's.
+        if (readDatasetAnchorSinkId(q.id)) return null;
         const queryText = q.producer.text.trim();
         if (queryText.length < 3) return null;
         const { threshold01 } = q.producer;

@@ -101,7 +101,9 @@ let meaningAsked = false;
 
 const meaningIsWanted = (): boolean =>
   useGraphStore.getState().brain.graph.order > 0 ||
-  useNamedQueryStore.getState().queries.some((query) => query.enabled !== false && isSinkProducer(query.producer));
+  useNamedQueryStore.getState().queries.some(
+    (query) => query.enabled !== false && (isSinkProducer(query.producer) || query.producer.kind === "noteGroups"),
+  );
 
 /** Embed the vault's notes from now on: the pass held back for want of an ask starts, if there is one. */
 export const askVaultMeaning = (): void => {

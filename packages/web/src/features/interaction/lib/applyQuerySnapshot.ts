@@ -221,6 +221,15 @@ export const applyQuerySnapshot = (
       });
     }
 
+    // A "Group by meaning" with another number takes back its number and the groups it had. The sinks
+    // of each number are queries of their own, removed above and put back below.
+    for (const { id, state } of targets) {
+      const live = findLive(id);
+      if (!state || !live || live.producer.kind !== "noteGroups" || state.query.producer.kind !== "noteGroups") continue;
+      if (live.producer.count === state.query.producer.count) continue;
+      useNamedQueryStore.getState().upsert({ ...live, producer: state.query.producer });
+    }
+
     // A Grouping line whose "Colour nodes" now reads the other way takes back what it read.
     for (const { id, state } of targets) {
       const live = findLive(id);

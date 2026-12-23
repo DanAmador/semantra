@@ -17,6 +17,7 @@ import {
   type NamedQueryStatus,
   type NamedQueryStatusPatch,
 } from "@/entities/query/model/namedQuery";
+import { noteGroupSinks } from "@/entities/query/model/noteGroups";
 import { useQueryRunStore } from "@/entities/query/store/queryRunStore";
 
 interface NamedQueryStoreState {
@@ -195,6 +196,7 @@ const writeQuery = (queries: NamedQuery[], incoming: NamedQuery): NamedQuery[] =
 /**
  * The state with the query holding `handle` taken out: its run status gone, its run flag cleared,
  * and every remaining query still reading its result flagged with the dangling-reference error.
+ * A "Group by meaning" takes the sinks it placed with it.
  */
 const withoutQuery = <S extends { queries: NamedQuery[]; status: Record<string, NamedQueryStatus> }>(
   state: S,
@@ -225,7 +227,9 @@ const withoutQuery = <S extends { queries: NamedQuery[]; status: Record<string, 
     }
   }
 
-  return { ...state, queries: remaining, status };
+  const next = { ...state, queries: remaining, status };
+  if (removed.producer.kind !== "noteGroups") return next;
+  return noteGroupSinks(remaining, removed.id).reduce((rest, sink) => withoutQuery(rest, sink.handle), next);
 };
 
 /**

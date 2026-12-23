@@ -4,6 +4,7 @@ import { upsertQueryAction, removeQueryAction } from "@/entities/query/command/a
 import { queryMapById } from "@/entities/query/lib/queryHelpers";
 import { selectActionBindings } from "@/entities/query/model/actionBindingSelectors";
 import { uniqueHandle, slugifyHandle } from "@/entities/query/model/namedQuery";
+import { isNoteGroupsQuery } from "@/entities/query/model/noteGroups";
 import { isSinkProducer } from "@/entities/query/model/queryProducerGuards";
 import { DEFAULT_SINK_LIMIT } from "@/entities/query/model/semanticQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
@@ -300,6 +301,8 @@ export const removeSemanticSink = (id: string) => {
 
 export const clearSemanticSinks = () => {
   const named = useNamedQueryStore.getState();
+  // Their sinks go with them; without them, a "Group by meaning" would stand there with nothing.
+  for (const query of named.queries.filter(isNoteGroupsQuery)) named.removeByHandle(query.handle);
   const bindings = selectActionBindings(named.queries).filter((b) => b.action === "attract");
   for (const b of bindings) {
     removeQueryAction(b.queryId);

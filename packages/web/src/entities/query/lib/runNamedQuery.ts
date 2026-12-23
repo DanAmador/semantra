@@ -8,6 +8,7 @@ import {
   resultIdForNamedQuery,
   type NamedQuery,
 } from "@/entities/query/model/namedQuery";
+import { isNoteGroupsQuery } from "@/entities/query/model/noteGroups";
 import type { RemoteQueryResult } from "@/entities/query/model/remoteQuery";
 import {
   recomputeCompoundCount,
@@ -15,6 +16,7 @@ import {
 } from "@/entities/query/store/namedQueryStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { resolveProducerTargets } from "@/features/scene/derivation/resolveProducerTargets";
+import { placeNoteGroupSinks } from "@/features/scene/query-explorer/noteGroupSinks";
 import { errorMessage } from "@/shared/lib/errors";
 
 export interface RunNamedQueryDeps {
@@ -146,6 +148,14 @@ export const runNamedQuery = async (
     // membership is derived on read (features/scene/derivation/groupings).
     return { resultId, count: queryResultNodeIds(resultId).size };
   }
+
+  if (isNoteGroupsQuery(nq)) {
+    // Before the first await, so what asked for the groups and the sinks it got are one undo step.
+    const count = placeNoteGroupSinks(nq);
+    useNamedQueryStore.getState().setStatus(nq.handle, { state: "done", count, enabled: true });
+    return { resultId, count };
+  }
+  if (producer.kind !== "remote") throw new Error(`Unsupported query kind: ${producer.kind}`);
 
   const result = await executeRemoteQuery({ id: nq.id, plan: producer.plan }, { signal: deps.signal });
   // Fetches race but commits must not: without this funnel, concurrent remote-query

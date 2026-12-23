@@ -61,6 +61,8 @@ export const serializeProducer = (
     return `semantic ${producer.text}`.trimEnd();
   }
   if (producer.kind === "grouping") return printGrouping(producer);
+  // No command makes one, so like a Query folder it has no text form; its row edits the number.
+  if (producer.kind === "noteGroups") return "";
   // The canonical remote printer is the single remote serialize arm, so the
   // grammar and the doc can never drift apart into two spellings of one plan.
   return printRemoteQuery(producer.plan);

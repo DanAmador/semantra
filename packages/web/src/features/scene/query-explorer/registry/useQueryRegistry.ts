@@ -184,6 +184,9 @@ const describeNamedProducer = (
   if (nq.producer.kind === "grouping") {
     return { badge: "group by", summary: printGrouping(nq.producer) };
   }
+  if (nq.producer.kind === "noteGroups") {
+    return { badge: "group by", summary: `meaning · ${nq.producer.count} groups` };
+  }
   const meta = describeRemote(nq.producer.plan);
   return { badge: meta.badge, summary: meta.summary };
 };
@@ -376,7 +379,8 @@ const buildNamedRow = (
   // A sink owns a real on/off decision; a pipeline/compound row doesn't, and neither does a frozen
   // copy of the Group by, which draws nothing (the live Group by is the Scene's own, never switched here).
   const frozenCopy = isFrozenCopy(nq) ? nq : undefined;
-  const switchable = sink != null || (nq.producer.kind === "grouping" && !frozenCopy);
+  const switchable =
+    sink != null || nq.producer.kind === "noteGroups" || (nq.producer.kind === "grouping" && !frozenCopy);
   const pathState = resolvePathQueryState(brain, nq);
   const edgeCount = pathState
     ? pathState.edgeCount
