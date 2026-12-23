@@ -188,7 +188,9 @@ describe("runSceneRestore with imported files", () => {
       const restored = useImportedDatasetStore.getState().datasets.get(source.sourceId);
       expect(restored?.name).toBe(MAP_OF_MATH_SAMPLE.name);
       expect(restored?.readWith?.id).toBe("lean");
-      expect(useGraphStore.getState().brain.graph.order).toBe(522);
+      // 81 areas + 365 Wikidata-grouped famous items (196 Theorems, 169 Concepts);
+      // #278 collapsed the original 441 per-statement nodes (522 total) into one node per Wikidata id.
+      expect(useGraphStore.getState().brain.graph.order).toBe(446);
     } finally {
       fetchSpy.mockRestore();
     }
