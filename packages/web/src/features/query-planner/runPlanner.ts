@@ -1,6 +1,6 @@
 import type { Plan, PlanRequest, PlanTurn } from "@semantra/core/api";
 
-import { compilePlan, type CompiledPlan, type PlanCompileContext } from "./compilePlan";
+import { compilePlan, withSourceEnds, type CompiledPlan, type PlanCompileContext } from "./compilePlan";
 import { PlannerError } from "./planClient";
 import { answerLookup, buildSceneDigest, nameCandidates, type PlannerScene } from "./sceneDigest";
 
@@ -45,15 +45,17 @@ export const runPlanner = async (prompt: string, deps: PlannerDeps, signal?: Abo
     return turn;
   };
 
+  const compile = async (plan: Plan) => compilePlan(plan, await withSourceEnds(plan, deps.compileContext, signal));
+
   deps.onStatus?.("Planning");
   const first = await ask({ prompt, digest, ...(candidates.length > 0 ? { candidates } : {}) });
-  const compiled = compilePlan(first.plan, deps.compileContext);
+  const compiled = await compile(first.plan);
   if (compiled.diagnostics.length === 0) return { plan: first.plan, compiled };
 
   deps.onStatus?.("Fixing the plan");
   try {
     const repaired = await ask({ continuation: first.continuation, digest, diagnostics: compiled.diagnostics });
-    const recompiled = compilePlan(repaired.plan, deps.compileContext);
+    const recompiled = await compile(repaired.plan);
     // Keep whichever plan has fewer steps that fail.
     return recompiled.diagnostics.length <= compiled.diagnostics.length
       ? { plan: repaired.plan, compiled: recompiled }

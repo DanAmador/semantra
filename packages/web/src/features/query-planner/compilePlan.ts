@@ -4,10 +4,14 @@ import type { PlannerNode } from "./sceneDigest";
 
 import { groupHideCommand, groupHighlightCommand } from "@/entities/query/command/groupEffects";
 import type { QueryCommand } from "@/entities/query/command/queryCommand";
-import type { CommandGroup } from "@/entities/query/command/text/queryTextTypes";
-import { all, byId, byKind, derive, filter, neighbors, type Source } from "@/entities/query/model/derivedQuery";
+import { resolveEntityFromFetcher } from "@/entities/query/command/text/entityRef";
+import { pathCommandForEnds, type PickedEnd } from "@/entities/query/command/text/pathVerb";
+import type { CommandGroup, QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
+import type { RemoteHost } from "@/entities/query/lib/remoteHost";
+import { all, byId, byKind, derive, filter, neighbors, pathThrough, type Source } from "@/entities/query/model/derivedQuery";
 import { groupingAlgorithmNamed, groupingAlgorithmWord, type GroupingKey } from "@/entities/query/model/grouping";
 import { readField, timelineThresholds } from "@/entities/query/model/orderSteps";
+import type { ResolvedEntity } from "@/entities/query/model/remoteQuery";
 import type { OrderedTimelineSpec } from "@/features/scene/sequence/orderedTimeline";
 
 /**
@@ -24,6 +28,12 @@ export interface PlanCompileContext {
   relations: readonly string[];
   selectedNodeIds: readonly string[];
   groups: readonly CommandGroup[];
+  /** Whether the Scene draws a route for a path; absent trusts the Scene. */
+  sceneRoute?: QueryTextContext["sceneRoute"];
+  /** The attached source that finds a route the Scene does not draw. */
+  pathHost?: RemoteHost | null;
+  /** Path ends the Scene does not hold, as `pathHost` named them, by the plan's label (`withSourceEnds`). */
+  sourceEnds?: ReadonlyMap<string, ResolvedEntity>;
 }
 
 export type CompiledStep =
@@ -79,6 +89,16 @@ const children = (selector: Selector, min: number, max: number): Selector[] => {
   return of;
 };
 
+/** The drawn nodes an entity selector names: the one with its id, else every one with its name. */
+const sceneNodesFor = (context: PlanCompileContext, selector: Selector): readonly PlannerNode[] => {
+  const byItsId = selector.id ? context.nodes.find((node) => node.id === selector.id) : undefined;
+  if (byItsId) return [byItsId];
+  if (!selector.label) return [];
+  return context.nodes
+    .filter((node) => !!node.label && sameName(node.label, selector.label!))
+    .slice(0, MAX_ENTITY_MATCHES);
+};
+
 const compileSelector = (context: PlanCompileContext, selector: Selector): Compiled => {
   switch (selector.op) {
     case "all":
@@ -91,17 +111,11 @@ const compileSelector = (context: PlanCompileContext, selector: Selector): Compi
       return { source: byKind(kind), summary: `${kind} nodes` };
     }
     case "entity": {
-      const ids = new Set(context.nodes.map((node) => node.id));
-      if (selector.id && ids.has(selector.id)) {
-        const label = context.nodes.find((node) => node.id === selector.id)?.label ?? selector.label ?? selector.id;
-        return { source: byId([selector.id]), summary: `"${label}"` };
-      }
-      if (!selector.label) return fail("It names no node.");
-      const matches = context.nodes
-        .filter((node) => !!node.label && sameName(node.label, selector.label!))
-        .slice(0, MAX_ENTITY_MATCHES);
-      if (matches.length === 0) return fail(`No node is named "${selector.label}".`);
-      return { source: byId(matches.map((node) => node.id)), summary: `"${selector.label}"` };
+      const matches = sceneNodesFor(context, selector);
+      const [first] = matches;
+      if (!first) return fail(selector.label ? `No node is named "${selector.label}".` : "It names no node.");
+      const label = selector.id === first.id ? (first.label ?? selector.label ?? first.id) : selector.label;
+      return { source: byId(matches.map((node) => node.id)), summary: `"${label}"` };
     }
     case "group": {
       const group = findGroup(context, selector);
@@ -198,6 +212,99 @@ const timelineValues = (context: PlanCompileContext, field: string, scope: Selec
   return values;
 };
 
+const entityName = (selector: Selector | undefined): Selector =>
+  selector?.op === "entity" && (selector.id || selector.label) ? selector : fail("A path needs a named node at each end.");
+
+const drawnEnd = (node: PlannerNode): PickedEnd => ({ id: node.id, label: node.label ?? node.id, origin: "graph" });
+
+/** One end of a path: the drawn nodes it names, else the node the attached source knows by that name. */
+const pathEnds = (context: PlanCompileContext, selector: Selector): PickedEnd[] => {
+  const drawn = sceneNodesFor(context, selector);
+  if (drawn.length > 0) return drawn.map(drawnEnd);
+  const name = selector.label ?? selector.id!;
+  const host = context.pathHost;
+  if (!host) return fail(`The Scene has no node named "${name}", and no attached source can find paths.`);
+  const found = context.sourceEnds?.get(name);
+  return found
+    ? [{ id: found.id, label: found.label, origin: "connector" }]
+    : fail(`No node is named "${name}" in the Scene or in ${host.sourceName}.`);
+};
+
+const endNames = (ends: readonly PickedEnd[]) => [...new Set(ends.map((end) => end.label))].join(" and ");
+
+const compilePath = (context: PlanCompileContext, step: PlanStep, index: number): CompiledStep => {
+  const fromSelector = entityName(step.from);
+  const toSelector = entityName(step.to);
+  if (step.via) {
+    // A stop in the middle is the Scene path's own grammar, as in the typed verb: no source is asked.
+    const [from, via, to] = [fromSelector, entityName(step.via), toSelector].map((selector) => {
+      const drawn = sceneNodesFor(context, selector);
+      return drawn.length > 0
+        ? drawn.map(drawnEnd)
+        : fail(`A path with a stop in the middle only looks in the Scene, and no node there is named "${selector.label ?? selector.id}".`);
+    }) as [PickedEnd[], PickedEnd[], PickedEnd[]];
+    const label = `path ${endNames(from)} via ${endNames(via)} to ${endNames(to)}`;
+    const source = pathThrough([from, via, to].map((ends) => byId(ends.map((end) => end.id))));
+    return {
+      index,
+      kind: "commands",
+      summary: `Path from "${endNames(from)}" through "${endNames(via)}" to "${endNames(to)}"`,
+      commands: [{ family: "traversal", kind: "applyEffect", source, effectors: [], action: "highlight", label }],
+    };
+  }
+  const from = pathEnds(context, fromSelector);
+  const to = pathEnds(context, toSelector);
+  const host = context.pathHost ?? null;
+  const made = pathCommandForEnds({ from, to }, context.sceneRoute ? { sceneRoute: context.sceneRoute } : {}, host);
+  if (!made) {
+    return fail(`The Scene draws no route from "${endNames(from)}" to "${endNames(to)}", and no attached source can find paths.`);
+  }
+  const where = made.where === "source" ? `, found in ${host!.sourceName}` : "";
+  return {
+    index,
+    kind: "commands",
+    summary: `Path from "${endNames(from)}" to "${endNames(to)}"${where}`,
+    commands: [made.command],
+  };
+};
+
+/**
+ * The context with the path ends the Scene does not hold looked up in the attached source, the way
+ * the typed `path A to B` looks them up. Asked before compiling, so `compilePlan` stays pure.
+ */
+export const withSourceEnds = async (
+  plan: Plan,
+  context: PlanCompileContext,
+  signal?: AbortSignal
+): Promise<PlanCompileContext> => {
+  const host = context.pathHost;
+  if (!host?.connector.resolveEntities) return context;
+  const names = new Set(
+    plan.steps
+      .filter((step) => step.step === "path" && !step.via)
+      .flatMap((step) => [step.from, step.to])
+      .flatMap((end) => (end && sceneNodesFor(context, end).length === 0 ? [end.label ?? end.id ?? ""] : []))
+      .filter(Boolean)
+  );
+  if (names.size === 0) return context;
+  const sourceEnds = new Map<string, ResolvedEntity>();
+  await Promise.all(
+    [...names].map(async (name) => {
+      try {
+        const found = await resolveEntityFromFetcher(
+          (query) => host.connector.resolveEntities!({ query, sourceId: host.sourceId, ...(signal ? { signal } : {}) }),
+          name
+        );
+        if (found) sourceEnds.set(name, found);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        console.warn("Could not look up a path end", error);
+      }
+    })
+  );
+  return { ...context, sourceEnds };
+};
+
 const compileStep = (context: PlanCompileContext, step: PlanStep, index: number): CompiledStep => {
   switch (step.step) {
     case "effect": {
@@ -242,7 +349,7 @@ const compileStep = (context: PlanCompileContext, step: PlanStep, index: number)
       };
     }
     case "path":
-      return fail("Drawing a path is not available here yet.");
+      return compilePath(context, step, index);
   }
 };
 

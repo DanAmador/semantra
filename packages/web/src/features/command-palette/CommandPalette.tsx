@@ -319,9 +319,9 @@ export const CommandPaletteContent = ({
   const askEnabled = !isStaticMode && mode === null && descriptorId === null;
   const ask = useCallback(
     (text: string) => {
-      if (askEnabled && text.trim()) void askPlanner(text, queryContext, plannerOwner);
+      if (askEnabled && text.trim()) void askPlanner(text, { ...queryContext, activeSourceId: sourceId }, plannerOwner);
     },
-    [askEnabled, askPlanner, queryContext, plannerOwner]
+    [askEnabled, askPlanner, queryContext, sourceId, plannerOwner]
   );
   const runPlanAndClose = useCallback(async () => {
     // The card stays after the plan runs: the short answer lands in it. Its Done button leaves.

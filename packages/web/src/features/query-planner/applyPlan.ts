@@ -37,6 +37,7 @@ export const applyPlan = async (
   const children: string[] = [];
   const queryIds: string[] = [];
   let timelines = 0;
+  let failure: unknown;
 
   for (const step of compiled.steps) {
     for (const command of step.commands) {
@@ -49,6 +50,11 @@ export const applyPlan = async (
         const id = command.id ?? `query:effect:${generateUUID()}`;
         await runQueryCommand({ ...command, id }, context);
         queryIds.push(id);
+      } else if (command.family === "remote") {
+        // A source that finds no route throws: the other steps still run, and the reason is said after.
+        await runQueryCommand(command, context).catch((error: unknown) => {
+          failure ??= error;
+        });
       } else {
         await runQueryCommand(command, context);
       }
@@ -82,5 +88,6 @@ export const applyPlan = async (
     store.upsert(folder);
   }
 
+  if (failure !== undefined) throw failure;
   return { queries: effects.length, timelines, queryIds };
 };

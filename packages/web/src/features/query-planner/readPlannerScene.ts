@@ -5,6 +5,7 @@ import type { PlannerScene } from "./sceneDigest";
 
 import { useGraphStore } from "@/entities/brain/store";
 import type { QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
+import { resolveRemoteHost } from "@/entities/query/lib/remoteHost";
 import { isUserQuery } from "@/entities/query/model/queryOrigin";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSequenceStore } from "@/entities/query/store/sequenceStore";
@@ -65,6 +66,9 @@ export const readPlannerScene = (
       relations: context.knownEdgeTypes ?? [],
       selectedNodeIds: context.selectedNodeIds,
       groups: context.groups ?? [],
+      ...(context.sceneRoute ? { sceneRoute: context.sceneRoute } : {}),
+      // The host the typed `path A to B` asks: the palette's source when it finds paths.
+      pathHost: resolveRemoteHost(context.dataSources ?? [], "path", { activeSourceId: context.activeSourceId }),
     },
   };
 };

@@ -1,20 +1,21 @@
 import { ANSWER_LIMITS, type AnswerLink, type AnswerNode, type Plan } from "@semantra/core/api";
 import { create } from "zustand";
 
+import { AnswerError, requestAnswer } from "./answerClient";
 import { applyPlan, type AppliedPlan } from "./applyPlan";
 import type { CompiledPlan } from "./compilePlan";
-import { AnswerError, requestAnswer } from "./answerClient";
 import { planLocally } from "./localAsk";
 import { PlannerError, requestPlanTurn } from "./planClient";
 import { readPlannerScene } from "./readPlannerScene";
 import { runPlanner, type PlannerOutcome } from "./runPlanner";
 
 import { useGraphStore } from "@/entities/brain/store";
+import type { QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
 import { queryResultNodeIds } from "@/entities/query/lib/queryResultRegistry";
 import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistryStore";
 import { resultIdForNamedQuery } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
-import type { QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
+import { errorMessage } from "@/shared/lib/errors";
 
 /**
  * The palette's planning state (spec "Palette and card"): idle, planning (with what it is doing),
@@ -175,7 +176,16 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
     inFlight = controller;
     const current = () => inFlight === controller;
     set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "loading" } } });
-    const applied = await applyPlan(plan.label, state.compiled, sourceId ? { sourceId } : {});
+    let applied: AppliedPlan;
+    try {
+      applied = await applyPlan(plan.label, state.compiled, sourceId ? { sourceId } : {});
+    } catch (error) {
+      if (current()) {
+        set({ state: { phase: "error", owner, prompt, message: errorMessage(error, "Could not run the plan.") } });
+        inFlight = null;
+      }
+      return null;
+    }
     if (!current()) return applied;
     // A plan made on the device has no written answer: that is Pro.
     const resultIds = local ? [] : resultIdsOf(applied.queryIds);
