@@ -105,7 +105,11 @@ export const PlanCard = ({ state, onRun, onBack, onRetry, onAsk, onDone }: PlanC
   );
 };
 
-/** The answer's text, each `[n:id]` marker turned into the node's name as a button that moves the camera to it. */
+/**
+ * The answer's text, each `[n:id]` marker turned into a button that moves the camera to its node.
+ * The server writes the name and then the marker, so that written name is the button; a bare
+ * marker becomes the node's label.
+ */
 const MARKER = /\[n:([^\]]+)\]/g;
 
 const AnswerLine = ({ answer }: { answer: PlanAnswer }) => {
@@ -125,7 +129,12 @@ const AnswerLine = ({ answer }: { answer: PlanAnswer }) => {
   let last = 0;
   for (const match of answer.text.matchAll(MARKER)) {
     const id = match[1]!;
-    parts.push(answer.text.slice(last, match.index));
+    const label = answer.labels[id] ?? id;
+    const before = answer.text.slice(last, match.index);
+    const start = before.trimEnd().length - label.length;
+    const written = start >= 0 ? before.slice(start).trimEnd() : "";
+    const named = written.toLowerCase() === label.toLowerCase();
+    parts.push(named ? before.slice(0, start) : before);
     parts.push(
       <button
         key={`${match.index}`}
@@ -133,7 +142,7 @@ const AnswerLine = ({ answer }: { answer: PlanAnswer }) => {
         onClick={() => claimFrameRequest([id])}
         className="rounded px-0.5 font-medium text-sky-300 underline decoration-sky-500/50 hover:bg-sky-500/15"
       >
-        {answer.labels[id] ?? id}
+        {named ? written : label}
       </button>
     );
     last = match.index + match[0].length;

@@ -147,7 +147,7 @@ describe("asking the query planner from the palette", () => {
   };
 
   it("shows the answer under the reading with one button per cited node, and a click moves the camera", async () => {
-    requestAnswer.mockResolvedValue({ text: "[n:i1] blocks [n:i2].", cited: ["i1", "i2"] });
+    requestAnswer.mockResolvedValue({ text: "Crash [n:i1] blocks Dark mode [n:i2].", cited: ["i1", "i2"] });
     await runPlan();
     await waitFor(() => expect(screen.getByTestId("plan-answer")).toBeTruthy());
     expect(screen.getByText("Highlights every issue.")).toBeTruthy();
