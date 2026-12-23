@@ -11,10 +11,8 @@ import { runPlanner, type PlannerOutcome } from "./runPlanner";
 
 import { useGraphStore } from "@/entities/brain/store";
 import type { QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
-import { queryResultNodeIds } from "@/entities/query/lib/queryResultRegistry";
-import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistryStore";
-import { resultIdForNamedQuery } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { resolveProducerTargets } from "@/features/scene/derivation/resolveProducerTargets";
 import { errorMessage } from "@/shared/lib/errors";
 
 /**
@@ -51,49 +49,19 @@ interface PlannerStore {
 
 let inFlight: AbortController | null = null;
 
-/** How long to wait for the Scene to register what the plan's queries drew. */
-const RESULT_WAIT_MS = 3000;
-
 /**
- * The registry ids of the plan's queries' results. A named query's result is stored under
- * `resultIdForNamedQuery` (`named:<id>`), never under its raw id.
+ * The nodes the plan's queries drew (at most the answer's node cap) and the links among them, read
+ * as the Scene reads them: a pipeline query is walked live, so it has no registry record to wait
+ * for, and a remote one registered its result before `applyPlan` returned.
  */
-const resultIdsOf = (queryIds: readonly string[]): string[] => {
+const drawnNodesAndLinks = (queryIds: readonly string[]): { nodes: AnswerNode[]; links: AnswerLink[] } => {
+  const brain = useGraphStore.getState().brain;
+  const graph = brain.graph;
   const queries = useNamedQueryStore.getState().queries;
-  return queryIds.flatMap((queryId) => {
-    const query = queries.find((candidate) => candidate.id === queryId);
-    return query ? [resultIdForNamedQuery(query)] : [];
-  });
-};
-
-/**
- * The Scene's derivation sync runs a new query after the store changes, so its result lands in
- * the registry a moment after `applyPlan` returns. Resolve once every result is there, on abort,
- * or after `RESULT_WAIT_MS` with whatever has arrived.
- */
-const waitForResults = (resultIds: readonly string[], signal: AbortSignal): Promise<void> =>
-  new Promise((resolve) => {
-    const allThere = () => resultIds.every((id) => queryResultRegistry.get(id) !== undefined);
-    if (allThere() || signal.aborted) return resolve();
-    const finish = () => {
-      unsubscribe();
-      clearTimeout(timer);
-      signal.removeEventListener("abort", finish);
-      resolve();
-    };
-    const unsubscribe = queryResultRegistry.subscribe(() => {
-      if (allThere()) finish();
-    });
-    const timer = setTimeout(finish, RESULT_WAIT_MS);
-    signal.addEventListener("abort", finish);
-  });
-
-/** The nodes the plan's results hold (at most the answer's node cap) and the links among them. */
-const drawnNodesAndLinks = (resultIds: readonly string[]): { nodes: AnswerNode[]; links: AnswerLink[] } => {
-  const graph = useGraphStore.getState().brain.graph;
   const ids = new Set<string>();
-  for (const resultId of resultIds) {
-    for (const id of queryResultNodeIds(resultId)) {
+  for (const queryId of queryIds) {
+    const query = queries.find((candidate) => candidate.id === queryId);
+    for (const id of (query && resolveProducerTargets(brain, query)?.nodes) || []) {
       if (ids.size >= ANSWER_LIMITS.nodes) break;
       if (graph.hasNode(id)) ids.add(id);
     }
@@ -188,16 +156,12 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
     }
     if (!current()) return applied;
     // A plan made on the device has no written answer: that is Pro.
-    const resultIds = local ? [] : resultIdsOf(applied.queryIds);
-    if (resultIds.length > 0) await waitForResults(resultIds, controller.signal);
-    if (!current()) return applied;
-    const { nodes, links } = drawnNodesAndLinks(resultIds);
-    if (nodes.length === 0) {
-      set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "none" } } });
-      inFlight = null;
-      return applied;
-    }
     try {
+      const { nodes, links } = drawnNodesAndLinks(local ? [] : applied.queryIds);
+      if (nodes.length === 0) {
+        set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "none" } } });
+        return applied;
+      }
       const { text } = await requestAnswer({ question: prompt, nodes, links }, controller.signal);
       const labels = Object.fromEntries(nodes.map((node) => [node.id, node.label]));
       if (current()) set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "done", text, labels } } });

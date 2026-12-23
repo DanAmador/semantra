@@ -3,6 +3,7 @@ import { generateUUID } from "@semantra/core";
 import type { CompiledPlan } from "./compilePlan";
 
 import type { QueryCommand } from "@/entities/query/command/queryCommand";
+import { remoteQueryIdFor } from "@/entities/query/command/remoteCommandHandler";
 import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
 import { queryHandleSet } from "@/entities/query/lib/queryHelpers";
 import { byQueryResult } from "@/entities/query/model/derivedQuery";
@@ -20,7 +21,7 @@ import { buildOrderedTimeline } from "@/features/scene/sequence/orderedTimeline"
 export interface AppliedPlan {
   queries: number;
   timelines: number;
-  /** The ids of the effect queries it made, whose results are what the plan drew. */
+  /** The ids of the effect and remote queries it ran: what they hold is what the plan drew. */
   queryIds: string[];
 }
 
@@ -52,9 +53,11 @@ export const applyPlan = async (
         queryIds.push(id);
       } else if (command.family === "remote") {
         // A source that finds no route throws: the other steps still run, and the reason is said after.
-        await runQueryCommand(command, context).catch((error: unknown) => {
-          failure ??= error;
-        });
+        await runQueryCommand(command, context)
+          .then(() => queryIds.push(remoteQueryIdFor(command.proposal)))
+          .catch((error: unknown) => {
+            failure ??= error;
+          });
       } else {
         await runQueryCommand(command, context);
       }

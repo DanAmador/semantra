@@ -20,31 +20,33 @@ vi.mock("@/features/scene/camera/resultFraming", () => ({
   claimFrameRequest: (...args: unknown[]) => claimFrameRequest(...args),
 }));
 
-// The real applyPlan, watched. Like the Scene's derivation sync, the real producer then runs each
-// query it made a tick later, so its result lands where the app puts it (`named:<id>`).
+// The real applyPlan, watched. Nothing here runs or registers a query's result: the app does not
+// do that for a plan's pipeline queries either.
 type ApplyPlan = typeof import("@/features/query-planner/applyPlan").applyPlan;
 const applyPlan = vi.fn(async (...args: Parameters<ApplyPlan>) => {
   const real = await vi.importActual<typeof import("@/features/query-planner/applyPlan")>("@/features/query-planner/applyPlan");
-  const applied = await real.applyPlan(...args);
-  setTimeout(() => {
-    for (const query of useNamedQueryStore.getState().queries) {
-      if (applied.queryIds.includes(query.id)) void runNamedQuery(query, { brain: useGraphStore.getState().brain, sourceId: "s" });
-    }
-  }, 0);
-  return applied;
+  return real.applyPlan(...args);
 });
 vi.mock("@/features/query-planner/applyPlan", () => ({
   applyPlan: (...args: Parameters<ApplyPlan>) => applyPlan(...args),
+}));
+
+// The network edge of a remote query: what a source answers.
+const executeRemoteQuery = vi.fn<(...args: unknown[]) => Promise<unknown>>();
+vi.mock("@/entities/query/lib/remoteQueryExecutor", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/entities/query/lib/remoteQueryExecutor")>()),
+  executeRemoteQuery: (...args: unknown[]) => executeRemoteQuery(...args),
 }));
 
 const nodes = [
   { id: "i1", label: "Crash", type: "Issue", properties: { state: "closed" } },
   { id: "i2", label: "Dark mode", type: "Issue", properties: { state: "open" } },
 ];
+let pathContext: Record<string, unknown> = {};
 vi.mock("@/features/query-planner/readPlannerScene", () => ({
   readPlannerScene: () => ({
     scene: { nodes, edgeTypes: [], datasets: [], groupings: [], queries: [], timelines: [], selected: 0 },
-    compileContext: { nodes, kinds: ["Issue"], fields: ["state"], relations: [], selectedNodeIds: [], groups: [] },
+    compileContext: { nodes, kinds: ["Issue"], fields: ["state"], relations: [], selectedNodeIds: [], groups: [], ...pathContext },
   }),
 }));
 
@@ -55,8 +57,8 @@ import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { byKind } from "@/entities/query/model/derivedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistryStore";
-import { runNamedQuery } from "@/entities/query/lib/runNamedQuery";
 import { AnswerError } from "@/features/query-planner/answerClient";
 import { PlannerError } from "@/features/query-planner/planClient";
 import { usePlannerStore } from "@/features/query-planner/plannerStore";
@@ -101,6 +103,8 @@ describe("asking the query planner from the palette", () => {
     applyPlan.mockClear();
     requestAnswer.mockReset();
     claimFrameRequest.mockClear();
+    executeRemoteQuery.mockReset();
+    pathContext = {};
     const brain = createGraphologyBrain();
     brain.mutate.addNode("i1", { id: "i1", label: "Crash", type: "Issue", active: true });
     brain.mutate.addNode("i2", { id: "i2", label: "Dark mode", type: "Issue", active: true });
@@ -147,11 +151,10 @@ describe("asking the query planner from the palette", () => {
     await runPlan();
     await waitFor(() => expect(screen.getByTestId("plan-answer")).toBeTruthy());
     expect(screen.getByText("Highlights every issue.")).toBeTruthy();
-    // What the plan's own query drew, read where the app registers it.
+    // The plan's own query drew them, and it has no registry record to read.
     const { queryIds } = await applyPlan.mock.results[0]!.value;
     expect(queryIds).toHaveLength(1);
-    expect(queryResultRegistry.get(queryIds[0])).toBeUndefined();
-    expect([...queryResultRegistry.get(`named:${queryIds[0]}`)!.nodeIds].sort()).toEqual(["i1", "i2"]);
+    expect(queryResultRegistry.get(`named:${queryIds[0]}`)).toBeUndefined();
     expect(requestAnswer.mock.calls[0]![0]).toMatchObject({
       question: "highlight the issues",
       nodes: [{ id: "i1", label: "Crash", kind: "Issue" }, { id: "i2" }],
@@ -163,6 +166,36 @@ describe("asking the query planner from the palette", () => {
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[1]!);
     expect(claimFrameRequest).toHaveBeenCalledWith(["i2"]);
+  });
+
+  it("answers from what a source fetched when the plan's path is found there", async () => {
+    pathContext = { sceneRoute: () => false, pathHost: { connector: { id: "wikidata" }, sourceId: "s", sourceName: "Wikidata" } };
+    const fetched = { nodes: [{ id: "i1", label: "Crash" }, { id: "r1", label: "Release" }], edges: [] };
+    executeRemoteQuery.mockResolvedValue({ inSceneIds: new Set(["i1"]), materializableIds: new Set(["r1"]), payload: fetched });
+    const spawnSubgraph = useSceneDataSourceStore.getState().spawnSubgraph;
+    useSceneDataSourceStore.setState({
+      spawnSubgraph: async () => {
+        useGraphStore.getState().brain.mutate.addNode("r1", { id: "r1", label: "Release", type: "Release", active: true });
+      },
+    });
+    requestAnswer.mockResolvedValue({ text: "Through [n:r1].", cited: ["r1"] });
+    requestPlanTurn.mockResolvedValue({
+      kind: "plan",
+      plan: {
+        ...drawPlan,
+        label: "Path between them",
+        steps: [{ step: "path", from: { op: "entity", label: "Crash" }, to: { op: "entity", label: "Dark mode" } }],
+      },
+      continuation: "c",
+    });
+    render(<CommandPaletteContent sourceId="s" query="how are they connected" setQuery={() => {}} />);
+    fireEvent.keyDown(composer(), { key: "Enter", metaKey: true });
+    await waitFor(() => expect(screen.getByText("Path between them")).toBeTruthy());
+    fireEvent.keyDown(composer(), { key: "Enter" });
+
+    expect((await screen.findByRole("button", { name: "Release" })).closest("p")!.textContent).toBe("Through Release.");
+    expect(requestAnswer.mock.calls[0]![0]).toMatchObject({ nodes: [{ id: "i1" }, { id: "r1", label: "Release" }] });
+    useSceneDataSourceStore.setState({ spawnSubgraph });
   });
 
   it("asks a suggested question when it is clicked", async () => {
