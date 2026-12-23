@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "test": "pnpm -r --if-present test",
     "test:release": "node --test scripts/*.test.mjs",
+    "e2e:obsidian": "pnpm --filter @semantra/obsidian-e2e e2e",
     "bump": "node scripts/version.mjs"
   },
   "devDependencies": {

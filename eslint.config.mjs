@@ -480,12 +480,18 @@ export const semantraConfig = (root = here, open = "") => {
         `${at("obsidian-plugin")}/scripts/**/*.{mjs,js,cjs}`,
         `${at("obsidian-plugin")}/*.mjs`,
         `${at("cli")}/*.mjs`,
+        `${at("obsidian-e2e")}/**/*.mjs`,
       ],
       languageOptions: {
         globals: {
           ...globals.node,
         },
       },
+    },
+    {
+      // The Obsidian end-to-end checks: mocha's own words, and functions that run inside Obsidian's page.
+      files: [`${at("obsidian-e2e")}/specs/**/*.mjs`],
+      languageOptions: { globals: { ...globals.browser, ...globals.mocha } },
     },
     eslintConfigPrettier,
   ];

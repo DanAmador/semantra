@@ -106,7 +106,12 @@ shared graph code (`packages/core`) and the `semantra` command line (`packages/c
 pnpm install
 pnpm build      # the plugin's release files, in packages/obsidian-plugin/dist/public/
 pnpm test
+pnpm e2e:obsidian                    # opens a separate Obsidian on a throwaway vault and checks the plugin
+pnpm e2e:obsidian --edition=public   # the same, on the store build
 ```
+
+The first `e2e:obsidian` downloads Obsidian, about 650 MB, into your system's cache folder. Set
+`SEMANTRA_OWNER_VAULT` to your own vault's folder and a run that would touch it is refused.
 
 Bug reports and ideas are welcome as [issues](https://github.com/DanAmador/semantra/issues); see
 [CONTRIBUTING.md](CONTRIBUTING.md). Semantra is licensed under the
