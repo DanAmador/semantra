@@ -57,12 +57,18 @@ const PATH_FIELDS = [
 
 const CONTAINMENT_RELATIONS = GRAPHIFY_HIERARCHY_CONFIG.containmentRelations ?? [];
 
-/** The node field holding a file path, or null when no node carries one. */
+/**
+ * The node field holding a file path, or null when no node carries one. Of several, the one most
+ * nodes carry, so a property a few notes add (`source_file`) never takes the folders from the rest.
+ */
 export const detectPathField = (nodes: readonly GroupingNodeInput[]): string | null => {
+  let best: string | null = null;
+  let most = 0;
   for (const field of PATH_FIELDS) {
-    if (nodes.some((node) => directoryLevels(node, field) !== null)) return field;
+    const carriers = nodes.filter((node) => directoryLevels(node, field) !== null).length;
+    if (carriers > most) [best, most] = [field, carriers];
   }
-  return null;
+  return best;
 };
 
 interface FieldStats {

@@ -43,7 +43,9 @@ describe("OBSIDIAN_READY_MAPPING", () => {
     expect(read.result.payload.nodes).toHaveLength(3);
     const map = read.result.payload.nodes.find((node) => node.label === "Map")!;
     expect(map.properties?.status).toBe("open");
-    expect(map.properties?.path).toBeUndefined();
+    // A note keeps its path, which folder grouping reads (311); a folder's is its id alone.
+    expect(map.properties?.path).toBe("map.md");
+    expect(read.result.payload.nodes.find((node) => node.label === "issues")!.properties?.path).toBeUndefined();
   });
 
   it("reads contains as containment, so the Dataset has a Hierarchy", () => {
@@ -125,15 +127,15 @@ describe("OBSIDIAN_READY_MAPPING", () => {
     expect(group.properties?.path).toBeUndefined();
   });
 
-  it("keeps a note's own id, kind and label out of its properties, for the kinds it names", () => {
+  it("keeps a note's kind and label out of its properties, for the kinds it names, and its path in", () => {
     const read = readGraphFilesWith(FILES, OBSIDIAN_READY_MAPPING);
     const map = read.result.payload.nodes.find((node) => node.label === "Map")!;
     // `group` stays: it is the folder a note sits in, a property people group by.
-    expect(map.properties).toEqual({ group: "", status: "open" });
+    expect(map.properties).toEqual({ path: "map.md", group: "", status: "open" });
     expect(map.type).toBe("task");
   });
 
-  it("reads the owner's tracker's grilling and prototype notes like its tasks, id and label kept out of properties", () => {
+  it("reads the owner's tracker's grilling and prototype notes like its tasks", () => {
     const bundle = {
       ...BUNDLE,
       nodes: [
@@ -143,8 +145,8 @@ describe("OBSIDIAN_READY_MAPPING", () => {
       links: [{ source: "g.md", target: "p.md", relation: "links_to" }],
     };
     const read = readGraphFilesWith([{ name: "V.vault.json", json: bundle as unknown }], OBSIDIAN_READY_MAPPING);
-    for (const label of ["G", "P"]) {
-      expect(read.result.payload.nodes.find((node) => node.label === label)!.properties).toEqual({ group: "", status: "open" });
+    for (const [label, path] of [["G", "g.md"], ["P", "p.md"]]) {
+      expect(read.result.payload.nodes.find((node) => node.label === label)!.properties).toEqual({ path, group: "", status: "open" });
     }
   });
 

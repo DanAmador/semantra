@@ -21,10 +21,11 @@ import { RelationRowMenu } from "@/features/scene/ui/filters/RelationRowMenu";
 import { ROW_MAIN_ATTR } from "@/features/scene/ui/filters/RowMenu";
 import { TabLookMenu } from "@/features/scene/ui/filters/TabLookMenu";
 import { GroupsFilter, useShownGroupingLine } from "@/features/shell/console/GroupsFilter";
-import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { useSceneChromeStore } from "@/features/shell/zones/sceneChromeStore";
 import { FOLDED_ICON_CLASS } from "@/features/shell/zones/sceneZones";
 import { tourAnchorProps } from "@/features/tour/tourAnchors";
+import { useIsPhone } from "@/shared/hooks/useIsPhone";
+import { getHost } from "@/shared/host/currentHost";
 import { cn } from "@/shared/lib/utils";
 import { ColorField } from "@/shared/ui";
 
@@ -122,10 +123,14 @@ export const KindLegend = ({ className }: KindLegendProps) => {
 
   const kinds = useMemo(() => {
     const names = new Set<string>([...nodeTags, ...availableByKind.keys()]);
+    // In a host pane (ticket 311) a kind no node has any more (a `Type:` line taken out) gets no
+    // row, unless it is switched off: that row is the way to switch it on again.
+    const inHostPane = getHost().preferredLayout === "thin";
     return [...names]
       .map((kind) => ({ kind, count: availableByKind.get(kind) ?? 0 }))
+      .filter(({ kind, count }) => !inHostPane || count > 0 || inactiveNodeKinds.has(kind))
       .sort((a, b) => b.count - a.count || a.kind.localeCompare(b.kind));
-  }, [nodeTags, availableByKind]);
+  }, [nodeTags, availableByKind, inactiveNodeKinds]);
 
   const availableByLink = useMemo(() => {
     const counts = new Map<string, number>();

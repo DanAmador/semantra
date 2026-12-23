@@ -92,9 +92,11 @@ import { useInteractionHubStore } from "@/features/interaction/state/interaction
 import { useSelectionStore } from "@/features/interaction/state/selectionStore";
 import { SCENE_CHROME_MUTED_COLOR, SCENE_NODE_TYPE_PALETTE, SCENE_THEMES } from "@/features/scene/canvas/sceneTheme";
 import { useGraphVisualStyleStore } from "@/features/scene/graph/style/graphVisualStyleStore";
+import { DEFAULT_SCENE_LOOK } from "@/features/scene/graph/style/sceneLook";
 import { useSceneChromeStore } from "@/features/shell/zones/sceneChromeStore";
 import { SceneFitProvider, fitForWidth } from "@/features/shell/zones/sceneFit";
-import { DEFAULT_SCENE_LOOK } from "@/features/scene/graph/style/sceneLook";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 import { useThemeStore } from "@/shared/lib/theme/themeStore";
 import { installCommandPaletteDom } from "@/shared/test/commandPaletteDom";
 
@@ -147,6 +149,35 @@ const renderExpanded = () => {
   render(<KindLegend />);
   fireEvent.click(screen.getByRole("button", { name: OPEN_FILTERS }));
 };
+
+describe("a kind no node has any more (311)", () => {
+  // The schema still names "city" (the mock above); no node is one.
+  beforeEach(() => {
+    availableByKind.delete("city");
+  });
+
+  it("gets no row in a host pane", () => {
+    const undo = setHost({ ...browserHost, preferredLayout: "thin" });
+    renderExpanded();
+    expect(screen.getByText("human")).not.toBeNull();
+    expect(screen.queryByText("city")).toBeNull();
+    undo();
+  });
+
+  it("keeps its row in a host pane while it is switched off, the way to switch it on again", () => {
+    const undo = setHost({ ...browserHost, preferredLayout: "thin" });
+    mockInactiveNodeKinds = new Set(["city"]);
+    render(<KindLegend />);
+    fireEvent.click(screen.getByRole("button", { name: "Filters, 1 hidden. Open the Filters" }));
+    expect(screen.getByText("city")).not.toBeNull();
+    undo();
+  });
+
+  it("keeps its row in the web app", () => {
+    renderExpanded();
+    expect(screen.getByText("city")).not.toBeNull();
+  });
+});
 
 describe("KindLegend Consolidated Filters Panel", () => {
   it("is folded by default: one Shapes button carrying the filters tour anchor (DX31, R12)", () => {

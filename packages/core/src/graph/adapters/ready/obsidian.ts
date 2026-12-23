@@ -1,10 +1,17 @@
 import type { MappingKindReading } from "../graphFiles";
 import type { ReadyMapping } from "../readyMappings";
 
-/** What every kind of a vault reads alike: `path` and `kind` the node's own, `label` its name. */
+/** The kinds that are files of the vault, so they sit in a folder. A note of its own `Type:` is one too. */
+const FILE_KINDS = new Set(["note", "file", "task", "research", "grilling", "prototype", "canvas"]);
+
+/**
+ * What every kind of a vault reads alike: `kind` the node's own, `label` its name. A file keeps its
+ * `path` as a property, since folder grouping reads it (a kind this list does not name keeps it
+ * anyway); any other node's `path` is its own.
+ */
 const reading = (kind: string): MappingKindReading => ({
   kind,
-  roles: { path: "hide", kind: "hide", label: "name", group: "group" },
+  roles: { ...(FILE_KINDS.has(kind) ? {} : { path: "hide" as const }), kind: "hide", label: "name", group: "group" },
 });
 
 /**
@@ -48,11 +55,11 @@ export const OBSIDIAN_READY_MAPPING: ReadyMapping = {
     },
     readings: {
       // The kinds `readVault` always makes (a folder, a plain note, a tag, a plain file) and the ones a tracker
-      // vault names with its `Type:` line. Each reads its `path` (the id) and `kind` as the node's
-      // own and its `label` as its name; without it they would also sit among the node's properties,
-      // the id twice over. A kind is only hidden here by name, so a vault's own `Type:` beyond these
-      // keeps them as properties: harmless, and the Mapping stays a fixed value (a Ready mapping
-      // is plain data, it cannot read the kinds off the file).
+      // vault names with its `Type:` line. Each reads its `kind` as the node's own and its `label` as
+      // its name; a node that is no file also hides its `path` (the id). A kind is only read here by
+      // name, so a vault's own `Type:` beyond these keeps `kind` and `path` as properties: harmless,
+      // and the Mapping stays a fixed value (a Ready mapping is plain data, it cannot read the kinds
+      // off the file).
       // `grilling` and `prototype` are the owner's tracker's other `Type:`s (research, prototype,
       // grilling, task), so they read alike before a vault that has them is ever loaded.
       kinds: [
