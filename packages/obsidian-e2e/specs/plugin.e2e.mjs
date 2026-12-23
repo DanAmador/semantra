@@ -26,7 +26,8 @@ const BIG = Boolean(process.env.SEMANTRA_E2E_BIG);
 
 /** A note to open the menu on. */
 const NOTE = BIG ? "area-00/topic-00/note-0.md" : "Travel/Lisbon.md";
-const NOTE_NAME = NOTE.split("/").at(-1).replace(/\.md$/, "");
+/** The name the graph shows for it: its heading (`Note 0` in the big vault), which search and the Inspector go by. */
+const NOTE_TITLE = BIG ? "Note 0" : "Lisbon";
 
 /** The vault's links between notes that exist, each pair once: 6 from each of the 4 index notes, 4 from each of the other 24. */
 const LINKS = 4 * 6 + 24 * 4;
@@ -129,9 +130,11 @@ const selectNote = async () => {
   await browser.keys("/");
   const input = await $('textarea[aria-label="Query composer"]');
   await input.waitForDisplayed({ timeoutMsg: "The search did not open." });
-  await input.setValue(NOTE_NAME);
-  await browser.pause(700);
-  await browser.keys("Enter");
+  await input.setValue(NOTE_TITLE);
+  // The row of this very file: other names match too, and 5,000 notes take a while to be searched.
+  const row = await $(`[cmdk-item][data-value^="scene-node:"][data-value$="${NOTE}"]`);
+  await row.waitForDisplayed({ timeout: PATIENCE, timeoutMsg: `The search offered no row for ${NOTE}.` });
+  await row.click();
   await input.waitForDisplayed({ reverse: true });
 };
 
@@ -302,7 +305,9 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
         const faults = await browser.execute(panelFaults, id);
         if (id === "node-details") {
           const text = await $(`.semantra-root [data-semantra-panel="${id}"]`).getText();
-          if (!text.includes(NOTE_NAME)) faults.push("it does not show the chosen note");
+          // A crashed Panel says why under its folded Details, which only textContent reads.
+          const said = () => browser.execute((panel) => document.querySelector(`.semantra-root [data-semantra-panel="${panel}"]`)?.closest(".dv-view")?.textContent.slice(0, 900), id);
+          if (!text.includes(NOTE_TITLE)) faults.push(`it does not show the chosen note, it says: ${await said()}`);
           if (/\b\d{12,}\b/.test(text)) faults.push("it shows a raw time");
           if (/imported-[\w-]+/.test(text)) faults.push("it shows the source's id");
         }

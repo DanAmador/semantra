@@ -117,6 +117,24 @@ describe("analyzeGraphCleanup", () => {
 
     expect(analyzeGraphCleanup(brain).nodeIds).toEqual(["a"]);
   });
+
+  // The Inspector asks this on every open: thousands of linked notes overflowed the call stack (obsidian-launch 309).
+  it("walks a ring and a chain of thousands of notes without running out of stack", () => {
+    const size = 12_000;
+    const ring = Array.from({ length: size }, (_, index) => `r${index}`);
+    const chain = Array.from({ length: size }, (_, index) => `c${index}`);
+    const brain = brainWith(
+      [...ring, ...chain],
+      [
+        ...ring.map((id, index) => [`ring-${index}`, id, ring[(index + 1) % size]!] as const),
+        ["ring-chain", "r0", "c0"],
+        ...chain.slice(1).map((id, index) => [`chain-${index}`, chain[index]!, id] as const),
+      ]
+    );
+
+    const { branches } = analyzeGraphCleanup(brain);
+    expect(branches.map(({ anchorId, nodeIds, edgeKeys }) => [anchorId, nodeIds.length, edgeKeys.length])).toEqual([["r0", size, size]]);
+  });
 });
 
 describe("cleanUpGraph", () => {

@@ -161,24 +161,33 @@ const bridgeKeysFor = (
   const discovered = new Map<string, number>();
   const low = new Map<string, number>();
   const bridges = new Set<string>();
-  const visit = (nodeId: string, parentId: string | undefined): void => {
+  // Its own stack, not recursion: the walk goes as deep as the graph has nodes, and thousands of
+  // linked notes overflowed the browser's call stack (obsidian-launch 309).
+  const enter = (nodeId: string, parentId: string | undefined) => {
     clock += 1;
     discovered.set(nodeId, clock);
     low.set(nodeId, clock);
-    for (const neighborId of adjacency.get(nodeId) ?? []) {
-      if (neighborId === parentId) continue;
-      if (!discovered.has(neighborId)) {
-        visit(neighborId, nodeId);
-        low.set(nodeId, Math.min(low.get(nodeId)!, low.get(neighborId)!));
-        if (low.get(neighborId)! > discovered.get(nodeId)!) {
-          bridges.add(relationshipKey(nodeId, neighborId));
-        }
-      } else {
-        low.set(nodeId, Math.min(low.get(nodeId)!, discovered.get(neighborId)!));
-      }
-    }
+    return { nodeId, parentId, neighbors: (adjacency.get(nodeId) ?? new Set<string>()).values() };
   };
-  for (const nodeId of component) if (!discovered.has(nodeId)) visit(nodeId, undefined);
+  for (const start of component) {
+    if (discovered.has(start)) continue;
+    const path = [enter(start, undefined)];
+    while (path.length > 0) {
+      const { nodeId, parentId, neighbors } = path.at(-1)!;
+      const next = neighbors.next();
+      if (!next.done) {
+        const neighborId = next.value;
+        if (neighborId === parentId) continue;
+        if (discovered.has(neighborId)) low.set(nodeId, Math.min(low.get(nodeId)!, discovered.get(neighborId)!));
+        else path.push(enter(neighborId, nodeId));
+        continue;
+      }
+      path.pop();
+      if (parentId === undefined) continue;
+      low.set(parentId, Math.min(low.get(parentId)!, low.get(nodeId)!));
+      if (low.get(nodeId)! > discovered.get(parentId)!) bridges.add(relationshipKey(parentId, nodeId));
+    }
+  }
   return bridges;
 };
 
@@ -258,44 +267,47 @@ export const analyzeGraphCleanup = (brain: GraphologyBrain): GraphCleanupAnalysi
     const rootBlockId = blockByNode.get(highestDegreeNode(component, adjacency));
     if (rootBlockId === undefined) continue;
 
-    const subtree = (blockId: number, parentId: number | undefined) => {
-      const block = blocks[blockId]!;
-      const nodeIds = [...block.nodeIds];
-      const edgeKeys = [...block.edgeKeys];
-      // A high-degree node is part of the readable backbone, not merely a
-      // branch member. Without this, a second hub (Human) hanging off the
-      // highest-degree root (Jesus) is swallowed with all of its leaves.
-      let retained = block.nodeIds.some(
-        (nodeId) => pinnedNodeIds.has(nodeId) || (adjacency.get(nodeId)?.size ?? 0) >= RETAINED_HUB_MIN_DEGREE
-      );
+    // The blocks as a tree under the root's, parents first. Loops, not recursion: a chain of
+    // thousands of notes is as deep as it is long.
+    const tree: Array<{ blockId: number; parent: number; incoming: VisibleRelationship | null; children: number[]; retained: boolean }> = [
+      { blockId: rootBlockId, parent: -1, incoming: null, children: [], retained: true },
+    ];
+    for (let at = 0; at < tree.length; at += 1) {
+      const { blockId, parent, children } = tree[at]!;
       for (const child of neighbors.get(blockId) ?? []) {
-        if (child.blockId === parentId) continue;
-        const childSubtree = subtree(child.blockId, blockId);
-        nodeIds.push(...childSubtree.nodeIds);
-        edgeKeys.push(...childSubtree.edgeKeys, ...child.relationship.edgeKeys);
-        retained ||= childSubtree.retained;
+        if (child.blockId === tree[parent]?.blockId) continue;
+        children.push(tree.length);
+        // A high-degree node is part of the readable backbone, not merely a
+        // branch member. Without this, a second hub (Human) hanging off the
+        // highest-degree root (Jesus) is swallowed with all of its leaves.
+        const retained = blocks[child.blockId]!.nodeIds.some(
+          (nodeId) => pinnedNodeIds.has(nodeId) || (adjacency.get(nodeId)?.size ?? 0) >= RETAINED_HUB_MIN_DEGREE
+        );
+        tree.push({ blockId: child.blockId, parent: at, incoming: child.relationship, children: [], retained });
       }
-      return { nodeIds: nodeIds.sort(), edgeKeys: edgeKeys.sort(), retained };
-    };
+    }
+    // A block that leads to a retained one is retained too.
+    for (let at = tree.length - 1; at > 0; at -= 1) if (tree[at]!.retained) tree[tree[at]!.parent]!.retained = true;
 
-    const inspect = (blockId: number, parentId: number, incoming: VisibleRelationship): void => {
-      const candidate = subtree(blockId, parentId);
-      if (!candidate.retained) {
-        const [left, right] = incoming.nodes;
-        branches.push({
-          anchorId: blockByNode.get(left) === parentId ? left : right,
-          nodeIds: candidate.nodeIds,
-          edgeKeys: [...candidate.edgeKeys, ...incoming.edgeKeys].sort(),
-        });
-        return;
+    for (const top of tree) {
+      // Each branch starts where the retained backbone ends.
+      if (top.retained || !tree[top.parent]!.retained) continue;
+      const nodeIds: string[] = [];
+      const edgeKeys: string[] = [];
+      const stack = [top];
+      while (stack.length > 0) {
+        const { blockId, incoming, children } = stack.pop()!;
+        for (const nodeId of blocks[blockId]!.nodeIds) nodeIds.push(nodeId);
+        for (const edgeKey of blocks[blockId]!.edgeKeys) edgeKeys.push(edgeKey);
+        for (const edgeKey of incoming!.edgeKeys) edgeKeys.push(edgeKey);
+        for (const child of children) stack.push(tree[child]!);
       }
-      for (const child of neighbors.get(blockId) ?? []) {
-        if (child.blockId !== parentId) inspect(child.blockId, blockId, child.relationship);
-      }
-    };
-
-    for (const child of neighbors.get(rootBlockId) ?? []) {
-      inspect(child.blockId, rootBlockId, child.relationship);
+      const [left, right] = top.incoming!.nodes;
+      branches.push({
+        anchorId: blockByNode.get(left) === tree[top.parent]!.blockId ? left : right,
+        nodeIds: nodeIds.sort(),
+        edgeKeys: edgeKeys.sort(),
+      });
     }
   }
 
