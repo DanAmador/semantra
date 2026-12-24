@@ -187,6 +187,12 @@ describe("foldedNameKeys (scene-ux 091)", () => {
     expect(names([])).toEqual([]);
     expect(names(["app"])).toEqual(["app"]);
     expect(names(["Alpha", "lib"])).toEqual(["Alpha", "lib"]);
+
+    // In a host's pane the Groups inside a folded one lose their names too.
+    const app = new Set([groupOf("app")]);
+    const inside = entries.filter((entry) => foldedNameKeys(model, entries, app, true).has(entry.key)).map((entry) => entry.text);
+    expect(inside).toContain("Alpha");
+    expect(inside).not.toContain("lib");
   });
 });
 

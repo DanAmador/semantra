@@ -29,6 +29,7 @@ import {
 } from "@/features/scene/derivation/pathFocus";
 import { useRecentResultGlowStore } from "@/features/scene/derivation/recentResultGlowStore";
 import { resolveProducerTargets } from "@/features/scene/derivation/resolveProducerTargets";
+import { getHost } from "@/shared/host/currentHost";
 import { useHostActiveNoteStore } from "@/shared/store/hostActiveNoteStore";
 import { useHostShownStore } from "@/shared/store/hostShownStore";
 import { useLabelStore } from "@/shared/store/labelStore";
@@ -380,6 +381,8 @@ const TRANSIENT_QUERY_REGISTRY: TransientQuerySpec[] = [
           queryId: SYSTEM_FOLD_HIDE_QUERY_ID,
           action: "hide",
           target: "both",
+          // In a host's pane a selection's dim would draw the members again, and their outline.
+          final: getHost().preferredLayout === "thin",
           enabled: true,
           origin: "system",
           transient: true,

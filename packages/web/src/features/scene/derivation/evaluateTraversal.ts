@@ -129,6 +129,8 @@ export function evaluateTraversal(
   // Last appearance action assigned per node/edge (later queries overwrite earlier).
   const nodeWinner = new Map<string, Action>();
   const edgeWinner = new Map<string, Action>();
+  const finalNodes = new Set<string>();
+  const finalEdges = new Set<string>();
 
   let normalizedBindings: ActionBinding[];
   let queryMap: Map<string, Query>;
@@ -228,12 +230,16 @@ export function evaluateTraversal(
     const target = binding.target ?? "nodes";
     if (target === "nodes" || target === "both") {
       for (const nodeId of targets.nodes) {
+        if (finalNodes.has(nodeId)) continue;
         nodeWinner.set(nodeId, binding.action as Action);
+        if (binding.final) finalNodes.add(nodeId);
       }
     }
     if (target === "edges" || target === "both") {
       for (const edgeKey of targets.edges) {
+        if (finalEdges.has(edgeKey)) continue;
         edgeWinner.set(edgeKey, binding.action as Action);
+        if (binding.final) finalEdges.add(edgeKey);
       }
     }
   }

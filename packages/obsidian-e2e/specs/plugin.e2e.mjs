@@ -526,6 +526,170 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     await backToWholeVault();
   });
 
+  /** Runs inside Obsidian: the Groups whose name is written on the graph, each by its `data-territory-name`. */
+  const groupNames = () =>
+    [...document.querySelectorAll(".semantra-root [data-territory-name]")]
+      .filter((name) => name.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      .map((name) => name.dataset.territoryName)
+      .sort();
+
+  /** Waits until the names on the graph pass `test`. */
+  const namesBecome = async (test, message) => {
+    let names = [];
+    await browser.waitUntil(async () => test((names = await browser.execute(groupNames))), { timeout: PATIENCE }).catch(() => {
+      throw new Error(`${message} The graph names ${JSON.stringify(names)}.`);
+    });
+    // The graph and its camera come to rest, for the next click and the picture.
+    await browser.pause(BIG ? 10_000 : 3_000);
+    return names;
+  };
+
+  /** The names once the graph has been built: the same ones for a while, as Obsidian indexes and the graph rearranges. */
+  const settledNames = async () => {
+    let last = "";
+    let names = [];
+    await browser.waitUntil(
+      async () => {
+        names = await browser.execute(groupNames);
+        const now = JSON.stringify(names);
+        const same = names.length > 0 && now === last;
+        last = now;
+        return same;
+      },
+      { timeout: PATIENCE, interval: BIG ? 15_000 : 1_000, timeoutMsg: "The Groups' names never settled." },
+    );
+    return names;
+  };
+
+  const click = ({ x, y }) => browser.action("pointer").move({ x, y, origin: "viewport" }).pause(200).down({ button: 0 }).up({ button: 0 }).perform();
+
+  /** The middle of a Group's name, once it is in the window and has stopped moving with the graph. */
+  const restingName = async (name) => {
+    let last;
+    await browser.waitUntil(
+      async () => {
+        const now = await browser.execute((key) => {
+          const box = document.querySelector(`.semantra-root [data-territory-name="${key}"]`).getBoundingClientRect();
+          const x = Math.round(box.x + box.width / 2);
+          const y = Math.round(box.y + box.height / 2);
+          return { x, y, onScreen: x > 0 && y > 0 && x < window.innerWidth && y < window.innerHeight };
+        }, name);
+        const still = now.onScreen && last && Math.abs(now.x - last.x) <= 1 && Math.abs(now.y - last.y) <= 1;
+        last = now;
+        return still;
+      },
+      { timeout: PATIENCE, interval: 1_000, timeoutMsg: `${name} never came to rest on screen.` },
+    );
+    return last;
+  };
+
+  /**
+   * The point of the only hub: the spot whose right-click menu opens a Group. A hub is a large disc where
+   * its links meet, or it stands apart from the other notes, so the drawn spots with the most around them
+   * and the outermost ones are tried in turn, one to a neighbourhood.
+   */
+  const findHub = async () => {
+    const drawn = await browser.execute(drawnPixels, true);
+    const near = (a, b, within) => Math.abs(a.x - b.x) <= within && Math.abs(a.y - b.y) <= within;
+    const dense = drawn.map((point) => ({ ...point, around: drawn.filter((other) => near(point, other, 18)).length })).sort((a, b) => b.around - a.around);
+    const outermost = [(a, b) => a.y - b.y, (a, b) => b.y - a.y, (a, b) => a.x - b.x, (a, b) => b.x - a.x].map((order) => [...drawn].sort(order));
+    const ranked = dense.flatMap((point, index) => [...outermost.map((list) => list[index]), point]);
+    const tried = [];
+    for (const point of ranked) {
+      if (tried.some((other) => near(point, other, 16))) continue;
+      tried.push(point);
+      if ((await menuAt(point, BIG ? 200 : 0))?.includes("Open the Group")) return point;
+    }
+    throw new Error(`None of ${tried.length} drawn spots is the collapsed Group's hub.`);
+  };
+
+  /**
+   * Clicks the collapsed Group's written name, "Name · count", above its hub. The name is drawn on the
+   * graph's canvas, so it has no element: the points tried are well to either side of the hub, where only
+   * the name, much wider than the hub, can answer.
+   */
+  const clickHubName = async (expanded) => {
+    const hub = await findHub();
+    for (const up of [22, 28, 16, 34]) {
+      for (const aside of [28, -28]) {
+        await click({ x: hub.x + aside, y: hub.y - up });
+        const done = await browser
+          .waitUntil(async () => expanded(await browser.execute(groupNames)), { timeout: BIG ? 10_000 : 3_000 })
+          .then(() => true, () => false);
+        if (done) return;
+        // A miss may have selected what lay there. Esc only then: an unused Esc leaves the pane.
+        if (await $(".semantra-root").$("button*=Inspect").isDisplayed()) await browser.keys("Escape");
+      }
+    }
+    throw new Error("No click on the collapsed Group's name expanded it.");
+  };
+
+  /** Clicks a row of the graph's own menu, which a right-click on empty canvas opens. */
+  const fromGraphMenu = async (label) => {
+    for (const point of await canvasPoints()) {
+      await rightClick(point, BIG ? 200 : 0);
+      const text = await browser.waitUntil(() => browser.execute(menuText), { timeout: 500, interval: 50 }).catch(() => null);
+      if (text === null) continue;
+      if (menuKind(text) === "graph") {
+        const row = await $('[role="menu"]:not(.menu)').$(`[role="menuitem"]*=${label}`);
+        assert.equal(await row.getAttribute("aria-disabled"), null, `${label} is greyed out.`);
+        return row.click();
+      }
+      await browser.keys("Escape");
+      await browser.waitUntil(async () => (await browser.execute(menuText)) === null, { timeout: 5_000 });
+    }
+    throw new Error("No point of the Scene opened the graph's menu.");
+  };
+
+  it("collapses a Group on one click of its name, opens it on a second, and opens its colours from its dot", async function () {
+    // On 5,000 notes each look at the graph takes seconds.
+    if (BIG) this.timeout(5 * PATIENCE);
+    await openFullWidth();
+    await sceneDraws("before a Group is collapsed");
+    const all = await settledNames();
+    const name = all[0];
+    // A nested folder is named by its own name from afar and by its subfolders' from near.
+    const id = name.slice(2);
+    const shows = (names) => names.some((key) => key.slice(2).split("|")[0] === id);
+    const others = (names) => !shows(names) && names.length > 0;
+
+    await click(await restingName(name));
+    await namesBecome(others, `One click on ${name} did not collapse it.`);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "group-collapsed.png"));
+    // The second click is on the name the collapsed Group has now: its hub's, "Name · count".
+    await clickHubName(shows);
+    await namesBecome(shows, `A second click did not expand ${name}.`);
+    // A click on a name selects nothing, so no selection bar comes up.
+    assert.equal(await $(".semantra-root").$("button*=Inspect").isDisplayed(), false, "A click on a Group's name selected a note.");
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "group-expanded.png"));
+
+    await fromGraphMenu("Collapse all");
+    await namesBecome((names) => names.length === 0, "Collapse all left Groups open.");
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "all-collapsed.png"));
+    await fromGraphMenu("Expand all");
+    await namesBecome(shows, "Expand all did not open the Groups.");
+
+    // "Similar is starting" can lie over this button for minutes, so press it from the page.
+    const filters = await $(".semantra-root [aria-label='Filters. Open the Filters']");
+    await browser.execute((button) => button.click(), filters);
+    await $(".semantra-root").$("button*=Groups").click();
+    const rows = await $(".semantra-root ul[aria-label=Groups]");
+    await rows.waitForDisplayed({ timeoutMsg: "Filters shows no Groups." });
+    await rows.$("button[data-swatch]").click();
+    const picker = await $("[data-testid=color-field-picker]");
+    await picker.waitForDisplayed({ timeoutMsg: "A click on a Group's colour dot did not open its colours." });
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "group-colours.png"));
+    await browser.keys("Escape");
+    await picker.waitForDisplayed({ reverse: true });
+
+    // The same Group's row: a click collapses it and a second expands it.
+    const row = await rows.$(`[data-row-main]*=${id.split(/[:/]/).pop()}`);
+    await row.click();
+    await namesBecome(others, "One click on a Group's row did not collapse it.");
+    await row.click();
+    await namesBecome(shows, "A second click on a Group's row did not expand it.");
+  });
+
   /** The View menu of the pane, open. */
   const openViewMenu = async () => {
     await $('.semantra-root button[aria-label="View"]').click();

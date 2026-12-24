@@ -25,6 +25,8 @@ import {
   collapseCommunities,
   communityFoldOf,
   expandCommunities,
+  foldEvery,
+  layerFoldOf,
 } from "@/features/interaction/lib/communityFold";
 import {
   expandNodesBatched,
@@ -40,6 +42,7 @@ import { useActiveSelectedIds } from "@/features/interaction/state/selectedIds";
 import { groupNotesByMeaning, noteGroupCountOf, noteGroupsReadiness } from "@/features/scene/query-explorer/noteGroupsDoor";
 import { CAPTURE_LABEL, captureSceneBlock, useCaptureState } from "@/features/scene/sequence/captureSceneBlock";
 import { addSemanticSinkAt } from "@/features/scene/ui/semanticSinkInteractions";
+import { getHost } from "@/shared/host/currentHost";
 import { useSimulationConfigStore } from "@/shared/store";
 
 
@@ -79,6 +82,11 @@ export const CanvasMenu = ({ worldPosition, screenPosition, onClose }: CanvasMen
   // (ticket semantra/supernodes/050). A clean up already made is expanded first, so it is never stranded.
   const queries = useNamedQueryStore((state) => state.queries);
   const communityFold = useMemo(() => (cleanupActive ? null : communityFoldOf(brain, queries)), [brain, queries, cleanupActive]);
+  // In a host's pane any other Grouping has Collapse all too: every Group into its hub.
+  const paneFold = useMemo(
+    () => (cleanupActive || communityFold || getHost().preferredLayout !== "thin" ? null : layerFoldOf(brain, queries)),
+    [brain, queries, cleanupActive, communityFold]
+  );
 
   // "Group by meaning" is offered for each open Dataset that has meaning, or has it on the way.
   const attachedSources = useSceneDataSourceStore((state) => state.attachedSources);
@@ -132,6 +140,11 @@ export const CanvasMenu = ({ worldPosition, screenPosition, onClose }: CanvasMen
 
   const handleExpandCommunities = () => {
     if (communityFold) void expandCommunities(communityFold);
+    onClose();
+  };
+
+  const handleFoldEvery = (collapsed: boolean) => {
+    if (paneFold) void foldEvery(paneFold, collapsed);
     onClose();
   };
 
@@ -241,7 +254,20 @@ export const CanvasMenu = ({ worldPosition, screenPosition, onClose }: CanvasMen
             : "Expand"}
         </MenuItem>,
       ]
-    : [cleanupItem];
+    : paneFold
+      ? [
+          <MenuItem key="collapse" onClick={() => handleFoldEvery(true)} disabled={paneFold.layer === paneFold.rungs && !paneFold.own}>
+            Collapse all
+          </MenuItem>,
+          ...(canExpandCommunities(paneFold)
+            ? [
+                <MenuItem key="expand" onClick={() => handleFoldEvery(false)}>
+                  Expand all
+                </MenuItem>,
+              ]
+            : []),
+        ]
+      : [cleanupItem];
 
   const groupByMeaningItems: ReactNode[] = groupable.map(({ sourceId, sourceName, readiness }) => {
     const label = groupable.length > 1 ? `${NOTE_GROUPS_LABEL}: ${sourceName}` : NOTE_GROUPS_LABEL;
