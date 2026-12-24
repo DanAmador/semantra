@@ -27,7 +27,7 @@ import type {
   GravitySinksParams,
   SemanticShellFieldParams,
 } from "@/features/scene/graph/simulation/domain/forceEngine/forceParams";
-import { sinkNames } from "@/features/interaction/lib/sinkNames";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import type { ForceSpec } from "@/features/scene/graph/simulation/domain/forceEngine/types";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state";
 import { addSemanticSinkAt, clearSemanticSinks, patchSemanticSink, removeSemanticSink } from "@/features/scene/ui/semanticSinkInteractions";
@@ -283,7 +283,7 @@ export const ForceParamsEditor = ({
           )}
         </Subsection>
       </>,
-      { title: semanticConfig.title, contentClassName: "space-y-4" },
+      { title: sinkNames().forceEditor, contentClassName: "space-y-4" },
     );
   }
 

@@ -28,6 +28,7 @@ import {
   toSemanticSinkColorHex,
   resolveRadius01,
 } from "@/shared/lib/sinks";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { useSimulationConfigStore } from "@/shared/store";
 import type { ProjectionFrame } from "@/shared/types/simulation";
 
@@ -236,7 +237,7 @@ export const addSemanticSinkAt = (
   const nextSink = createSemanticSinkAtPosition(sinks, projectOntoActiveFrame(position));
 
   const handle = uniqueHandle(
-    slugifyHandle(nextSink.queryText || "sink"),
+    slugifyHandle(nextSink.queryText || sinkNames().one),
     new Set(useNamedQueryStore.getState().queries.map((q) => q.handle))
   );
 
@@ -249,7 +250,7 @@ export const addSemanticSinkAt = (
   useNamedQueryStore.getState().upsert({
     id: fullSink.id,
     handle: fullSink.handle,
-    label: fullSink.queryText || "Semantic Sink",
+    label: fullSink.queryText || sinkNames().unnamed,
     resultId: semanticSinkQueryResultId(fullSink.id),
     producer: {
       kind: "sink",

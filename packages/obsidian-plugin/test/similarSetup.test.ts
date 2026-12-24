@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HOST_EMBED_FILES, isAssetUnavailable, isSimilarDeclined } from "../../web/src/entities/query/lib/importedConnector/hostEmbed";
-import { SIMILAR_NOTICES, SIMILAR_PROMPT } from "../src/host/similarCopy";
+import { SIMILAR_NOTICES } from "../src/host/similarCopy";
 import { SIMILAR_WORDS, sha256Hex, type SimilarPins } from "../src/host/similarFiles";
 import { askToDownloadSimilar } from "../src/host/similarPrompt";
 import { createPublicSimilar } from "../src/host/similarSetup";
@@ -146,24 +146,24 @@ describe("a download whose hash is not the pinned one", () => {
 });
 
 describe("a no", () => {
-  it("is saved in the settings, downloads nothing, and tells the person once, without an error", async () => {
+  it("is saved in the settings, downloads nothing, and says nothing more, without an error", async () => {
     answer = false;
     const { files, settings } = await install();
     const error = await files.readAsset(HOST_EMBED_FILES.script).catch((reason) => reason);
     expect(isSimilarDeclined(error)).toBe(true);
     expect(settings.similar).toBe("off");
     expect(fetchCalls).toEqual([]);
-    expect(notices).toEqual([SIMILAR_PROMPT.declined]);
+    expect(notices).toEqual([]);
   });
 
-  it("is not asked again, and is not announced again", async () => {
+  it("is not asked again", async () => {
     answer = false;
     const { files } = await install();
     await files.readAsset(HOST_EMBED_FILES.script).catch(() => undefined);
     const again = await files.readAsset(HOST_EMBED_FILES.wasm).catch((reason) => reason);
     expect(isSimilarDeclined(again)).toBe(true);
     expect(askToDownloadSimilar).toHaveBeenCalledTimes(1);
-    expect(notices).toEqual([SIMILAR_PROMPT.declined]);
+    expect(notices).toEqual([]);
   });
 
   it("stays a no after a restart: the saved answer is read, and the question is not shown", async () => {

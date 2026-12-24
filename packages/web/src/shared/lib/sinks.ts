@@ -8,6 +8,7 @@ import {
   toHexString,
 } from "@/shared/lib/color";
 import { toFiniteNumber } from "@/shared/lib/math";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import type { GravitySinkDescriptor } from "@/shared/types/forces";
 
 const DEFAULT_THRESHOLD = 0.35;
@@ -32,7 +33,7 @@ export const resolveRadius01 = (sink: SinkLike): number => {
 export const resolveSinkLabel = (sink: SinkLike, index: number): string => {
   const query = String(sink?.queryText ?? "").trim();
   if (query) return query.slice(0, 2).toUpperCase();
-  return `S${index + 1}`;
+  return `${sinkNames().one.charAt(0).toUpperCase()}${index + 1}`;
 };
 
 export const resolveSinkSummary = (sink: SinkLike, index: number): string => {

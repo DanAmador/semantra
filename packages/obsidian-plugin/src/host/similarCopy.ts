@@ -12,7 +12,6 @@ export const SIMILAR_PROMPT = {
   outro: "Semantra works without it. You can turn it on or off later in the Semantra settings.",
   yes: "Download Similar",
   no: "Not now",
-  declined: "Similar is off. Turn it on in the Semantra settings when you want it.",
 } as const;
 
 export const SIMILAR_NOTICES = {

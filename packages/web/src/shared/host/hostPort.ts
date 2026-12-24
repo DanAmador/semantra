@@ -158,6 +158,8 @@ export interface HostAuth {
 
 /** What the host offers for files it keeps beside the app. */
 export interface HostAssets {
+  /** A host that asks the person before it fetches Similar's files. Without it, Similar just runs. */
+  similar?: HostSimilar;
   /**
    * A file the host keeps beside the app, by plain file name (no folders), read the first time a
    * feature needs it: Similar's embedding worker and its WASM (ticket 022). Rejects with a message
@@ -173,6 +175,18 @@ export interface HostAssets {
    * feature that gave up for want of them may try again.
    */
   onAssetsReady?(listener: () => void): Unsubscribe;
+  /**
+   * The person asked for something Similar does ("Similar notes"). A host where Similar was turned off
+   * may ask them again from here on, its own question first; anywhere else nothing changes.
+   */
+  allowSimilar?(): void;
+}
+
+/** The person's answer about Similar, and the host's settings where it is changed. */
+export interface HostSimilar {
+  /** "ask": not answered yet. "on": yes. "off": no. */
+  mode(): "ask" | "on" | "off";
+  openSettings(): void;
 }
 
 export interface HostPort extends HostVaultSource, HostAuth, HostAssets {

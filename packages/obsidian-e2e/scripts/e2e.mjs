@@ -14,12 +14,12 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { serveStandIn } from "./browserServer.mjs";
 import { makeBigVault, makeVault } from "./makeVault.mjs";
-import { cacheFolder, outsideOwnerVault, PLUGIN_ID, readArgs } from "./plan.mjs";
+import { cacheFolder, outsideOwnerVault, PLUGIN_ID, publicBuild, readArgs } from "./plan.mjs";
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const root = here("../../..");
@@ -80,10 +80,11 @@ const main = async () => {
   const cache = outsideOwnerVault(cacheFolder(process.env), process.env);
 
   if (build) {
-    if (edition === "public") run("pnpm", ["run", "build"]);
+    const { cwd, script } = publicBuild(resolve(root));
+    if (edition === "public") run("pnpm", ["run", script], { cwd });
     else {
-      run("pnpm", ["--filter", "web", "build:plugin-app"]);
-      run("pnpm", ["--filter", "@semantra/obsidian-plugin", "build"]);
+      run("pnpm", ["--filter", "web", "build:plugin-app"], { cwd });
+      run("pnpm", ["--filter", "@semantra/obsidian-plugin", "build"], { cwd });
     }
   }
 

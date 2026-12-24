@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import type { EmbedProgress } from "./embedProgress";
 import { isSimilarDeclined } from "./hostEmbed";
 
+import { similarMode } from "@/shared/host/similarAccess";
+
 /**
  * What a person sees while Similar starts (the owner's bug, 2026-10-27: it failed with nothing on
  * the screen). One notice, one id, changed in place: starting, the model downloading with its size
@@ -14,6 +16,8 @@ import { isSimilarDeclined } from "./hostEmbed";
  */
 
 const ID = "semantra-similar";
+/** A message that something waits for Similar (`noteGroupsDoor.ts`): a no takes it away too. */
+export const SIMILAR_WAITS_ID = "semantra-similar-waits";
 const COPY = {
   starting: "Similar is starting.",
   ready: "Similar is ready.",
@@ -98,6 +102,7 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
     phase = "declined";
     reading = false;
     shownPercent = -1;
+    toasts.dismiss(SIMILAR_WAITS_ID);
     toasts.dismiss(ID);
   };
 
@@ -121,7 +126,8 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
       percent = 0;
       largest = 0;
       fetchedPercent = -1;
-      toasts.loading(COPY.starting, { id: ID });
+      // Not before the person has said yes: the question, or the answer "no", is all there is to see.
+      if (similarMode() === "on") toasts.loading(COPY.starting, { id: ID });
     },
     /**
      * The host is fetching Similar's own files (the public edition, ticket 037): its size and a whole
@@ -176,7 +182,7 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
      * no word on the screen). Said on this notice, and never after a failure it has worded.
      */
     reading(done: number, total: number): void {
-      if (phase === "failed" || phase === "declined") return;
+      if (phase === "failed" || phase === "declined" || similarMode() !== "on") return;
       const whole = total > 0 ? Math.floor((done / total) * 100) : 0;
       // The first of a pass ("0 of M") and its end are always shown; between them, each whole percent.
       if (reading && whole === shownPercent && done !== 0 && done < total) return;

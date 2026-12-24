@@ -4,7 +4,7 @@ import { Notice, type App } from "obsidian";
 import { HOST_EMBED_FILES } from "../../../web/src/entities/query/lib/importedConnector/hostEmbed";
 
 import type { SemantraSettings } from "./settings";
-import { SIMILAR_NOTICES, SIMILAR_PROMPT } from "./similarCopy";
+import { SIMILAR_NOTICES } from "./similarCopy";
 import { createSimilarFiles, sha256Hex, type SimilarFiles, type SimilarPins } from "./similarFiles";
 import { askToDownloadSimilar } from "./similarPrompt";
 import { cacheStore, forgetModel } from "./similarStore";
@@ -46,11 +46,8 @@ export const createPublicSimilar = (options: {
       get: () => settings.similar,
       set: (mode) => void save({ similar: mode }),
     },
-    ask: async ({ megabytes }) => {
-      const yes = await askToDownloadSimilar(app, megabytes);
-      if (!yes) new Notice(SIMILAR_PROMPT.declined);
-      return yes;
-    },
+    // A no is not announced: the question itself says where to turn Similar on.
+    ask: ({ megabytes }) => askToDownloadSimilar(app, megabytes),
   });
 
   const controls: SimilarControls = {

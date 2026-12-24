@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { classifySinkError } from "./semanticSinkErrorState";
 import { SinkErrorNotice } from "./SinkErrorNotice";
 
+import { SimilarDeclinedError } from "@/entities/query/lib/importedConnector/hostEmbed";
 import { VECTOR_HOST } from "@/entities/query/lib/wikidataVectorClient";
 import * as backoffGate from "@/shared/api/backoffGate";
 import { queryClient } from "@/shared/api/queryClient";
+import { getHost, setHost } from "@/shared/host/currentHost";
 
 describe("SinkErrorNotice (sink retry countdown)", () => {
   beforeEach(() => {
@@ -76,5 +78,15 @@ describe("SinkErrorNotice (sink retry countdown)", () => {
     });
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["sink-embeddings"] });
+  });
+
+  it("gives a no to Similar the button that opens the host's setting", () => {
+    const openSettings = vi.fn();
+    const stop = setHost({ ...getHost(), similar: { mode: () => "off", openSettings } });
+    const error = new SimilarDeclinedError();
+    render(<SinkErrorNotice error={classifySinkError({ message: error.message, errorName: error.name })} />);
+    screen.getByRole("button", { name: "Open settings" }).click();
+    expect(openSettings).toHaveBeenCalledOnce();
+    stop();
   });
 });

@@ -5,6 +5,7 @@ import { type SinkErrorPresentation } from "@/features/scene/ui/semanticSinkErro
 import { useBackoffCountdown } from "@/features/scene/ui/useBackoffCountdown";
 import { queryClient } from "@/shared/api/queryClient";
 import { sinkEmbeddingsRootKey } from "@/shared/api/queryKeys";
+import { similarSettingsAction } from "@/shared/host/similarAccess";
 import { Button } from "@/shared/ui";
 
 /**
@@ -29,11 +30,17 @@ export const SinkErrorNotice = ({
 
   if (!error) return null;
 
-  if (error.kind === "other") {
+  const settings = error.kind === "off" ? similarSettingsAction() : undefined;
+  if (error.kind === "other" || error.kind === "off") {
     return (
       <div className="flex items-center gap-1 text-[10px] text-red-400">
         <AlertCircle className="h-3 w-3 shrink-0" />
         <span>{error.message}</span>
+        {settings ? (
+          <Button size="sm" variant="ghost" className="h-6 shrink-0 px-2 text-[10px] text-slate-300 hover:text-slate-100" onClick={settings.onClick}>
+            {settings.label}
+          </Button>
+        ) : null}
       </div>
     );
   }

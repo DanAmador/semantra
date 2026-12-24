@@ -1,6 +1,6 @@
 // packages/obsidian-e2e/scripts/plan.mjs
 // What a run is allowed to do: its edition, its download cache, and which folders it may write in.
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -10,6 +10,16 @@ const USAGE = "Usage: pnpm e2e:obsidian [--edition=local|public] [--no-build] [-
 
 /** Each edition's plugin id, as its manifest gives it: the vault's plugin folder and the commands' prefix. */
 export const PLUGIN_ID = { local: "semantra-local", public: "semantra" };
+
+/**
+ * Where a build runs, and the public edition's script there. Held inside another workspace, this repo has no packages of
+ * its own: they, the compiler with them, are installed one folder up, where that script has another name.
+ */
+export const publicBuild = (root) => {
+  const installed = (folder) => existsSync(join(folder, "node_modules", ".modules.yaml"));
+  const outer = dirname(root);
+  return !installed(root) && installed(outer) ? { cwd: outer, script: "build:obsidian-public" } : { cwd: root, script: "build" };
+};
 
 /**
  * @param {string[]} argv the script's arguments (process.argv.slice(2)); pnpm may leave a leading `--`

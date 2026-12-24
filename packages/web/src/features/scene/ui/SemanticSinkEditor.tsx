@@ -8,7 +8,7 @@ import { useCallback, useMemo, useState } from "react";
 import { MathUtils } from "three";
 import { useShallow } from "zustand/react/shallow";
 
-import { sinkNames } from "@/features/interaction/lib/sinkNames";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { useQueryProjection } from "@/entities/query/lib/useQueryProjection";
 import { VECTOR_HOST } from "@/entities/query/lib/wikidataVectorClient";
 import { selectActiveQueryId } from "@/entities/query/model/queryProjection";
@@ -167,7 +167,7 @@ export const SemanticSinkEditor = ({
                 className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/10 disabled:opacity-50"
                 onClick={handleArrangeSinks}
                 disabled={arranging}
-                title={`Place ${sinkNames().many} by how much their notes overlap`}
+                title={sinkNames().arrangeHint}
               >
                 {arranging ? "Arranging…" : `Arrange ${sinkNames().many}`}
               </button>
@@ -275,13 +275,13 @@ const SemanticSinkToggles = ({ targetId }: { targetId: string }) => {
         aria-pressed={isSolicitingLabels}
         aria-label={
           isSolicitingLabels
-            ? "Hide labels for this sink's nodes"
-            : "Show labels for this sink's nodes"
+            ? `Hide labels for this ${sinkNames().one}'s nodes`
+            : `Show labels for this ${sinkNames().one}'s nodes`
         }
         title={
           isSolicitingLabels
             ? "Labels on. Click to hide"
-            : "Show labels for this sink's nodes"
+            : `Show labels for this ${sinkNames().one}'s nodes`
         }
       >
         <Type className="h-3 w-3" />
@@ -298,8 +298,8 @@ const SemanticSinkToggles = ({ targetId }: { targetId: string }) => {
           )}
           onClick={togglePin}
           aria-pressed={isPinned}
-          aria-label={isPinned ? "Unpin sink nodes" : "Pin sink nodes"}
-          title={isPinned ? "Pinned. Click to unpin" : "Pin sink nodes"}
+          aria-label={isPinned ? `Unpin ${sinkNames().one} nodes` : `Pin ${sinkNames().one} nodes`}
+          title={isPinned ? "Pinned. Click to unpin" : `Pin ${sinkNames().one} nodes`}
         >
           <Pin className="h-3 w-3" />
         </Button>
@@ -407,7 +407,7 @@ const SemanticSinkMatchesSection = ({ targetId }: { targetId: string }) => {
           subtitle={
             fetchingSources > 0
               ? "Scoring source vectors. Positions will update as results arrive."
-              : "Only materialized nodes affect sink physics."
+              : `Only materialized nodes affect ${sinkNames().one} physics.`
           }
           maxRows={16}
           sceneOnly

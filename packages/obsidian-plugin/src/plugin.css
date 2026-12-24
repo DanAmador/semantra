@@ -130,3 +130,16 @@
 .semantra-root section[aria-label="Selection"] {
   --no-tooltip: true;
 }
+
+/* In a narrow pane a message's button wraps below its words, whole, so it can be pressed. */
+.semantra-root:not(#\#) [data-sonner-toast]:has(> [data-button]) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.semantra-root:not(#\#) [data-sonner-toast]:has(> [data-button]) > [data-content] {
+  flex: 1 1 12ch;
+}
+/* Obsidian's button rules leave the label flush with the button's edges. */
+.semantra-root:not(#\#) [data-sonner-toast] > [data-button] {
+  padding: 0 10px;
+}
