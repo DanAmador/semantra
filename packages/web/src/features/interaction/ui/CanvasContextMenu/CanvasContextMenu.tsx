@@ -138,9 +138,19 @@ export const CanvasContextMenu = () => {
     useCapture: true,
   });
 
-  useKeyboardShortcut("Escape", () => {
-    if (isOpen) closeMenu();
-  });
+  // An open menu owns Escape: taken on `window` on the way in, so neither the Scene's own Escape nor
+  // the one a host hears after the page's (Obsidian's "back to the last note", which skips a key
+  // already marked handled) sees it, wherever the focus is (316).
+  useKeyboardShortcut(
+    "Escape",
+    (event) => {
+      if (!isOpen || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu();
+    },
+    { useCapture: true },
+  );
 
   // Estimate-based fallback position: only ever visible for the single
   // pre-layout-effect commit, never painted (see the class doc above).

@@ -3,6 +3,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 
 import { attachCameraActivityTrackingToStore } from "@/features/scene/camera/cameraActivityTracking";
+import { watchHostFit } from "@/features/scene/camera/hostFit";
 import { watchSceneFrame } from "@/features/scene/camera/refitOnSceneChange";
 import { useCameraDirector } from "@/features/scene/camera/useCameraDirector";
 import { useCameraPivotRules } from "@/features/scene/camera/useCameraPivotRules";
@@ -33,6 +34,8 @@ export const CameraProvider = ({ children }: { children: React.ReactNode }) => {
 
   // The graph stays centred in what the chrome leaves free when that changes (#205).
   useEffect(() => watchSceneFrame(), []);
+  // Obsidian's pane: also on grouping and on a big change of size (ticket 319).
+  useEffect(() => watchHostFit(), []);
 
   useEffect(() => {
     setCameraControlsRef(cameraControlsRef);

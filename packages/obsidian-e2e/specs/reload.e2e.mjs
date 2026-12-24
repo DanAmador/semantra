@@ -2,6 +2,7 @@
 // start card must count the vault's notes with nobody touching anything. Every reload finds all the notes
 // changed and no index, as after a sync, so Obsidian is busy indexing while the plugin reads: a warm
 // reload passes even when the plugin's read waits its turn behind that (ticket 308).
+import assert from "node:assert/strict";
 import { readdirSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 
@@ -10,6 +11,7 @@ import { browser } from "@wdio/globals";
 import { PLUGIN_ID } from "../scripts/plan.mjs";
 
 import { drawnPixels } from "./drawnPixels.mjs";
+import { menuKind, menuText, menuAt, rightClick } from "./menus.mjs";
 
 const pluginId = PLUGIN_ID[process.env.SEMANTRA_E2E_EDITION];
 const viewType = `${pluginId}-view`;
@@ -82,10 +84,30 @@ const reload = async () => {
     window.semantraE2eOldPage = true;
     setTimeout(() => app.commands.executeCommandById("app:reload"), 100);
   });
-  await browser.waitUntil(() => browser.execute(() => !window.semantraE2eOldPage && window.app?.workspace?.layoutReady === true).catch(() => false), {
-    timeout: PATIENCE,
+  // The plugins load after the layout, the test's own helper among them: nothing can be asked before it.
+  const back = () => !window.semantraE2eOldPage && window.app?.workspace?.layoutReady === true && Boolean(window.wdioObsidianService);
+  await browser.waitUntil(() => browser.execute(back).catch(() => false), {
+    timeout: 3 * 60_000,
     timeoutMsg: "Obsidian did not come back from its reload.",
   });
+};
+
+/** Drops what the pane last showed, so the next start has the start card. */
+const forgetShown = () => browser.executeObsidian(({ app }, type) => app.saveLocalStorage(`${type}:shown`, null), viewType);
+
+const NOTE = "area-00/topic-00/note-0.md";
+
+const showsTheNote = async (when) => {
+  let said;
+  await browser
+    .waitUntil(
+      async () => (said = await browser.execute(() => document.querySelector("[data-vault-shown]")?.textContent ?? "")) === "note-0 and its links" && (await browser.execute(drawnPixels)) >= LEAST_DRAWN / 4,
+      { timeout: 3 * 60_000 },
+    )
+    .catch(() => {
+      throw new Error(`${when}, the pane did not bring the note back. It said: "${said}"`);
+    });
+  console.log(`${when}: the pane shows "${said}"`);
 };
 
 const PLACES = {
@@ -118,10 +140,66 @@ describe(`Semantra (${pluginId}) after a reload, 5,000 notes`, function () {
     await drawsWholeVault("Sent with the pane closed");
   });
 
+  it("opens the graph's menu on a right-click between notes", async () => {
+    // What the Scene says as it crashes, so a crash here names its cause.
+    await browser.execute(() => {
+      const say = console.error;
+      window.semantraE2eErrors = [];
+      console.error = (...args) => {
+        window.semantraE2eErrors.push(args.map((arg) => arg?.stack ?? String(arg)).join(" ").slice(0, 2_000));
+        say(...args);
+      };
+    });
+    await PLACES.tab();
+    await drawsWholeVault("As a tab for the right-clicks");
+    // A first run asks about Similar over the graph, where no right-click gets past it.
+    const dialog = await browser.$(".modal*=Similar");
+    if (await dialog.isExisting()) {
+      await dialog.$("button=Not now").click();
+      await dialog.waitForExist({ reverse: true });
+    }
+    await browser.pause(2_000);
+    const errors = await browser.execute(() => (document.body.textContent.includes("The 3D scene crashed") ? window.semantraE2eErrors : null));
+    assert.equal(errors, null, `The 3D scene crashed: ${(errors ?? []).join("\n")}`);
+    // Zoomed in, as someone reading a big vault is: the graph fills the pane, its links between the notes.
+    const box = await browser.execute(() => {
+      const canvas = [...document.querySelectorAll("canvas[data-engine]")].find((one) => one.checkVisibility() && one.clientWidth > 0);
+      const { left, top, width, height } = canvas.getBoundingClientRect();
+      return { left, top, width, height };
+    });
+    const middle = { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+    for (let notch = 0; notch < 3; notch += 1) await browser.action("wheel").scroll({ ...middle, deltaY: -240, origin: "viewport" }).perform();
+    await browser.pause(3_000);
+    const HELD = 200;
+    // A grid over the pane's middle, clear of the bars round its edges.
+    const counts = {};
+    let shown = null;
+    for (let row = 2; row <= 8; row += 1) {
+      for (let column = 2; column <= 8; column += 1) {
+        const point = { x: Math.round(box.left + (box.width * column) / 10), y: Math.round(box.top + (box.height * row) / 10) };
+        const text = await menuAt(point, HELD);
+        if (text === null) continue;
+        const kind = menuKind(text);
+        counts[kind] = (counts[kind] ?? 0) + 1;
+        if (kind === "graph" || kind === "group") shown = point;
+      }
+    }
+    console.log(`Right-clicks on the zoomed-in vault: ${JSON.stringify(counts)}`);
+    // Between notes: every spot that is no note. A Group's menu carries the graph's own.
+    const { graph = 0, group = 0, link = 0 } = counts;
+    assert.ok(graph + group >= 10, "Too few right-clicks between notes opened the graph's menu.");
+    assert.ok(graph + group >= 4 * link, `Between notes, links still take the right-click: ${link} of ${graph + group + link}.`);
+    await rightClick(shown, HELD);
+    await browser.waitUntil(async () => (await browser.execute(menuText)) !== null);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "menu-between-notes.png"));
+    await browser.keys("Escape");
+  });
+
   it("shows the whole vault for a command sent right after a start, with the pane open", async () => {
     // The reload saves the layout, and so brings the pane back.
     await browser.executeObsidian(({ app }, type) => app.workspace.detachLeavesOfType(type), viewType);
     await PLACES.sidebar();
+    await forgetShown();
     await reload();
     // Sent from inside the page the moment the pane says it is reading, before the vault is in.
     await browser.waitUntil(
@@ -136,10 +214,25 @@ describe(`Semantra (${pluginId}) after a reload, 5,000 notes`, function () {
     await drawsWholeVault("Sent with the pane open");
   });
 
+  it("brings back what was shown, after closing the pane and after a reload", async () => {
+    await browser.executeObsidian(async ({ app }, path) => app.workspace.getLeaf("tab").openFile(app.vault.getFileByPath(path)), NOTE);
+    await browser.executeObsidianCommand(`${pluginId}:show-active-note`);
+    await showsTheNote("Asked for");
+    await browser.executeObsidian(({ app }, type) => app.workspace.detachLeavesOfType(type), viewType);
+    await PLACES.sidebar();
+    await showsTheNote("Reopened");
+    await reload();
+    // Obsidian brings the pane back with its layout.
+    await showsTheNote("Reloaded");
+    await browser.pause(5_000);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "one-note-after-reload.png"));
+  });
+
   for (const [place, open] of Object.entries(PLACES)) {
     it(`counts the notes after each of ${RELOADS} reloads, in the ${place}`, async () => {
       // Closed, then reloaded: a pane opened again in the same session draws what it last had, not the card.
       await browser.executeObsidian(({ app }, type) => app.workspace.detachLeavesOfType(type), viewType);
+      await forgetShown();
       await reload();
       await open();
       await cardCounts(`First opened in the ${place}`);

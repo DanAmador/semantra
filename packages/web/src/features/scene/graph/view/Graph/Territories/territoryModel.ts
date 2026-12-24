@@ -237,20 +237,24 @@ export const territoryNameEntries = (model: TerritoryModel): TerritoryNameEntry[
 /**
  * The keys of the names that name a Group the fold has folded into a hub. The hub's own label
  * already says that name and the count ("top level · 63"), so the territory's name is not drawn
- * while the Group is folded: the two sat on one another (scene-ux 091).
+ * while the Group is folded: the two sat on one another (scene-ux 091). `withSubGroups` also drops
+ * the names of the Groups inside a folded one, which its hub alone would still seed.
  */
 export const foldedNameKeys = (
   model: TerritoryModel,
   entries: readonly TerritoryNameEntry[],
   foldedGroupIds: ReadonlySet<string>,
+  withSubGroups = false,
 ): Set<string> => {
   const keys = new Set<string>();
   if (foldedGroupIds.size === 0) return keys;
   const { regions, families } = model.territories;
+  const parentOf = new Map(withSubGroups ? model.outline.groups.map((group) => [group.id, group.parentId]) : []);
+  const isFolded = (groupId: string | null | undefined): boolean =>
+    groupId != null && (foldedGroupIds.has(groupId) || isFolded(parentOf.get(groupId)));
   for (const entry of entries) {
     const { kind, index } = entry.target;
-    const groupId = kind === "family" ? families[index]?.groupId : regions[index]?.groupId;
-    if (groupId !== undefined && foldedGroupIds.has(groupId)) keys.add(entry.key);
+    if (isFolded(kind === "family" ? families[index]?.groupId : regions[index]?.groupId)) keys.add(entry.key);
   }
   return keys;
 };

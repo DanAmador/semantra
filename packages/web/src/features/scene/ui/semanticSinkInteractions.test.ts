@@ -10,6 +10,7 @@ import {
   resolveSinkShellFromBindingParams,
   semanticSinkQueryResultId,
 } from "@/features/scene/derivation/useQuerySinkForces";
+import { getForceLabel } from "@/features/scene/panels/modules/Physics/ForceControlSurface";
 import {
   DEFAULT_SEMANTIC_SHELL_FIELD_MAPPING,
   resolveSemanticShellSinkRadius,
@@ -21,6 +22,8 @@ import {
   patchSemanticSinkShell,
   SEMANTIC_SINK_SPEC_ID,
 } from "@/features/scene/ui/semanticSinkInteractions";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 import { resolveSinkLabel, resolveSinkSummary } from "@/shared/lib/sinks";
 import { useSimulationConfigStore } from "@/shared/store";
 
@@ -117,6 +120,22 @@ describe("semantic sink interactions", () => {
       type: "semanticSink",
       id: added.id,
     });
+  });
+
+  it.each([
+    { where: "the web app", layout: browserHost.preferredLayout, label: "Semantic Sink", handle: "sink", tag: "S1", force: "Semantic Sinks" },
+    { where: "Obsidian's pane", layout: "thin" as const, label: "Topic magnet", handle: "magnet", tag: "M1", force: "Topic magnets" },
+  ])("names a new sink in $where's words", ({ layout, label, handle, tag, force }) => {
+    const undo = setHost({ ...browserHost, preferredLayout: layout });
+    try {
+      addSemanticSinkAt({ x: 0, y: 0, z: 0 }, { openEditor: false });
+      const [query] = useNamedQueryStore.getState().queries;
+      expect(query).toMatchObject({ label, handle });
+      expect(resolveSinkLabel({ queryText: "" }, 0)).toBe(tag);
+      expect(getForceLabel("semanticSinks")).toBe(force);
+    } finally {
+      undo();
+    }
   });
 
   it("patches shell fields without replacing existing shell tuning", () => {

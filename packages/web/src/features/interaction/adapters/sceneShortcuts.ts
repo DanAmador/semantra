@@ -8,6 +8,7 @@ import { expandNodesBatched } from "@/features/interaction/lib/expandNodes";
 import { fitAllNow, frameSelectionOrFitAll } from "@/features/interaction/lib/frameSelectionOrFitAll";
 import { collapseAll, expandOneLayer } from "@/features/interaction/lib/groupFold";
 import { hideSelectedNodes } from "@/features/interaction/lib/hideSelection";
+import { isPathEndFieldUp } from "@/features/interaction/lib/pathEndWait";
 import { runPathFromSelection } from "@/features/interaction/lib/pathFromSelection";
 import { togglePathLabels } from "@/features/interaction/lib/pathLabels";
 import { goToAdjacentBlock } from "@/features/interaction/lib/timelineNavigation";
@@ -568,7 +569,8 @@ export const isShortcutInputTarget = isEditableTarget;
 
 /**
  * Runs every table row of the given `scope` that matches `event`; guarded so typing inside
- * inputs/textareas never triggers a shortcut, except a row marked `inEditable` (Cmd-K).
+ * inputs/textareas never triggers a shortcut, except a row marked `inEditable` (Cmd-K). While a
+ * path's end field is up (Obsidian), every row but Escape rests, wherever the focus is.
  */
 export const dispatchSceneShortcuts = (
   event: KeyboardEvent,
@@ -579,6 +581,7 @@ export const dispatchSceneShortcuts = (
   for (const shortcut of SCENE_SHORTCUTS) {
     if (shortcut.scope !== scope) continue;
     if (typing && !shortcut.inEditable) continue;
+    if (shortcut.id !== "clear-selection" && isPathEndFieldUp()) continue;
     if (shortcut.matches(event)) {
       shortcut.run(event);
     }

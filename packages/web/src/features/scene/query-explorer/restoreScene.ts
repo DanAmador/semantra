@@ -33,6 +33,7 @@ import {
 // A runtime-safe import cycle (structuralQueryControls imports `retryNamedQuery` from
 // here): both sides only call each other inside functions, never at module load.
 import { respawn as respawnMaterializations } from "@/features/scene/query-explorer/structuralQueryControls";
+import { isEmbedded } from "@/shared/host/currentHost";
 import { errorMessage } from "@/shared/lib/errors";
 
 export interface RunSceneRestoreOptions {
@@ -487,6 +488,8 @@ const restoreQueries = async (
   );
 
   if (restorable.length === 0) {
+    // Embedded, the vault opens with nothing drawn: a source is loaded only when asked for (ticket 318).
+    if (isEmbedded()) return;
     const { attachedSources } = useSceneDataSourceStore.getState();
     for (const source of attachedSources.values()) {
       if (opts?.shouldCancel?.()) return;

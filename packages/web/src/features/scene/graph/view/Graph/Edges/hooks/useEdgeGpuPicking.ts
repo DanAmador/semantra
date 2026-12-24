@@ -1,9 +1,10 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Mesh, Scene } from "three";
 
 import { decodeNodeSlotFromPixel } from "../../Nodes/InstancedNodesPickingMaterial";
 import { BatchedEdgesPickingMaterial } from "../BatchedEdgesPickingMaterial";
+import { clearlyNearestSlot, EDGE_PICK_REACH_PX } from "../edgePickWindow";
 import { EdgeState } from "../edgeConstants";
 
 import type { EdgeBufferApi } from "./useEdgeBuffers";
@@ -27,10 +28,12 @@ export const useEdgeGpuPicking = (bufferApi: EdgeBufferApi) => {
     const { nodeGpuPoolRef } = useGraphRenderRuntime();
     const { accumulatorRef } = useGraphVisualRuntime();
 
+    const getThree = useThree((state) => state.get);
+
     const pickingScene = useMemo(() => new Scene(), []);
     const pickingMaterial = useMemo(() => new BatchedEdgesPickingMaterial(), []);
 
-    const { readAt } = useGpuPixelReader(pickingScene);
+    const { readAt, readAround } = useGpuPixelReader(pickingScene);
 
     // The picking pass draws the edges' own geometry with the picking material. A grown buffer
     // is a new geometry, so each pick points the mesh at the current one.
@@ -66,9 +69,10 @@ export const useEdgeGpuPicking = (bufferApi: EdgeBufferApi) => {
 
     /**
      * The visible (undimmed) connection under a point, in client pixels: null for none,
-     * undefined when the point is off the canvas.
+     * undefined when the point is off the canvas. `clearly` answers only for a link that is
+     * clearly the nearest thing there (`clearlyNearestSlot`), for the right-click's menu.
      */
-    const pickAt = (clientX: number, clientY: number): string | null | undefined => {
+    const pickAt = (clientX: number, clientY: number, clearly = false): string | null | undefined => {
         pickingMesh.geometry = bufferApi.geometry;
         // Sync uniforms from main material
         const pool = nodeGpuPoolRef.current;
@@ -83,11 +87,23 @@ export const useEdgeGpuPicking = (bufferApi: EdgeBufferApi) => {
         pickingMaterial.uniforms.routeFloorPx.value = bufferApi.material.uniforms.routeFloorPx.value;
         pickingMaterial.uniforms.routeOutlinePx.value = bufferApi.material.uniforms.routeOutlinePx.value;
 
-        const pixel = readAt(clientX, clientY, originRef.current);
-        if (pixel === null) return undefined;
+        // For the right-click, links are as thin on screen as they look, so distance means something.
+        pickingMaterial.uniforms.screenHeight.value = clearly ? getThree().size.height : 0;
 
         // Same base-256 RGB slot encoding as the node picker (SLOT_RGB_ENCODE_GLSL).
-        const slotIndex = decodeNodeSlotFromPixel(pixel);
+        let slotIndex: number | null;
+        if (clearly) {
+            const around = readAround(clientX, clientY, originRef.current, EDGE_PICK_REACH_PX);
+            if (around === null) return undefined;
+            slotIndex = clearlyNearestSlot((dx, dy) => {
+                const pixel = around(dx, dy);
+                return pixel ? decodeNodeSlotFromPixel(pixel) : null;
+            });
+        } else {
+            const pixel = readAt(clientX, clientY, originRef.current);
+            if (pixel === null) return undefined;
+            slotIndex = decodeNodeSlotFromPixel(pixel);
+        }
         if (slotIndex === null) return null;
         const edgeId = bufferApi.manager.getEdgeIdByIndex(slotIndex);
         if (!edgeId) return null;
@@ -114,7 +130,7 @@ export const useEdgeGpuPicking = (bufferApi: EdgeBufferApi) => {
         // hover setting, before the button comes up.
         const pending = useEdgePickStore.getState().pending;
         if (pending) {
-            useEdgePickStore.getState().resolve(pickAt(pending.clientX, pending.clientY) ?? null);
+            useEdgePickStore.getState().resolve(pickAt(pending.clientX, pending.clientY, true) ?? null);
         }
 
         if (!isOverRef.current) {

@@ -64,12 +64,12 @@ describe("the host's commands (plugin spec §9, §10)", () => {
 
   it("a Local view shows the note and what lies within its depth, labelled for Scene Queries", async () => {
     await handleHostCommand({ kind: "local-view", path: "area/Note.md", depth: 2 });
-    expect(showOnlyVaultItems).toHaveBeenCalledWith("imported-vault-abc", { notes: ["area/Note.md"], folders: [] }, { hops: 2, label: "Local view: Note, depth 2", command: "Local view" });
+    expect(showOnlyVaultItems).toHaveBeenCalledWith("imported-vault-abc", { notes: ["area/Note.md"], folders: [] }, { hops: 2, label: "Note and its links, 2 deep", command: "Show the open note" });
   });
 
   it("a Local view at depth 1 names its depth, and a note with no folder keeps its whole name", async () => {
     await handleHostCommand({ kind: "local-view", path: "Idea.v2.md", depth: 1 });
-    expect(showOnlyVaultItems).toHaveBeenCalledWith("imported-vault-abc", { notes: ["Idea.v2.md"], folders: [] }, { hops: 1, label: "Local view: Idea.v2, depth 1", command: "Local view" });
+    expect(showOnlyVaultItems).toHaveBeenCalledWith("imported-vault-abc", { notes: ["Idea.v2.md"], folders: [] }, { hops: 1, label: "Idea.v2 and its links", command: "Show the open note" });
   });
 
   it("a Local view that comes before the vault's Dataset exists waits for it, like Show in Semantra", () => {
@@ -80,7 +80,7 @@ describe("the host's commands (plugin spec §9, §10)", () => {
     commands.emit({ kind: "local-view", path: "a.md", depth: 2 });
     expect(showOnlyVaultItems).not.toHaveBeenCalled();
     ready();
-    expect(showOnlyVaultItems).toHaveBeenCalledWith("imported-vault-abc", { notes: ["a.md"], folders: [] }, { hops: 2, label: "Local view: a, depth 2", command: "Local view" });
+    expect(showOnlyVaultItems).toHaveBeenCalledWith("imported-vault-abc", { notes: ["a.md"], folders: [] }, { hops: 2, label: "a and its links, 2 deep", command: "Show the open note" });
     stop();
   });
 
@@ -213,7 +213,7 @@ describe("the host's commands (plugin spec §9, §10)", () => {
   });
 
   // F13: the wait's warnings name the command that waited.
-  it("a Local view whose vault never arrives says Local view did nothing", () => {
+  it("a Local view whose vault never arrives says Show the open note did nothing", () => {
     vault.id = null;
     let time = 1_000;
     const timers: (() => void)[] = [];
@@ -231,7 +231,7 @@ describe("the host's commands (plugin spec §9, §10)", () => {
     time += 60_000;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     timers.forEach((timer) => timer());
-    expect(warn).toHaveBeenCalledWith("Semantra: Local view did nothing. The vault did not arrive within 15 s.");
+    expect(warn).toHaveBeenCalledWith("Semantra: Show the open note did nothing. The vault did not arrive within 15 s.");
     warn.mockRestore();
     stop();
   });
@@ -242,7 +242,7 @@ describe("the host's commands (plugin spec §9, §10)", () => {
     await handleHostCommand({ kind: "local-view", path: "a.md", depth: 1 });
     await handleHostCommand({ kind: "show-items", items: { notes: ["a.md"], folders: [] } });
     expect(warn.mock.calls.map(([message]) => String(message).split(".")[0])).toEqual([
-      "Semantra: Local view did nothing",
+      "Semantra: Show the open note did nothing",
       "Semantra: Show in Semantra did nothing",
     ]);
     warn.mockRestore();

@@ -6,6 +6,8 @@ import { useSelectionToolStore } from "@/features/interaction/state/selectionToo
 /** A second plain click on the same node this soon is the other half of a double click or tap. */
 const DOUBLE_CLICK_MS = 500;
 
+type Modifiers = { shift: boolean; ctrl: boolean; alt: boolean; meta: boolean };
+
 export class SelectionHandler implements InteractionHandler {
   /** The last node a plain click offered to `onPlainNodeClick`, and when. */
   private lastPlainClick: { nodeId: string; at: number } | null = null;
@@ -21,7 +23,9 @@ export class SelectionHandler implements InteractionHandler {
      * tool and no mode of its own (Explore, the long press, brings one). The Scene opens a hub with it
      * (ticket semantra/supernodes/046).
      */
-    private onPlainNodeClick?: (nodeId: string) => void
+    private onPlainNodeClick?: (nodeId: string) => void,
+    /** A click with keys held, offered first: true when it did something of its own and selects nothing. */
+    private onModifiedNodeClick?: (nodeId: string, modifiers: Modifiers) => boolean
   ) {}
 
   canHandle(intent: AllIntents): boolean {
@@ -51,6 +55,7 @@ export class SelectionHandler implements InteractionHandler {
 
       if (intent.target.type === "node" && intent.target.id) {
         const nodeId = intent.target.id;
+        if (intent.mode === undefined && this.onModifiedNodeClick?.(nodeId, intent.modifiers)) return true;
         const hasModifier =
           intent.modifiers.shift || intent.modifiers.ctrl || intent.modifiers.meta;
 

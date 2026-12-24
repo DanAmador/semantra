@@ -37,6 +37,8 @@ export interface ActionBinding {
   action: BindingAction;
   /** The target element type for the action (nodes, edges, or both). Defaults to "nodes". */
   target?: "nodes" | "edges" | "both";
+  /** No later appearance binding repaints what this one matched. */
+  final?: boolean;
   /** Parameters specific to the action (currently color, strength, radius for "attract"). */
   params?: {
     color?: string;

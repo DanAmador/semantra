@@ -58,6 +58,7 @@ import { useActiveSelectedIds } from "@/features/interaction/state/selectedIds";
 import { selectNode } from "@/features/interaction/state/selectionActions";
 import { getDisplayLabel } from "@/features/scene/panels/modules/NodeDetails/nodeIdDisplay";
 import { useGraphRevision } from "@/features/scene/panels/modules/NodeDetails/useInspectedNodeDetails";
+import { getHost } from "@/shared/host/currentHost";
 
 /**
  * One action of a node, as the right-click menu and the Inspector's header both list it (quiet-scene
@@ -215,6 +216,8 @@ export const useNodeActions = (targetId: string | null, onDone: () => void): Nod
       : plainFold;
 
   if (!targetId) return [];
+  // Obsidian's pane uses the selection chip's words for I and P (ticket 322).
+  const inObsidian = getHost().preferredLayout === "thin";
   const done = (fn: (event: MouseEvent) => void) => (event: MouseEvent) => {
     fn(event);
     onDone();
@@ -223,7 +226,7 @@ export const useNodeActions = (targetId: string | null, onDone: () => void): Nod
   const actions: NodeAction[] = [
     {
       id: "explore",
-      label: "Explore",
+      label: inObsidian ? "Inspect" : "Explore",
       icon: Compass,
       shortcut: shortcutKeysOf("open-inspector"),
       run: done(() => exploreNode(targetId)),
@@ -233,6 +236,7 @@ export const useNodeActions = (targetId: string | null, onDone: () => void): Nod
       label: nodeActionLabel(action, nodeAttrs),
       icon: ExternalLink,
       title: action.title,
+      hint: action.hint,
       href: nodeAttrs ? action.href?.(nodeAttrs) ?? null : null,
       run: done((event) => action.run({ nodeId: targetId, sourceId: nodeSourceId, event: event.nativeEvent })),
     })),
@@ -265,7 +269,7 @@ export const useNodeActions = (targetId: string | null, onDone: () => void): Nod
   } else if (alreadySelectedNodeId) {
     actions.push({
       id: "path",
-      label: `Find path to ${alreadySelectedNodeLabel}`,
+      label: `${inObsidian ? "Path" : "Find path"} to ${alreadySelectedNodeLabel}`,
       icon: Route,
       run: done(() => {
         dispatchIntent({ type: "selectEnd", target: { type: "node", id: targetId }, wasDrag: false, mode: "add" });
@@ -275,7 +279,7 @@ export const useNodeActions = (targetId: string | null, onDone: () => void): Nod
   } else {
     actions.push({
       id: "path",
-      label: "Find path from here...",
+      label: inObsidian ? "Path..." : "Find path from here...",
       icon: Route,
       shortcut: shortcutKeysOf("path-from-selection"),
       run: done(() => useInteractivePathStore.getState().activate(targetId)),

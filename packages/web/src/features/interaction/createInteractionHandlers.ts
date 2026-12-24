@@ -21,7 +21,8 @@ import { SelectionClearHandler } from "@/features/interaction/handlers/Selection
 import { SelectionHandler } from "@/features/interaction/handlers/SelectionHandler";
 import { SinkDragHandler } from "@/features/interaction/handlers/SinkDragHandler";
 import { SinkSelectionHandler } from "@/features/interaction/handlers/SinkSelectionHandler";
-import { expandHub } from "@/features/interaction/lib/groupFold";
+import { openNoteOnModClick } from "@/features/host-vault/vaultNodeAction";
+import { expandHub, expandHubByClick } from "@/features/interaction/lib/groupFold";
 import {
   getActiveSelectedIds,
   getSelectedNodeIds,
@@ -198,7 +199,11 @@ export const createInteractionHandlers = (deps: HandlerDependencies) => {
         ) => selectEdge(keys, mode),
       }),
       // A click on a folded Group's hub opens it (046); a node that is no hub is left alone.
-      (nodeId) => expandHub(useGraphStore.getState().brain, nodeId)
+      (nodeId) => expandHub(useGraphStore.getState().brain, nodeId),
+      // Cmd or Ctrl on a vault note opens it (obsidian-launch 317); elsewhere it collects, as Shift does.
+      // A plain click on a hub in a host's pane opens it and selects nothing (obsidian-launch 320).
+      (nodeId, modifiers) =>
+        openNoteOnModClick(nodeId, modifiers) || expandHubByClick(useGraphStore.getState().brain, nodeId, modifiers)
     ),
 
     contextMenu: new ContextMenuHandler(canContextMenuInteract),

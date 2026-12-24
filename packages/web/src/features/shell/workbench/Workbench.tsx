@@ -9,6 +9,7 @@ import { WORKBENCH_COPY } from "./workbenchCopy";
 import { BrandMark } from "@/features/shell/brand/BrandMark";
 import { ROUTES } from "@/shared/config/routes";
 import { isStaticMode } from "@/shared/config/staticMode";
+import { getHost } from "@/shared/host/currentHost";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/primitives/button";
 
@@ -27,6 +28,7 @@ const COLUMN_CLASS: Record<WorkbenchWidth, string> = {
 /**
  * The footer's links, on every page. Impressum, Privacy, Terms and "Cancel a subscription" join
  * as their pages land (#162); a link to a page that does not exist yet would only bounce back.
+ * In a host with settings of its own there is no Settings page to link to, and so no footer.
  */
 const FOOTER_LINKS: readonly { to: string; label: string }[] = [
   { to: ROUTES.settings, label: WORKBENCH_COPY.settings },
@@ -174,22 +176,24 @@ export const Workbench = ({
         {children}
       </main>
 
-      <footer className="border-t border-border">
-        <nav aria-label={WORKBENCH_COPY.footerNav} className={cn(column, "flex flex-wrap gap-x-5 gap-y-2 py-5")}>
-          {FOOTER_LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              className={cn(
-                FOCUS_RING,
-                "text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline aria-[current=page]:text-foreground",
-              )}
-            >
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
-      </footer>
+      {getHost().openSettings ? null : (
+        <footer className="border-t border-border">
+          <nav aria-label={WORKBENCH_COPY.footerNav} className={cn(column, "flex flex-wrap gap-x-5 gap-y-2 py-5")}>
+            {FOOTER_LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                className={cn(
+                  FOCUS_RING,
+                  "text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline aria-[current=page]:text-foreground",
+                )}
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+        </footer>
+      )}
     </div>
   );
 };

@@ -38,6 +38,7 @@ import { useStoreSubscriptions } from "@/shared/hooks/useStoreSubscriptions";
 import { isEntityActive } from "@/shared/lib/graphAttrHelpers";
 import { useCoalescedCallback } from "@/shared/lib/useCoalescedCallback";
 import { useHostActiveNoteStore } from "@/shared/store/hostActiveNoteStore";
+import { useHostShownStore } from "@/shared/store/hostShownStore";
 import { useLabelStore } from "@/shared/store/labelStore";
 import { useViewportControlsStore } from "@/shared/store/viewportControlsStore";
 
@@ -103,6 +104,7 @@ export function useDerivationSync() {
     () => useSemanticQueryResultStore.subscribe(apply),
     () => useRecentResultGlowStore.subscribe(apply),
     () => useHostActiveNoteStore.subscribe(apply),
+    () => useHostShownStore.subscribe(apply),
     () => queryResultRegistry.subscribe(apply),
     () => useNamedQueryStore.subscribe(apply),
     () => useHoverStore.subscribe(apply),

@@ -17,6 +17,7 @@ import {
   type RuntimeJobState,
   type RuntimeJobTarget,
 } from "@/features/workspace/hooks/useActiveJobs";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { cn } from "@/shared/lib/utils";
 
 interface ActiveJobsIndicatorProps {
@@ -46,7 +47,7 @@ const targetLabel = (target: RuntimeJobTarget): string => {
     case "query":
       return `@${target.handle}`;
     case "sink":
-      return `sink:${target.sinkQueryId}`;
+      return sinkNames().jobTarget(target.sinkQueryId);
     case "source":
       return target.sourceId ? `source:${target.sourceId}` : "source";
     case "restore":
@@ -119,7 +120,7 @@ export const ActiveJobsIndicator = ({ sourceId }: ActiveJobsIndicatorProps) => {
           {KIND_ORDER.filter((kind) => byKind.has(kind)).map((kind) => (
             <div key={kind} className="flex flex-col gap-1">
               <div className="font-medium text-amber-400">
-                {KIND_LABEL[kind]}
+                {kind === "sink-score" ? sinkNames().score : KIND_LABEL[kind]}
                 <span className="ml-1 text-slate-500">
                   ({byKind.get(kind)!.length})
                 </span>

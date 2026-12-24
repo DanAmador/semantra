@@ -556,6 +556,9 @@ describe("a route draws the same in every visual style (#236)", () => {
         /if \(s == STATE_PATH\) \{[^}]*pickWidth = max\(PICK_WIDTH, routeRibbonWidth\(ROUTE_WIDTH, worldPerPx, routeFloorPx, routeOutlinePx\)\);/,
       );
       expect(picking.vertexShader).toContain("float pickWidth = PICK_WIDTH;");
+      // Screen-sized only when a right-click asks which link is nearest (obsidian-launch 317).
+      expect(picking.uniforms.screenHeight.value).toBe(0);
+      expect(picking.vertexShader).toContain("pickWidth = SCREEN_PICK_PX * routeWorldPerPixel(viewPos, screenHeight);");
     });
   });
 });

@@ -6,11 +6,18 @@ import { MeshBasicMaterial } from "three";
 import { LABEL_FONT_URL, labelText } from "./labelFont";
 
 import { bindSceneThemeColors, currentSceneTheme, useSceneTheme } from "@/features/scene/canvas/useSceneTheme";
+import { getHost } from "@/shared/host/currentHost";
 
 /** A relation name is small and muted: it reads as a note on the line, not a second node label. */
 export const EDGE_LABEL_FONT_SIZE = 14;
 /** The halo that keeps the muted text legible over a line, a thin paper outline (not a box). */
 export const EDGE_LABEL_OUTLINE_WIDTH = "14%";
+
+/**
+ * Obsidian names every note on a path, so there a relation name draws above the links (-1) and
+ * under the dots and node names (1 and up). Elsewhere it stays on top of them.
+ */
+export const edgeLabelRenderOrder = (): number => (getHost().preferredLayout === "thin" ? 0 : 100);
 
 interface EdgeLabelProps {
     label: string;
@@ -47,7 +54,7 @@ export const EdgeLabel = ({ label, position, groupRef }: EdgeLabelProps) => {
             <Billboard>
                 <Suspense fallback={null}>
                     <Text
-                        renderOrder={100}
+                        renderOrder={edgeLabelRenderOrder()}
                         font={LABEL_FONT_URL}
                         anchorX="center"
                         anchorY="middle"

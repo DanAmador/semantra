@@ -1,7 +1,7 @@
 # Semantra for Obsidian
 
 See your vault as an interactive graph: notes, folders, tags and the links between them, in a pane
-beside your notes. Open any note from a node's Explore menu or the Inspector, hold Cmd and hover to
+beside your notes. Cmd-click a note (Ctrl-click on Windows and Linux) to open it, hold Cmd and hover to
 preview it, and drag a folder onto the graph to show only that folder. The graph follows the note you have open and takes
 your theme.
 

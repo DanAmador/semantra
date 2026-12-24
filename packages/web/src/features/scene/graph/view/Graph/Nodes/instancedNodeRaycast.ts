@@ -6,6 +6,7 @@ import { NODE_HOVER_TARGET_RADIUS } from "@/features/scene/graph/view/Graph/Node
 import type { NodeGpuPool } from "@/features/scene/graph/view/Graph/Nodes/NodeGpuPool";
 import { computeDegreeScale, foldHubScale, visualEdgeCount } from "@/features/scene/graph/view/Graph/Nodes/runtime/computeDegreeScale";
 import { worldUnitsPerPixel } from "@/features/scene/graph/view/Graph/Nodes/screenRadiusFloor";
+import { getHost } from "@/shared/host/currentHost";
 import { useProjectionFocusStore } from "@/shared/store/projectionFocusStore";
 
 const tmpPosition = new Vector3();
@@ -158,6 +159,8 @@ export const createInstancedNodeRaycast =
     const focusState = useProjectionFocusStore.getState();
     const isHideMode = focusState.mode === "hide";
     const focusSet = focusState.focusSet;
+    // In a host's pane (Obsidian) a member behind a Group's hub is not drawn, so it takes no click.
+    const skipsFolded = getHost().preferredLayout === "thin";
 
     for (let slot = 0; slot < highWaterMark; slot += 1) {
       const nodeId = pool.getNodeIdAtSlot(slot);
@@ -168,7 +171,7 @@ export const createInstancedNodeRaycast =
       }
 
       const node = getNodeById(nodeId);
-      if (!node) continue;
+      if (!node || (skipsFolded && node.foldedInto !== undefined)) continue;
 
       const offset = slot * 4;
       tmpPosition.set(

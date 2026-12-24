@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { Workbench } from "./Workbench";
 
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
+
 const page = (
   <Workbench title="Settings" description="How Semantra looks in this browser." action={<button type="button">Save</button>}>
     <p>Content</p>
@@ -42,6 +45,17 @@ describe("Workbench (#178, design.md Layouts)", () => {
     const settings = within(footer).getByRole("link", { name: "Settings" });
     expect(settings.getAttribute("href")).toBe("/settings");
     expect(settings.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("has no Settings link, and so no footer, in a host with settings of its own (obsidian-launch 315)", () => {
+    const undo = setHost({ ...browserHost, kind: "obsidian", openSettings: () => undefined });
+    try {
+      renderPage();
+      expect(screen.queryByRole("contentinfo")).toBeNull();
+      expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+    } finally {
+      undo();
+    }
   });
 
   it("offers Back to the Scene only while a Scene is open behind the page", () => {

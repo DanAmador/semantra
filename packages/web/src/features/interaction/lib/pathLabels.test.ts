@@ -105,6 +105,6 @@ describe("the Labels toggle (T): the labels on your paths", () => {
     useNamedQueryStore.setState({ queries: [query("load:1"), grouping()] });
     togglePathLabels();
     expect(labels()).toEqual({ "load:1": undefined, "grouping:1": undefined });
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining("press P"));
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("press P"), expect.anything());
   });
 });

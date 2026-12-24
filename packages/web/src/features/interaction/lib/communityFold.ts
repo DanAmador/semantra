@@ -72,3 +72,6 @@ export const collapseCommunities = (fold: CommunityFold): Promise<unknown> =>
 /** One rung down (at the bottom with a Group shut on its own: no fold). Does nothing otherwise at the bottom. */
 export const expandCommunities = (fold: CommunityFold): Promise<unknown> =>
   canExpandCommunities(fold) ? foldTo(fold, fold.layer - 1) : Promise.resolve();
+
+/** Every Group into its top hub, or (`false`) every Group open, in one step: the Scene menu's Collapse all in a host's pane. */
+export const foldEvery = (fold: CommunityFold, collapsed: boolean): Promise<unknown> => foldTo(fold, collapsed ? fold.rungs : 0);

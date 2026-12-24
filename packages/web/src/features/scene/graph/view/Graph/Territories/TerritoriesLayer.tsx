@@ -41,7 +41,8 @@ import { useGraphStore } from "@/entities/brain/store";
 import { useHoverStore } from "@/entities/brain/store/hoverStore";
 import { useQueryProjection } from "@/entities/query/lib/useQueryProjection";
 import { activeSequenceOf, useSequenceStore } from "@/entities/query/store/sequenceStore";
-import { clickCollects, collapseGroup } from "@/features/interaction/lib/groupFold";
+import { clickCollects, collapseGroup, toggleGroupByClick } from "@/features/interaction/lib/groupFold";
+import { getHost } from "@/shared/host/currentHost";
 import { selectGroup } from "@/features/interaction/lib/selectGroup";
 import { useInteractionHubStore } from "@/features/interaction/state/interactionHubStore";
 import { useRadialMenuStore } from "@/features/interaction/state/radialMenuStore";
@@ -518,6 +519,7 @@ const TerritoriesRenderer = ({ reach, outline, hidden, groupColors }: Territorie
       const group = territoryGroupFor(model, entry.target);
       const known = group ? { groupingQueryId: group.groupingQueryId, groupId: group.groupId } : {};
       const collect = clickCollects(event);
+      if (!collect && group && toggleGroupByClick(group.groupingQueryId, group.groupId, event.detail)) return;
       selectGroup(brain, { name: group?.name ?? entry.text, memberIds: ids, ...known }, { collect });
       // The second click of a double click collapses the Group into its hub and frames the hub
       // (quiet-scene/136: one click no longer folds, nor waits to learn whether a second comes).
@@ -849,7 +851,7 @@ const TerritoriesRenderer = ({ reach, outline, hidden, groupColors }: Territorie
     if (cameraAtRest && namesDirtyRef.current) {
       // A folded Group's hub label names it (with its count), so its territory name is not drawn.
       const folded = new Set([...foldPlanOf(brain).hubs.values()].map((hub) => hub.groupId));
-      const foldedNames = foldedNameKeys(model, nameEntriesRef.current, folded);
+      const foldedNames = foldedNameKeys(model, nameEntriesRef.current, folded, getHost().preferredLayout === "thin");
       const drawn = foldedNames.size === 0 ? nameEntriesRef.current : nameEntriesRef.current.filter((entry) => !foldedNames.has(entry.key));
       const { candidates } = nameCandidatesFor(drawn, anchors, model.unitOfRegion, view, hotNameRef.current);
       const sceneRadius = projectNameAnchor(anchors.scene, 0, view.viewProjection, view.projectionScaleY, view)?.radius;
@@ -916,8 +918,9 @@ const TerritoriesRenderer = ({ reach, outline, hidden, groupColors }: Territorie
         slotCount !== lastSlotCountRef.current)
     ) {
       const regionIndexByNode = model.territories.regionIndexByNode;
-      // A member a fold hides keeps seeding its Group's territory (ticket semantra/supernodes/045).
-      const hiddenByFold = foldPlan.hubOf;
+      // A member a fold hides keeps seeding its Group's territory (ticket semantra/supernodes/045), except in
+      // a host's pane: there a collapsed Group leaves no outline behind, only its hub's.
+      const hiddenByFold = getHost().preferredLayout === "thin" ? null : foldPlan.hubOf;
       field.writeSlotGroups(
         slotCount,
         (slot) => {
@@ -926,7 +929,7 @@ const TerritoriesRenderer = ({ reach, outline, hidden, groupColors }: Territorie
         },
         (slot) => {
           const id = pool.getNodeIdAtSlot(slot);
-          return id !== null && hiddenByFold.has(id);
+          return id !== null && hiddenByFold !== null && hiddenByFold.has(id);
         }
       );
       // A fold that opens or shuts a Group changes which names are drawn.
