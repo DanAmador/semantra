@@ -184,15 +184,10 @@ describe(`Semantra (${pluginId}) fits its pane, ${BIG ? "5,000" : "28"} notes`, 
   it("shows the whole vault in view, its controls clear of the status bar", async () => {
     await $(".semantra-root [data-vault-start-card]").$("button*=Show the whole vault").click();
     await $(".semantra-root [data-vault-start-card]").waitForExist({ reverse: true });
-    // The store build asks about Similar once something is drawn.
-    if (process.env.SEMANTRA_E2E_EDITION === "public") {
-      const dialog = await $(".modal*=Similar");
-      await dialog.waitForDisplayed({ timeout: PATIENCE });
-      await dialog.$("button=Not now").click();
-      await dialog.waitForExist({ reverse: true });
-    }
     await graphInView(`The whole vault when first shown, at ${SIDEBAR}`);
     await fits(`The whole vault, at ${SIDEBAR}`);
+    // Showing the vault is no reason to ask about Similar.
+    assert.equal(await $(".modal*=Similar").isExisting(), false, "Showing the whole vault asked about Similar.");
     await shot(`${SIDEBAR}-whole-vault`);
     // The Filters unfolded: their last rows stay clear of the layout controls and the status bar.
     await $('.semantra-root button[aria-label^="Filters."]').click();
