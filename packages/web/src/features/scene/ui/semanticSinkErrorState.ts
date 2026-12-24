@@ -5,7 +5,7 @@ import type { SinkErrorInfo } from "@/features/scene/graph/simulation/state";
  * panel as a bare string: `throttled` (429, countdown + Retry at 0), `unavailable`
  * (5xx, immediate Retry), or `other` (raw diagnostic kept verbatim).
  */
-export type SinkErrorKind = "throttled" | "unavailable" | "other";
+export type SinkErrorKind = "throttled" | "unavailable" | "off" | "other";
 
 export interface SinkErrorPresentation {
   kind: SinkErrorKind;
@@ -29,5 +29,7 @@ export const classifySinkError = (
   if (info.errorName === UNAVAILABLE_ERROR_NAME) {
     return { kind: "unavailable", message: UNAVAILABLE_MESSAGE };
   }
+  // The person said no to Similar: the notice offers the setting that turns it on.
+  if (info.errorName === "SimilarDeclinedError") return { kind: "off", message: info.message };
   return { kind: "other", message: info.message };
 };

@@ -15,6 +15,7 @@ import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore"
 import { importVaultBundle, replaceVaultBundle } from "@/features/obsidian-connector/obsidianDataset";
 import { forgetVectorCache } from "@/features/obsidian-connector/vaultDirectory";
 import type { HostPort, HostVectorIndex } from "@/shared/host/hostPort";
+import { similarMode } from "@/shared/host/similarAccess";
 
 /**
  * The host's vault as a Dataset (plugin spec §8). The first snapshot is imported as a vault
@@ -96,7 +97,8 @@ let cacheForgotten = false;
 let embedAbort: AbortController | null = null;
 /**
  * The vault opens with nothing drawn, and its notes are not embedded until the person asks for
- * something: the Scene has nodes, or a meaning query (a sink, Similar) is on. Until then a pass is
+ * something: the Scene has nodes, or a meaning query (a sink, Similar) is on. Where the host has yet
+ * to ask about Similar, nodes are not enough: only something that needs it starts a pass. Until then a pass is
  * kept in `wanted` and not started, so opening the view never loads the model. Once asked, it stays
  * asked for the app session. What the cache already knows is shown from the first read either way.
  */
@@ -108,15 +110,15 @@ let meaningAsked = false;
  */
 export const isVaultMeaningUnfinished = (datasetId: string): boolean => datasetId === vaultDatasetId && wanted !== null;
 
-const meaningIsWanted = (): boolean =>
-  useGraphStore.getState().brain.graph.order > 0 ||
+const meaningQueryOn = (): boolean =>
   useNamedQueryStore.getState().queries.some(
     (query) => query.enabled !== false && (isSinkProducer(query.producer) || query.producer.kind === "noteGroups"),
   );
 
+const meaningIsWanted = (): boolean => (similarMode() === "on" && useGraphStore.getState().brain.graph.order > 0) || meaningQueryOn();
+
 /** Embed the vault's notes from now on: the pass held back for want of an ask starts, if there is one. */
 export const askVaultMeaning = (): void => {
-  if (meaningAsked) return;
   meaningAsked = true;
   if (!wanted || meaningFailed) return;
   if (vaultDatasetId) markMeaningPending(vaultDatasetId);
@@ -295,6 +297,11 @@ const read = async (
     for (const listener of [...readyListeners]) listener();
   }
   if (!known || meaningFailed || stopped()) return;
+  // A no: nothing waits to be read. Turning Similar on in the host's settings reads the vault again.
+  if (similarMode() === "off") {
+    wanted = null;
+    return;
+  }
   // The notes the model already choked on stay out of the pass.
   const missing = known.missing.filter((key) => !unembeddable.has(key));
   if (missing.length === 0) {
@@ -317,7 +324,7 @@ const read = async (
   heldOff = false;
   wanted = { bundle, known: { ...known, notes, missing }, total: known.notes.length, store, rescan };
   // Nothing drawn and no meaning query: the pass waits for an ask (`askMeaningIfWanted`).
-  if (!meaningAsked && !meaningIsWanted()) return;
+  if (similarMode() === "ask" ? !meaningQueryOn() : !meaningAsked && !meaningIsWanted()) return;
   meaningAsked = true;
   if (vaultDatasetId) markMeaningPending(vaultDatasetId);
   void embedInBackground();

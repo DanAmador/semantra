@@ -6,6 +6,7 @@ import { loadEmbedRunner } from "./loadEmbedRunner";
 import { termDocOf } from "./termDocs";
 
 import type { NoteGroup } from "@/entities/query/model/namedQuery";
+import { similarMode } from "@/shared/host/similarAccess";
 
 /**
  * What an imported Dataset knows of meaning (CONTEXT.md: a Dataset that stores meaning offers
@@ -279,7 +280,8 @@ const embedSearch = (meaning: DatasetMeaning, text: string): Promise<Float32Arra
  */
 export const prewarmMeaning = (dataset: ImportedDataset): void => {
   const embedding = embeddingOf(dataset);
-  if (!embedding) return;
+  // Loading a model ahead of time is no reason to ask the person for it.
+  if (!embedding || similarMode() !== "on") return;
   void runner()
     .then((embed) => embed.run("load", requestFor(embedding.model, embedding.dtype)))
     // Said already, once per start, by the notice the runner keeps; nothing more to do here.

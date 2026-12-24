@@ -4,12 +4,15 @@ import { groupByMeaning } from "./groupByMeaning";
 
 import { useGraphStore } from "@/entities/brain/store";
 import { getImportedDataset } from "@/entities/query/lib/importedConnector/datasetStore";
+import { SIMILAR_WAITS_ID } from "@/entities/query/lib/importedConnector/embedNotice";
+import { SimilarDeclinedError } from "@/entities/query/lib/importedConnector/hostEmbed";
 import { storesMeaning } from "@/entities/query/lib/importedConnector/meaning";
 import { isMeaningPending } from "@/entities/query/lib/importedConnector/meaningPending";
 import { DEFAULT_NOTE_GROUPS, isNoteGroupsQuery, noteGroupsQueryId } from "@/entities/query/model/noteGroups";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { runHostCommand } from "@/features/host-vault/hostCommandRunner";
 import { askVaultMeaning, hostVaultDatasetId, isVaultMeaningUnfinished, vaultReadSettled } from "@/features/host-vault/hostVaultSync";
+import { similarMode, similarSettingsAction } from "@/shared/host/similarAccess";
 
 /**
  * The way in to "Group by meaning" for a person: the canvas menu and Obsidian's command. It runs
@@ -23,9 +26,16 @@ export const NO_MEANING = "Similar has not read these notes, so they cannot be g
 export type NoteGroupsReadiness = "ready" | "waiting" | "none";
 
 export const noteGroupsReadiness = (datasetId: string): NoteGroupsReadiness => {
-  if (isMeaningPending(datasetId) || isVaultMeaningUnfinished(datasetId)) return "waiting";
+  // With Similar off, nothing is coming.
+  if (isMeaningPending(datasetId) || isVaultMeaningUnfinished(datasetId)) return similarMode() === "off" ? "none" : "waiting";
   const dataset = getImportedDataset(datasetId);
   return dataset && storesMeaning(dataset) ? "ready" : "none";
+};
+
+/** A message that needs Similar carries the button that opens its setting, and stays long enough to press it. */
+const withSettingsButton = () => {
+  const action = similarSettingsAction();
+  return action ? [{ action, duration: 10_000 }] : [];
 };
 
 /** The number the Dataset's notes were last grouped into, or null when they never were. */
@@ -43,11 +53,11 @@ export const groupNotesByMeaning = async (datasetId: string, count?: number): Pr
   if (readiness === "waiting") {
     // The vault's notes are read only once asked for, and this asks: waiting must end.
     if (isVault) askVaultMeaning();
-    toast.info(WAITS_FOR_SIMILAR);
+    toast.info(WAITS_FOR_SIMILAR, { id: SIMILAR_WAITS_ID });
     return;
   }
   if (readiness === "none") {
-    toast.warning(NO_MEANING);
+    toast.warning(NO_MEANING, ...withSettingsButton());
     return;
   }
   // The vault opens with nothing drawn, and sinks over an empty Scene would sort nothing a person can see.
@@ -56,5 +66,5 @@ export const groupNotesByMeaning = async (datasetId: string, count?: number): Pr
   const { queries, status } = useNamedQueryStore.getState();
   const query = queries.find(({ id }) => id === noteGroupsQueryId(datasetId));
   const error = query && status[query.handle]?.error;
-  if (error) toast.error(error);
+  if (error) toast.error(error, ...(error === new SimilarDeclinedError().message ? withSettingsButton() : []));
 };

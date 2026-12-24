@@ -163,6 +163,16 @@ const openFullWidth = () =>
     await app.workspace.revealLeaf(leaf);
   }, viewType);
 
+/** Nothing on screen asks about Similar or speaks of it: a pass that was going to would have by now. */
+const noSimilarMessage = async (when) => {
+  await browser.pause(5_000);
+  const said = await browser.execute(() =>
+    [...document.querySelectorAll(".modal, .notice, [data-sonner-toast]:not([data-removed='true'])")].map((one) => one.textContent).filter((text) => text.includes("Similar")),
+  );
+  await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `similar-${when.toLowerCase().replaceAll(" ", "-")}.png`));
+  assert.deepEqual(said, [], `A Similar message is on screen ${when}.`);
+};
+
 describe(`Semantra (${pluginId}) in Obsidian`, function () {
   if (BIG) this.timeout(2 * PATIENCE);
 
@@ -197,11 +207,67 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
   });
 
   if (process.env.SEMANTRA_E2E_EDITION === "public") {
-    it("asks before Similar downloads anything, and takes no for an answer", async () => {
+    it("asks about Similar only when it is needed, and takes no for an answer", async () => {
+      await noSimilarMessage("after Show the whole vault");
+      await browser.executeObsidianCommand(`${pluginId}:group-by-meaning`);
       const dialog = await $(".modal*=Similar");
-      await dialog.waitForDisplayed();
+      await dialog.waitForDisplayed({ timeout: PATIENCE, timeoutMsg: "Group notes by meaning did not ask about Similar." });
       await dialog.$("button=Not now").click();
       await dialog.waitForExist({ reverse: true });
+      await noSimilarMessage("after Not now");
+    });
+
+    it("says nothing of Similar after a no and a reload", async () => {
+      // Obsidian saves its layout a while after a change: saved now, so the reload brings the pane back.
+      await browser.executeObsidian(async ({ app }) => {
+        await app.workspace.saveLayout();
+        window.semantraE2eOldPage = true;
+        setTimeout(() => app.commands.executeCommandById("app:reload"), 100);
+      });
+      await browser.waitUntil(() => browser.execute(() => !window.semantraE2eOldPage && window.app?.workspace?.layoutReady === true).catch(() => false), {
+        timeout: PATIENCE,
+        timeoutMsg: "Obsidian did not come back from its reload.",
+      });
+      await browser.executeObsidianCommand(`${pluginId}:show-vault`);
+      await sceneDraws("after a reload");
+      await noSimilarMessage("after a reload");
+    });
+
+    it("gives the message that needs Similar a button to the setting that turns it on", async () => {
+      await browser.executeObsidianCommand(`${pluginId}:group-by-meaning`);
+      const message = await $("[data-sonner-toast]*=cannot be grouped by meaning");
+      await message.waitForDisplayed({ timeout: PATIENCE, timeoutMsg: "Nothing said why the notes were not grouped." });
+      // The message slides in.
+      await browser.pause(1_000);
+      await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "similar-off-message.png"));
+      const button = await message.$("button=Open settings");
+      // The whole button is inside the pane with nothing over it: in a sidebar a wide message cuts it off.
+      const whole = await browser.execute((one) => {
+        const pane = one.closest(".semantra-root").getBoundingClientRect();
+        const box = one.getBoundingClientRect();
+        const reached = [box.left + 2, box.right - 2].every((x) => one.contains(document.elementFromPoint(x, box.top + box.height / 2)));
+        return reached && box.left >= pane.left && box.right <= pane.right;
+      }, button);
+      assert.equal(whole, true, "The button is cut off or covered.");
+      const main = await browser.getWindowHandle();
+      await button.click();
+      // Obsidian shows its settings in a window of their own, or over this one: a person's setting decides.
+      await browser.waitUntil(
+        async () => (await browser.getWindowHandles()).length > 1 || (await $(".modal.mod-settings").isExisting()),
+        { timeoutMsg: "The button did not open Obsidian's settings." },
+      );
+      const settingsWindow = (await browser.getWindowHandles()).find((handle) => handle !== main);
+      if (settingsWindow) await browser.switchToWindow(settingsWindow);
+      try {
+        const turnOn = await $(".modal.mod-settings").$("button=Turn on and download");
+        await turnOn.waitForDisplayed({ timeoutMsg: "The button did not open the settings that turn Similar on." });
+        await turnOn.scrollIntoView({ block: "center" });
+        await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "similar-settings.png"));
+      } finally {
+        await browser.switchToWindow(main);
+        await browser.executeObsidian(({ app }) => app.setting.close());
+      }
+      await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 1, { timeoutMsg: "The settings stayed open." });
     });
   }
 
@@ -321,6 +387,9 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
   });
 
   it("draws the Scene in the sidebar and at full width, light and dark", async () => {
+    // A note left picked by the checks above dims the rest to about the floor counted here.
+    await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
+    await browser.keys("Escape");
     for (const width of ["sidebar", "full"]) {
       if (width === "full") await openFullWidth();
       for (const theme of ["light", "dark"]) {

@@ -92,7 +92,7 @@ describe("Group notes by meaning, the host's command", () => {
     run();
     vault.set(snapshot());
 
-    await vi.waitFor(() => expect(toast.info).toHaveBeenCalledWith(WAITS_FOR_SIMILAR));
+    await vi.waitFor(() => expect(toast.info).toHaveBeenCalledWith(WAITS_FOR_SIMILAR, { id: "semantra-similar-waits" }));
     expect(useNamedQueryStore.getState().queries.some(({ producer }) => producer.kind === "noteGroups")).toBe(false);
     expect(sinks()).toEqual([]);
     // Nothing was drawn, so no pass had started: asking is what starts it.

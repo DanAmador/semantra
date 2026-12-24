@@ -74,3 +74,21 @@
 .semantra-root:not(#\#) [data-query-row-id] > div:first-child > :last-child {
   margin-left: auto;
 }
+/* A message is no wider than the pane (356 px is more than a sidebar has), so its button can be pressed. */
+.semantra-root:not(#\#) [data-sonner-toaster] {
+  width: min(var(--width), calc(100% - 2 * var(--offset-left)));
+}
+.semantra-root:not(#\#) [data-sonner-toaster] [data-sonner-toast] {
+  width: 100%;
+}
+.semantra-root:not(#\#) [data-sonner-toast]:has(> [data-button]) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.semantra-root:not(#\#) [data-sonner-toast]:has(> [data-button]) > [data-content] {
+  flex: 1 1 12ch;
+}
+/* Obsidian's button rules leave the label flush with the button's edges. */
+.semantra-root:not(#\#) [data-sonner-toast] > [data-button] {
+  padding: 0 10px;
+}
