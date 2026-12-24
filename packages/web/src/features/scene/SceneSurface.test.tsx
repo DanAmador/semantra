@@ -122,6 +122,9 @@ vi.mock("@/features/scene/navigation/WalkHint", () => ({
 vi.mock("@/features/scene/ui/RunFeedbackChip", () => ({
   RunFeedbackChip: () => <div data-testid="run-feedback-chip" />,
 }));
+vi.mock("@/features/host-vault/ui/VaultShownLine", () => ({
+  VaultShownLine: () => <div data-testid="vault-shown" />,
+}));
 vi.mock("@/features/scene/ui/KindLegend", () => ({
   KindLegend: () => <div data-testid="kind-legend" />,
 }));
@@ -291,6 +294,7 @@ describe("SceneSurface chrome wiring", () => {
       "gesture-hint": "gesture-hint",
       "path-banner": "path-mode-banner",
       "walk-hint": "walk-hint",
+      "vault-shown": "vault-shown",
       "run-feedback": "run-feedback-chip",
       "job-popup": "job-popup",
       jobs: "jobs",

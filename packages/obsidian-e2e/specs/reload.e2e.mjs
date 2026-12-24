@@ -82,10 +82,30 @@ const reload = async () => {
     window.semantraE2eOldPage = true;
     setTimeout(() => app.commands.executeCommandById("app:reload"), 100);
   });
-  await browser.waitUntil(() => browser.execute(() => !window.semantraE2eOldPage && window.app?.workspace?.layoutReady === true).catch(() => false), {
-    timeout: PATIENCE,
+  // The plugins load after the layout, the test's own helper among them: nothing can be asked before it.
+  const back = () => !window.semantraE2eOldPage && window.app?.workspace?.layoutReady === true && Boolean(window.wdioObsidianService);
+  await browser.waitUntil(() => browser.execute(back).catch(() => false), {
+    timeout: 3 * 60_000,
     timeoutMsg: "Obsidian did not come back from its reload.",
   });
+};
+
+/** Drops what the pane last showed, so the next start has the start card. */
+const forgetShown = () => browser.executeObsidian(({ app }, type) => app.saveLocalStorage(`${type}:shown`, null), viewType);
+
+const NOTE = "area-00/topic-00/note-0.md";
+
+const showsTheNote = async (when) => {
+  let said;
+  await browser
+    .waitUntil(
+      async () => (said = await browser.execute(() => document.querySelector("[data-vault-shown]")?.textContent ?? "")) === "note-0 and its links" && (await browser.execute(drawnPixels)) >= LEAST_DRAWN / 4,
+      { timeout: 3 * 60_000 },
+    )
+    .catch(() => {
+      throw new Error(`${when}, the pane did not bring the note back. It said: "${said}"`);
+    });
+  console.log(`${when}: the pane shows "${said}"`);
 };
 
 const PLACES = {
@@ -122,6 +142,7 @@ describe(`Semantra (${pluginId}) after a reload, 5,000 notes`, function () {
     // The reload saves the layout, and so brings the pane back.
     await browser.executeObsidian(({ app }, type) => app.workspace.detachLeavesOfType(type), viewType);
     await PLACES.sidebar();
+    await forgetShown();
     await reload();
     // Sent from inside the page the moment the pane says it is reading, before the vault is in.
     await browser.waitUntil(
@@ -136,10 +157,25 @@ describe(`Semantra (${pluginId}) after a reload, 5,000 notes`, function () {
     await drawsWholeVault("Sent with the pane open");
   });
 
+  it("brings back what was shown, after closing the pane and after a reload", async () => {
+    await browser.executeObsidian(async ({ app }, path) => app.workspace.getLeaf("tab").openFile(app.vault.getFileByPath(path)), NOTE);
+    await browser.executeObsidianCommand(`${pluginId}:show-active-note`);
+    await showsTheNote("Asked for");
+    await browser.executeObsidian(({ app }, type) => app.workspace.detachLeavesOfType(type), viewType);
+    await PLACES.sidebar();
+    await showsTheNote("Reopened");
+    await reload();
+    // Obsidian brings the pane back with its layout.
+    await showsTheNote("Reloaded");
+    await browser.pause(5_000);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "one-note-after-reload.png"));
+  });
+
   for (const [place, open] of Object.entries(PLACES)) {
     it(`counts the notes after each of ${RELOADS} reloads, in the ${place}`, async () => {
       // Closed, then reloaded: a pane opened again in the same session draws what it last had, not the card.
       await browser.executeObsidian(({ app }, type) => app.workspace.detachLeavesOfType(type), viewType);
+      await forgetShown();
       await reload();
       await open();
       await cardCounts(`First opened in the ${place}`);

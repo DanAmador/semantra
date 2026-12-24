@@ -184,6 +184,11 @@ export interface HostPort extends HostVaultSource, HostAuth, HostAssets {
   theme: HostValue<HostTheme>;
   /** The Layout the host's pane opens in, when it asks for one. */
   preferredLayout?: "thin";
+  /**
+   * The host's own small store for this vault: what the pane showed last, so a reload brings it back
+   * (ticket 318). `read` answers what was last written, unchecked.
+   */
+  viewMemory?: { read(): unknown; write(value: unknown): void };
   /** The host asks the app to do something: Show in Semantra, a Local view, the whole vault. */
   onCommand(listener: (command: HostCommand) => void): Unsubscribe;
   /** Open a note; `event` is the click on the action that asked, so the host reads its modifiers. */

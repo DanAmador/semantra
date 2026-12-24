@@ -65,6 +65,7 @@ export const SCENE_ZONE_IDS: readonly SceneZoneId[] = [
 export type SceneChromeId =
   | "brand-card"
   | "shared-scene-notice"
+  | "vault-shown"
   | "toolbar"
   | "view-cube-slot"
   | "inspector"
@@ -94,6 +95,9 @@ export const SCENE_CHROME_ZONES: Readonly<Record<SceneChromeId, SceneZoneId>> = 
   "path-banner": "timeline",
   // The arrow keys' directed walk (ticket semantra/obsidian-demo/152): one line while a walk stands.
   "walk-hint": "timeline",
+  // What the plugin's pane shows, with the way back to the whole vault (ticket 318). Here for the
+  // width: the top row would cut its words off in Obsidian's sidebar.
+  "vault-shown": "timeline",
   "run-feedback": "timeline",
   // A narrow Scene's selection chip, off Scene Queries (#86).
   "selection-chip": "timeline",

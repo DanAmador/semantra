@@ -30,6 +30,7 @@ import {
 import { useRecentResultGlowStore } from "@/features/scene/derivation/recentResultGlowStore";
 import { resolveProducerTargets } from "@/features/scene/derivation/resolveProducerTargets";
 import { useHostActiveNoteStore } from "@/shared/store/hostActiveNoteStore";
+import { useHostShownStore } from "@/shared/store/hostShownStore";
 import { useLabelStore } from "@/shared/store/labelStore";
 import { useViewportControlsStore } from "@/shared/store/viewportControlsStore";
 
@@ -55,6 +56,7 @@ export const SYSTEM_FOLD_HIDE_QUERY_ID = "system:fold-hide";
 export const SYSTEM_FOLD_HUB_LABEL_QUERY_ID = "system:fold-hub-label";
 export const SYSTEM_NEW_RESULT_QUERY_ID = "system:new-result";
 export const SYSTEM_HOST_ACTIVE_NOTE_QUERY_ID = "system:host-active-note";
+const SYSTEM_HOST_SHOWN_LABEL_QUERY_ID = "system:host-shown-label";
 export const SYSTEM_HOVER_QUERY_ID = "system:hover";
 export const SYSTEM_PREVIEW_QUERY_ID = "system:preview";
 const SYSTEM_SELECTION_ACTIVE_QUERY_ID = "system:selection-active";
@@ -137,6 +139,7 @@ export type TransientQueryRole =
   | "path-gesture"
   | "path-gesture-dim"
   | "hover-label"
+  | "host-shown-label"
   | "walk-label"
   | "selection-label"
   | "edge-hover-label"
@@ -439,6 +442,15 @@ const TRANSIENT_QUERY_REGISTRY: TransientQuerySpec[] = [
           transient: true,
         },
       };
+    },
+  },
+  {
+    // What the plugin's pane was asked for (ticket 318): named on the canvas, whatever the label budget.
+    id: SYSTEM_HOST_SHOWN_LABEL_QUERY_ID,
+    role: "host-shown-label",
+    build: () => {
+      const ids = useHostShownStore.getState().nodeIds;
+      return ids.length > 0 ? labelEntry(SYSTEM_HOST_SHOWN_LABEL_QUERY_ID, ids) : null;
     },
   },
   {

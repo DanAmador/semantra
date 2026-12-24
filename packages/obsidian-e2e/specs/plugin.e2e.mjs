@@ -396,4 +396,59 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     }
     assert.deepEqual([...left], [], "No point of the Scene opened these menus.");
   });
+
+  it("says what it shows, and one click leads from one note and from one folder to the whole vault", async () => {
+    await setWidth(300);
+    const line = () => browser.execute(() => document.querySelector(".semantra-root [data-vault-shown]")?.textContent ?? null);
+    const says = async (words) => {
+      let said;
+      await browser.waitUntil(async () => (said = await line()) === words, { timeout: PATIENCE }).catch(() => {
+        throw new Error(`The pane never said ${JSON.stringify(words)}, it said ${JSON.stringify(said)}.`);
+      });
+    };
+    const remembered = () => browser.executeObsidian(({ app }, type) => app.loadLocalStorage(`${type}:shown`), viewType);
+    // A toast may be up (Similar starting): none may lie on the line or its cross.
+    const covered = () =>
+      browser.execute(() => {
+        const line = document.querySelector(".semantra-root [data-vault-shown]").getBoundingClientRect();
+        return [...document.querySelectorAll(".semantra-root [data-sonner-toast]")]
+          .filter((toast) => {
+            const box = toast.getBoundingClientRect();
+            return box.top < line.bottom && box.bottom > line.top && box.left < line.right && box.right > line.left;
+          })
+          .map((toast) => toast.textContent);
+      });
+    const backToWholeVault = async () => {
+      assert.deepEqual(await covered(), [], "A toast lies on the line.");
+      await $('.semantra-root [data-vault-shown] button[aria-label="Show the whole vault"]').click();
+      await says(null);
+      await browser.waitUntil(async () => (await remembered())?.kind === "whole", { timeout: PATIENCE, timeoutMsg: "The cross did not lead to the whole vault." });
+      await sceneDraws("after the cross");
+    };
+
+    await browser.executeObsidian(async ({ app }, path) => app.workspace.getLeaf("tab").openFile(app.vault.getFileByPath(path)), NOTE);
+    await browser.executeObsidianCommand(`${pluginId}:show-active-note`);
+    await says(`${NOTE.split("/").at(-1).replace(/\.md$/, "")} and its links`);
+    await sceneDraws("with one note");
+    // The camera and the names come to rest, for the picture.
+    await browser.pause(5_000);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "one-note.png"));
+    await backToWholeVault();
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "whole-after-cross.png"));
+
+    const folder = NOTE.split("/")[0];
+    await browser.executeObsidian(async ({ app }) => {
+      app.workspace.leftSplit.expand();
+      await app.workspace.revealLeaf(app.workspace.getLeavesOfType("file-explorer")[0]);
+    });
+    await $(`.nav-folder-title[data-path="${folder}"]`).click({ button: "right" });
+    const row = await $(".menu").$("div.menu-item-title=Show in Semantra");
+    await row.waitForDisplayed({ timeoutMsg: "The folder menu has no Show in Semantra." });
+    await row.click();
+    await says(`The ${folder} folder`);
+    await sceneDraws("with one folder");
+    await browser.pause(3_000);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "one-folder.png"));
+    await backToWholeVault();
+  });
 });

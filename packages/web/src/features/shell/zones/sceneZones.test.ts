@@ -29,6 +29,6 @@ describe("scene layout zones (#83)", () => {
 
   it("stacks the view cube under the toolbar, and the band holds the chips only (the Timeline is a Panel)", () => {
     expect(chromeForZone("top-right")).toEqual(["toolbar", "view-cube-slot"]);
-    expect(chromeForZone("timeline")).toEqual(["path-banner", "walk-hint", "run-feedback", "selection-chip"]);
+    expect(chromeForZone("timeline")).toEqual(["path-banner", "walk-hint", "vault-shown", "run-feedback", "selection-chip"]);
   });
 });

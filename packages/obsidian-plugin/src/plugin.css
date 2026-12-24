@@ -74,3 +74,9 @@
 .semantra-root:not(#\#) [data-query-row-id] > div:first-child > :last-child {
   margin-left: auto;
 }
+
+/* While the pane says what it shows (ticket 318), toasts stand above that line: a narrow pane has no
+   room beside it, and one that stays (Similar starting) would cover its way back. */
+.semantra-root:has([data-vault-shown]) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 148px !important;
+}

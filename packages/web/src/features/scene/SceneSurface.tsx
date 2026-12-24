@@ -8,6 +8,7 @@ import { SceneEmptyState } from "./ui/SceneEmptyState";
 import { CommandPalette } from "@/features/command-palette/CommandPalette";
 import { BlueprintLens } from "@/features/datasets/lens/BlueprintLens";
 import { SceneDatasetDropTarget } from "@/features/datasets/ui/SceneDatasetDropTarget";
+import { VaultShownLine } from "@/features/host-vault/ui/VaultShownLine";
 import { VaultStartCard } from "@/features/host-vault/ui/VaultStartCard";
 import { LongPressIndicator } from "@/features/interaction/ui/LongPressIndicator";
 import { MarqueeOverlay } from "@/features/interaction/ui/MarqueeOverlay";
@@ -151,6 +152,7 @@ export const SceneSurface = ({ sourceId }: SceneSurfaceProps) => {
                 <RecordsTripNotice />
               </div>
             ),
+            "vault-shown": <VaultShownLine />,
             toolbar: <SceneToolbar />,
             "view-cube-slot": <ViewCubeSlot />,
             inspector: <SelectionChipSlot />,

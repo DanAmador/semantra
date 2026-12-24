@@ -87,6 +87,7 @@ export const createObsidianHost = (
     readDisk?: (path: string) => Promise<string>;
   } = {},
 ): ObsidianHost => {
+  const shownKey = `${options.viewType ?? "semantra"}:shown`;
   const vault = createHostValue<VaultIndexSnapshot | null>(null);
   const activeNoteValue = createHostValue<string | null>(null);
   const themeValue = createHostValue<HostTheme>({ mode: "light" });
@@ -200,6 +201,11 @@ export const createObsidianHost = (
     drops,
     onCommand: (...args) => commands.onCommand(...args),
     preferredLayout: "thin",
+    // Obsidian's own store per vault and device: never synced, gone with the vault.
+    viewMemory: {
+      read: () => app.loadLocalStorage(shownKey) as unknown,
+      write: (value) => app.saveLocalStorage(shownKey, value),
+    },
     openNote: (path, event) => {
       // Only a file in the vault opens: openLinkText would make a new note of a folder named x.md or
       // of a note deleted since the last read.

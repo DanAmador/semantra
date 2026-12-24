@@ -10,6 +10,7 @@ import { useGraphEvents } from "@/entities/brain/store/useGraphEvents";
 import { useCommandPaletteStore } from "@/features/command-palette/commandPaletteStore";
 import { useRestoreProgressStore } from "@/features/scene/query-explorer/restoreProgressStore";
 import { getHost, useHostValue } from "@/shared/host/currentHost";
+import { useHostShownStore } from "@/shared/store/hostShownStore";
 import { Button } from "@/shared/ui";
 
 export const VAULT_START_COPY = {
@@ -43,7 +44,9 @@ export const VaultStartCard = () => {
   const restoring = useRestoreProgressStore((s) => s.active);
   const [busy, setBusy] = useState(false);
 
-  if (hasNodes || paletteOpen || restoring) return null;
+  const showingLast = useHostShownStore((s) => s.restoring);
+
+  if (hasNodes || paletteOpen || restoring || showingLast) return null;
 
   const run = (action: () => Promise<void>) => {
     setBusy(true);
