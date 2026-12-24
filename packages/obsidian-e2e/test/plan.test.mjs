@@ -2,13 +2,13 @@
 // The owner's vault is never the one a run uses. No Obsidian is started here.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { cacheFolder, outsideOwnerVault, readArgs } from "../scripts/plan.mjs";
+import { cacheFolder, outsideOwnerVault, publicBuild, readArgs } from "../scripts/plan.mjs";
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const REFUSED = /Refusing to write inside the owner's vault/;
@@ -74,5 +74,27 @@ describe("the command's arguments", () => {
   it("keeps Obsidian outside the repo", () => {
     assert.equal(cacheFolder({}, "darwin", "/Users/me"), join("/Users/me", "Library", "Caches", "semantra-obsidian-e2e"));
     assert.equal(cacheFolder({ XDG_CACHE_HOME: "/cache" }, "linux", "/home/me"), join("/cache", "semantra-obsidian-e2e"));
+  });
+});
+
+describe("where the build runs", () => {
+  const installed = (folder) => {
+    mkdirSync(join(folder, "node_modules"), { recursive: true });
+    writeFileSync(join(folder, "node_modules", ".modules.yaml"), "");
+  };
+
+  it("is the folder its packages were installed from: this repo's, or the one it is held in", () => {
+    const outer = mkdtempSync(join(tmpdir(), "semantra-e2e-outer-"));
+    const open = join(outer, "open");
+    mkdirSync(open);
+    try {
+      assert.deepEqual(publicBuild(open), { cwd: open, script: "build" });
+      installed(outer);
+      assert.deepEqual(publicBuild(open), { cwd: outer, script: "build:obsidian-public" });
+      installed(open);
+      assert.deepEqual(publicBuild(open), { cwd: open, script: "build" });
+    } finally {
+      rmSync(outer, { recursive: true, force: true });
+    }
   });
 });
