@@ -5,7 +5,8 @@
 // `pnpm e2e:browser` (`--browser`) runs the same checks in Chrome with no window, on a stand-in for Obsidian (../browser):
 // blind to Obsidian's own behaviour. `pnpm serve:obsidian` (`--serve`) only serves that page, to look at it in any browser.
 // The checks run on the 28-note vault, or with `--big-vault` on the 5,000-note one: what the plugin does
-// (specs/plugin.e2e.mjs), then that it all fits the pane (specs/fit.e2e.mjs). The restart checks
+// (specs/plugin.e2e.mjs), then that it all fits the pane (specs/fit.e2e.mjs), then, always on 28 notes, that a
+// closed and a reloaded pane bring back what was shown (specs/shown.e2e.mjs). The restart checks
 // (specs/reload.e2e.mjs) always run on 5,000 notes, in an Obsidian of their own; a browser
 // run has them only with `--reloads` or `--big-vault`.
 // `--no-build` tests the build already in packages/obsidian-plugin/dist/. The first run downloads Obsidian
@@ -93,6 +94,7 @@ const main = async () => {
   try {
     check({ spec: "plugin.e2e.mjs", big, edition, browser, temp, cache, shots });
     check({ spec: "fit.e2e.mjs", big, edition, browser, temp, cache, shots });
+    check({ spec: "shown.e2e.mjs", big: false, edition, browser, temp, cache, shots });
     // 5,000 notes take over 2 GB, in a browser as in Obsidian: a browser run takes them on only when asked.
     if (!browser || big || reloads) check({ spec: "reload.e2e.mjs", big: true, edition, browser, temp, cache, shots });
     console.log(`The ${edition} build works in ${browser ? "a browser" : "Obsidian"}.`);

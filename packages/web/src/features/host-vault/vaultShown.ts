@@ -3,24 +3,39 @@ import { onHostVaultReady, presentHostVaultDatasetId } from "./hostVaultSync";
 import { noteName, showOnlyVaultItems } from "./vaultDrop";
 import { showWholeVault } from "./wholeVault";
 
+import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
+import { lookupExplanation } from "@/entities/query/command/text/lookupExplanation";
+import { getImportedDataset } from "@/entities/query/lib/importedConnector/datasetStore";
 import { importedSceneId, isImportedDatasetId, parseImportedSceneId } from "@/entities/query/lib/importedConnector/identity";
+import { proposalForPlan } from "@/entities/query/lib/remoteHost";
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
+import { LOOKUP_LIMIT_DEFAULT, type RemoteQueryPlan } from "@/entities/query/model/remoteQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import type { HostPort } from "@/shared/host/hostPort";
 import { useHostShownStore } from "@/shared/store/hostShownStore";
+
+/** A node picked in Search (or by `find`): the vault's id for it, its name, and how far out it was brought. */
+export interface Pick {
+  path: string;
+  label: string;
+  depth: 0 | 1 | 2;
+}
 
 /**
  * What the plugin's pane shows (ticket 318), read off the vault's enabled remote queries, so no
  * second record of it can drift: the whole vault, the notes and folders asked for (a drop, a Local
- * view, a search pick), or `part` for anything else drawn. Null when nothing of the vault is asked for.
+ * view) with the nodes picked in Search, or `part` for anything else drawn. Null when nothing of the
+ * vault is asked for.
  */
 export type VaultShown =
   | { kind: "whole" }
-  | { kind: "items"; roots: { path: string; label: string }[]; hops: 1 | 2 }
+  | { kind: "items"; roots: { path: string; label: string }[]; hops: 1 | 2; picks: Pick[] }
   | { kind: "part" };
 
 export const vaultShown = (queries: readonly NamedQuery[], datasetId: string): VaultShown | null => {
   const roots = new Map<string, string>();
+  const picks = new Map<string, Pick>();
   let hops: 1 | 2 = 1;
   let part = false;
   for (const query of queries) {
@@ -34,50 +49,78 @@ export const vaultShown = (queries: readonly NamedQuery[], datasetId: string): V
       if (operation.within.hops === 2) hops = 2;
     } else if (operation.kind === "lookup") {
       const path = parseImportedSceneId(operation.entity.id)?.rawId ?? operation.entity.id;
-      roots.set(path, /\.md$/i.test(path) ? noteName(path) : operation.entity.label);
+      // The same node asked for twice is said once, as far out as the further of the two.
+      const depth = Math.max(operation.depth, picks.get(path)?.depth ?? 0) as Pick["depth"];
+      picks.set(path, { path, label: operation.entity.label, depth });
     } else part = true;
   }
-  if (roots.size > 0) return { kind: "items", roots: [...roots].map(([path, label]) => ({ path, label })), hops };
+  if (roots.size + picks.size > 0) {
+    return { kind: "items", roots: [...roots].map(([path, label]) => ({ path, label })), hops, picks: [...picks.values()] };
+  }
   return part ? { kind: "part" } : null;
 };
 
 const isFile = (path: string): boolean => /\.(md|canvas)$/i.test(path);
 
+/** What Obsidian calls it: a note or a Canvas by its file name, a tag with its `#`. */
+const nameOf = (path: string, label: string): string => {
+  if (isFile(path)) return noteName(path).replace(/\.canvas$/i, "");
+  return path.startsWith("tag:") ? `#${path.slice("tag:".length)}` : label;
+};
+
 /** The line the pane says it with; null for the whole vault, which needs no words and no way back. */
 export const shownLine = (shown: VaultShown | null, folderPaths: (path: string) => boolean): string | null => {
   if (!shown || shown.kind === "whole") return null;
   if (shown.kind === "part") return "Part of your vault";
-  const { roots } = shown;
-  if (roots.length === 1) {
-    const { path, label } = roots[0]!;
-    return !isFile(path) && folderPaths(path) ? `The ${label} folder` : `${label} and its links`;
+  const all = new Map<string, { path: string; label: string; alone: boolean }>();
+  for (const pick of shown.picks) all.set(pick.path, { path: pick.path, label: pick.label, alone: pick.depth === 0 });
+  for (const root of shown.roots) all.set(root.path, { ...root, alone: false });
+  const items = [...all.values()];
+  const isFolder = (path: string) => !isFile(path) && folderPaths(path);
+  const [first] = items;
+  if (items.length === 1) {
+    const { path, label, alone } = first!;
+    if (isFolder(path)) return `The ${label} folder`;
+    return alone ? nameOf(path, label) : `${nameOf(path, label)} and its links`;
   }
-  const folders = roots.filter(({ path }) => !isFile(path) && folderPaths(path)).length;
-  const others = roots.length - folders;
-  const notes = `${others} ${others === 1 ? "note" : "notes"}`;
+  const folders = items.filter(({ path }) => isFolder(path)).length;
+  const files = items.filter(({ path }) => isFile(path)).length;
+  // A tag or a bookmark group among them is neither: the first is named, the rest counted.
+  if (folders + files < items.length) return `${nameOf(first!.path, first!.label)} and ${items.length - 1} more`;
+  const notes = `${files} ${files === 1 ? "note" : "notes"}`;
   const foldersSaid = `${folders} ${folders === 1 ? "folder" : "folders"}`;
-  if (folders === 0) return `${notes} and their links`;
-  return others === 0 ? foldersSaid : `${notes} and ${foldersSaid}`;
+  if (folders > 0) return files === 0 ? foldersSaid : `${notes} and ${foldersSaid}`;
+  return items.every(({ alone }) => alone) ? notes : `${notes} and their links`;
 };
 
-/** Whether a vault path is a folder of the host's vault: some note lies under it. */
-export const isVaultFolder = (host: HostPort) => (path: string): boolean =>
-  host.vault.get()?.notes.some((note) => note.path.startsWith(`${path}/`)) ?? false;
+/** Whether a vault path is a folder of the host's vault: some note or Canvas lies under it. */
+export const isVaultFolder = (host: HostPort) => (path: string): boolean => {
+  const vault = host.vault.get();
+  const inside = (file: { path: string }) => file.path.startsWith(`${path}/`);
+  return Boolean(vault?.notes.some(inside) || vault?.canvases?.some(inside));
+};
 
-/** What is kept across a reload, by vault path (a Dataset's id does not outlive the window). */
-export type RememberedView = { kind: "whole" } | { kind: "items"; notes: string[]; folders: string[]; hops: 1 | 2 };
+/** What is kept across a reload, by the vault's own ids (a Dataset's id does not outlive the window). */
+export type RememberedView =
+  | { kind: "whole" }
+  | { kind: "items"; notes: string[]; folders: string[]; hops: 1 | 2; picks: Pick[] };
 
 export const toRemembered = (shown: VaultShown | null, isFolder: (path: string) => boolean): RememberedView | null => {
   if (!shown || shown.kind === "part") return null;
   if (shown.kind === "whole") return { kind: "whole" };
   const paths = shown.roots.map((root) => root.path);
   const notes = paths.filter(isFile);
-  // A tag or a bookmark group is neither: it is not kept.
   const folders = paths.filter((path) => !isFile(path) && isFolder(path));
-  return notes.length + folders.length === 0 ? null : { kind: "items", notes, folders, hops: shown.hops };
+  const { hops, picks } = shown;
+  return notes.length + folders.length + picks.length === 0 ? null : { kind: "items", notes, folders, hops, picks };
 };
 
 const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
+
+const isPick = (value: unknown): value is Pick => {
+  const pick = value as Partial<Pick> | null;
+  return typeof pick?.path === "string" && typeof pick.label === "string" && [0, 1, 2].includes(pick.depth as number);
+};
 
 /** What the host kept, checked: it is a file another build may have written. */
 export const readRemembered = (value: unknown): RememberedView | null => {
@@ -85,7 +128,8 @@ export const readRemembered = (value: unknown): RememberedView | null => {
   const view = value as Record<string, unknown>;
   if (view.kind === "whole") return { kind: "whole" };
   if (view.kind !== "items" || !isStrings(view.notes) || !isStrings(view.folders)) return null;
-  return { kind: "items", notes: view.notes, folders: view.folders, hops: view.hops === 2 ? 2 : 1 };
+  const picks = Array.isArray(view.picks) ? view.picks.filter(isPick) : [];
+  return { kind: "items", notes: view.notes, folders: view.folders, hops: view.hops === 2 ? 2 : 1, picks };
 };
 
 /** A command (Show in Semantra on a closed pane, say) says what to see: the remembered view stays away. */
@@ -94,14 +138,36 @@ export const cancelShownRestore = (): void => {
   cancelled = true;
 };
 
+/** A pick asked for again exactly as Search asked for it, so the same dots come back. */
+const pickAgain = async (datasetId: string, { path, label, depth }: Pick): Promise<void> => {
+  const source = useSceneDataSourceStore.getState().attachedSources.get(datasetId);
+  if (!source || !isImportedDatasetId(datasetId)) return;
+  const entity = { id: importedSceneId(datasetId, path), label };
+  const plan: RemoteQueryPlan = {
+    kind: "remote",
+    connectorId: source.connectorId,
+    sourceId: datasetId,
+    sourceName: source.sourceName,
+    operation: { kind: "lookup", entity, depth, direction: "both", limit: LOOKUP_LIMIT_DEFAULT },
+  };
+  const proposal = proposalForPlan(plan, lookupExplanation(label, depth, source.sourceName));
+  await runQueryCommand({ family: "remote", proposal });
+};
+
 const restore = async (host: HostPort, datasetId: string, view: RememberedView): Promise<void> => {
   if (view.kind === "whole") return showWholeVault();
-  // A note or folder deleted or renamed since is left out; with none left, the start card stands.
-  const notePaths = new Set(host.vault.get()?.notes.map((note) => note.path));
-  const notes = view.notes.filter((path) => !/\.md$/i.test(path) || notePaths.has(path));
+  // Whatever was deleted or renamed since is left out; with nothing left, the start card stands.
+  const vault = host.vault.get();
+  const files = new Set([...(vault?.notes ?? []), ...(vault?.canvases ?? [])].map((file) => file.path));
+  const notes = view.notes.filter((path) => files.has(path));
   const folders = view.folders.filter(isVaultFolder(host));
-  if (notes.length + folders.length === 0) return;
-  await showOnlyVaultItems(datasetId, { notes, folders }, { hops: view.hops });
+  // A drop switches the other queries off, so it goes before the picks.
+  if (notes.length + folders.length > 0) await showOnlyVaultItems(datasetId, { notes, folders }, { hops: view.hops });
+  // Asked of the vault's own nodes by id: a lookup by name alone could bring another note of that name.
+  const nodes = getImportedDataset(datasetId)?.index.nodes;
+  for (const pick of view.picks) {
+    if (isImportedDatasetId(datasetId) && nodes?.has(importedSceneId(datasetId, pick.path))) await pickAgain(datasetId, pick);
+  }
 };
 
 /**
@@ -119,7 +185,7 @@ export const startShownMemory: HostGlue = (host) => {
   const name = (): VaultShown | null => {
     const datasetId = presentHostVaultDatasetId();
     const shown = datasetId ? vaultShown(useNamedQueryStore.getState().queries, datasetId) : null;
-    const nodeIds = datasetId && isImportedDatasetId(datasetId) && shown?.kind === "items" ? shown.roots.map((root) => importedSceneId(datasetId, root.path)) : [];
+    const nodeIds = datasetId && isImportedDatasetId(datasetId) && shown?.kind === "items" ? [...new Set([...shown.roots, ...shown.picks].map((item) => importedSceneId(datasetId, item.path)))] : [];
     if (nodeIds.join("\n") !== useHostShownStore.getState().nodeIds.join("\n")) useHostShownStore.setState({ nodeIds });
     return shown;
   };
