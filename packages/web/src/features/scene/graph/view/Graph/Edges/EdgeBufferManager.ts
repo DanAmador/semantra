@@ -74,6 +74,13 @@ export const edgeCapacityFor = (count: number): number => {
     return capacity;
 };
 
+/**
+ * The next size once a buffer of `full` edges ran out, for a Scene of `links`. `pending` is the size already asked for:
+ * each rebuild before that one is in place finds the same buffer full and asks again, and must get the same answer.
+ */
+export const grownEdgeCapacity = (pending: number, full: number, links: number): number =>
+    Math.max(pending, full * 2, edgeCapacityFor(links));
+
 export class EdgeBufferManager {
     private readonly edgeToIndex = new Map<string, number>();
     private readonly indexToEdgeId = new Map<number, string>();
@@ -81,10 +88,10 @@ export class EdgeBufferManager {
     private edgeCount = 0;
     private overflowed = false;
 
-    /** `onOverflow` runs once, the first time an edge finds no free slot, so the owner can grow. */
+    /** `onOverflow` gets this buffer's size, once until the next `clear`, when an edge finds no free slot: the owner can grow. */
     constructor(
         private readonly maxEdges = EDGE_CAPACITY_STEP,
-        private readonly onOverflow?: () => void,
+        private readonly onOverflow?: (full: number) => void,
     ) {}
 
     public allocate(edge: LinkObject): { id: string; index: number; created: boolean } | null {
@@ -99,7 +106,7 @@ export class EdgeBufferManager {
             if (this.edgeCount >= this.maxEdges) {
                 if (!this.overflowed) {
                     this.overflowed = true;
-                    this.onOverflow?.();
+                    this.onOverflow?.(this.maxEdges);
                 }
                 return null;
             }

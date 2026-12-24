@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasContextMenu, clampMenuPosition } from "./CanvasContextMenu";
 
@@ -291,5 +291,29 @@ describe("CanvasContextMenu", () => {
       document.body.removeChild(trigger);
       document.body.removeChild(outsideInput);
     });
+  });
+});
+
+// Obsidian goes back to the last note on an Escape that reaches `window` unmarked (ticket 316).
+describe("CanvasContextMenu owns Escape while open (ticket 316)", () => {
+  const WithSceneKeys = () => {
+    useKeyboardAdapter();
+    return <CanvasContextMenu />;
+  };
+
+  it.each(["its first item", "the body"])("closes on Escape pressed on %s, and the key goes no further", (from) => {
+    const heard = vi.fn();
+    window.addEventListener("keydown", heard);
+    try {
+      render(<WithSceneKeys />);
+      openCanvasMenuAt(10, 10);
+      const target = from === "the body" ? document.body : (document.activeElement as Element);
+      const notHandled = fireEvent.keyDown(target, { key: "Escape" });
+      expect(screen.queryByRole("menu")).toBeNull();
+      expect(notHandled).toBe(false);
+      expect(heard).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", heard);
+    }
   });
 });

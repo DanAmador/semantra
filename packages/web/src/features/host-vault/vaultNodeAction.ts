@@ -2,10 +2,13 @@ import { runHostCommand } from "./hostCommandRunner";
 import { markOpenedFromScene } from "./sceneOpenMemory";
 
 import type { BrainNodeAttributes } from "@/entities/brain/model/graphologyBrain.types";
+import { useGraphStore } from "@/entities/brain/store";
 import { isImportedDatasetId, parseImportedSceneId } from "@/entities/query/lib/importedConnector/identity";
 import { registerImportedNodeAction } from "@/entities/query/lib/importedConnector/nodeActions";
 import type { NodeContextAction } from "@/entities/query/model/connector";
 import { isObsidianDataset } from "@/features/obsidian-connector/obsidianDataset";
+import { foldHubOf } from "@/features/scene/derivation/fold/foldHubLabel";
+import { getHost } from "@/shared/host/currentHost";
 import type { HostPort } from "@/shared/host/hostPort";
 
 /** The vault path of a node of a vault Dataset, whatever its kind; null for a node of any other Dataset. */
@@ -38,6 +41,36 @@ export const vaultNodeActionKind = (sceneId: string, nodeType: string | undefine
   return null;
 };
 
+const onApple = (): boolean => /Mac|iPhone|iPad/.test(globalThis.navigator?.userAgent ?? "");
+
+/** Obsidian's own gesture for opening, as this computer names it: ⌘ on a Mac, Ctrl elsewhere. */
+export const openClickLabel = (): string => (onApple() ? "⌘ Click" : "Ctrl Click");
+
+const openVaultPath = (host: HostPort, path: string, event: MouseEvent | null): void => {
+  if (!host.openNote) return;
+  markOpenedFromScene(path);
+  host.openNote(path, event);
+};
+
+/**
+ * Cmd-click (Ctrl-click off a Mac) on a vault note opens it (obsidian-launch 317), the host reading
+ * the same keys. False when the click is not that, so it selects as before: Shift collects, a folded
+ * Group's hub belongs to its Group (its menu has no Open note either), and no other node opens.
+ */
+export const openNoteOnModClick = (
+  nodeId: string,
+  keys: { shift: boolean; ctrl: boolean; alt: boolean; meta: boolean },
+): boolean => {
+  const host = getHost();
+  if (!host.openNote || keys.shift || !(onApple() ? keys.meta : keys.ctrl)) return false;
+  const { brain } = useGraphStore.getState();
+  const type = brain.graph.hasNode(nodeId) ? (brain.graph.getNodeAttribute(nodeId, "type") as string | undefined) : undefined;
+  const path = vaultNodePath(nodeId);
+  if (path === null || vaultNodeActionKind(nodeId, type) !== "open-note" || foldHubOf(brain, nodeId)) return false;
+  openVaultPath(host, path, new MouseEvent("click", { ctrlKey: keys.ctrl, altKey: keys.alt, metaKey: keys.meta }));
+  return true;
+};
+
 /**
  * The vault's node actions, which the `imported` connector lists in the Explore menu and the
  * Inspector beside its other node actions. They are registered only with a host that can open
@@ -47,21 +80,20 @@ export const vaultNodeActionKind = (sceneId: string, nodeType: string | undefine
  * through.
  */
 export const vaultNodeActions = (host: HostPort): NodeContextAction[] => {
-  const open = (id: VaultNodeActionKind, label: string): NodeContextAction => ({
+  const open = (id: VaultNodeActionKind, label: string, hint?: string): NodeContextAction => ({
     id: `vault:${id}`,
     label,
+    ...(hint ? { hint } : {}),
     role: "open",
     title: "Cmd or Ctrl click opens a new tab",
     appliesTo: (node: BrainNodeAttributes) => vaultNodeActionKind(node.id, node.type) === id,
     run: ({ nodeId, event }) => {
       const path = vaultNodePath(nodeId);
-      if (path === null || !host.openNote) return;
-      markOpenedFromScene(path);
-      host.openNote(path, event ?? null);
+      if (path !== null) openVaultPath(host, path, event ?? null);
     },
   });
   return [
-    open("open-note", "Open note"),
+    open("open-note", "Open note", openClickLabel()),
     open("open-canvas", "Open Canvas"),
     {
       id: "vault:show-folder",

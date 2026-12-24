@@ -1,13 +1,11 @@
 import { setHostCommandRunner } from "./hostCommandRunner";
 import { onHostVaultReady, presentHostVaultDatasetId } from "./hostVaultSync";
 import { openInSemantra } from "./openInSemantra";
-import { noteName, showOnlyVaultItems, vaultDropQueryId, withVaultDrop } from "./vaultDrop";
+import { noteName, showOnlyVaultItems } from "./vaultDrop";
+import { cancelShownRestore } from "./vaultShown";
+import { NO_VAULT, showWholeVault } from "./wholeVault";
 
-import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
-import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
-import { openImportedSource } from "@/features/datasets/model/importGraph";
 import { groupNotesByMeaning } from "@/features/scene/query-explorer/noteGroupsDoor";
-import { setStructuralEnabled } from "@/features/scene/query-explorer/structuralQueryControls";
 import { isLocalOnly } from "@/shared/auth/localOnly";
 import type { HostCommand, HostItems, HostPort } from "@/shared/host/hostPort";
 import { assertNever } from "@/shared/lib/assertNever";
@@ -21,44 +19,13 @@ const ARRIVAL_WAIT_MS = 15_000;
  */
 const WHOLE_VAULT_WAIT_MS = 180_000;
 
-const NO_VAULT = "Semantra has no vault in the Scene.";
-
-/**
- * The vault's own load back on, and the drop's query off. It takes the drop first ({@link withVaultDrop}):
- * a drop still running is ended, so it cannot switch itself on again after this; a drop that comes
- * while this runs waits for it, and wins (this stops switching the vault's load back on).
- */
-export const showWholeVault = async (): Promise<void> => {
-  const datasetId = presentHostVaultDatasetId();
-  if (!datasetId) return console.warn(`Semantra: Show the whole vault did nothing. ${NO_VAULT}`);
-  await withVaultDrop(datasetId, async ({ isCurrent }) => {
-    const queries = useNamedQueryStore.getState().queries;
-    const drop = queries.find((query) => query.id === vaultDropQueryId(datasetId));
-    if (drop && drop.enabled !== false) await setStructuralEnabled(drop.id, false);
-    let loaded = false;
-    for (const query of queries) {
-      if (!isCurrent()) return;
-      if (query.producer.kind !== "remote") continue;
-      const { plan } = query.producer;
-      if (plan.sourceId !== datasetId || plan.operation.kind !== "load" || plan.operation.within) continue;
-      loaded = true;
-      if (query.enabled === false) await setStructuralEnabled(query.id, true);
-    }
-    // The vault opens with nothing drawn: the first Show the whole vault makes its load, grouped by folder.
-    if (loaded || !isCurrent()) return;
-    const source = useSceneDataSourceStore.getState().attachedSources.get(datasetId);
-    if (!source) return console.warn(`Semantra: Show the whole vault did nothing. ${NO_VAULT}`);
-    await openImportedSource({ sourceId: datasetId, sourceName: source.sourceName, connectorId: source.connectorId });
-  });
-};
-
 /** What a command is called where it is run (the command palette), for its warnings (F13). */
 const commandName = (command: HostCommand): string => {
   switch (command.kind) {
     case "show-items":
       return "Show in Semantra";
     case "local-view":
-      return "Local view";
+      return "Show the open note";
     case "show-vault":
       return "Show the whole vault";
     case "group-by-meaning":
@@ -70,6 +37,8 @@ const commandName = (command: HostCommand): string => {
       return assertNever(command);
   }
 };
+
+export { showWholeVault };
 
 export const handleHostCommand = async (command: HostCommand): Promise<void> => {
   if (command.kind === "show-vault") return showWholeVault();
@@ -84,7 +53,7 @@ export const handleHostCommand = async (command: HostCommand): Promise<void> => 
   await showOnlyVaultItems(
     datasetId,
     { notes: [command.path], folders: [] },
-    { hops: command.depth, label: `Local view: ${noteName(command.path)}, depth ${command.depth}`, command: "Local view" },
+    { hops: command.depth, label: `${noteName(command.path)} and its links${command.depth === 2 ? ", 2 deep" : ""}`, command: "Show the open note" },
   );
 };
 
@@ -110,6 +79,7 @@ const needsVault = (command: HostCommand, host: HostPort): boolean =>
 export const startHostCommands = (host: HostPort): (() => void) => {
   let cancelWait: (() => void) | null = null;
   const run = (command: HostCommand) => {
+    cancelShownRestore();
     cancelWait?.();
     cancelWait = null;
     if (!needsVault(command, host) || presentHostVaultDatasetId()) {

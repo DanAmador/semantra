@@ -74,3 +74,59 @@
 .semantra-root:not(#\#) [data-query-row-id] > div:first-child > :last-child {
   margin-left: auto;
 }
+
+/* While the pane says what it shows (ticket 318), toasts stand above that line: a narrow pane has no
+   room beside it, and one that stays (Similar starting) would cover its way back. */
+.semantra-root:has([data-vault-shown]) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 148px !important;
+}
+
+/*
+ * Everything fits the pane (ticket 319). A toast is as wide as the pane allows, not its own 356 px: it is laid out
+ * against the app's root, so it also stands above the room the view leaves for Obsidian's status bar.
+ */
+.semantra-root:not(#\#) [data-sonner-toaster] {
+  position: absolute;
+  width: min(356px, calc(100% - 2 * var(--size-4-3)));
+}
+.semantra-root:not(#\#) [data-sonner-toaster][data-x-position="left"] {
+  left: var(--size-4-3);
+}
+.semantra-root:not(#\#) [data-sonner-toast] {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+/* In a narrow Scene the Filters card and the layout pill share the bottom row's width: the card ends above the pill. */
+.semantra-root [data-scene-zones] {
+  container: semantra-scene / inline-size;
+}
+@container semantra-scene (max-width: 419.98px) {
+  /* The message on what a run added wraps, it is not cut short. */
+  .semantra-root:not(#\#) [data-scene-chrome="run-feedback"] [role="status"] {
+    border-radius: 12px;
+  }
+  .semantra-root:not(#\#) [data-scene-chrome="run-feedback"] [role="status"] > span {
+    white-space: normal;
+  }
+  .semantra-root:not(#\#) [data-scene-zones]:has([data-scene-chrome="simulation"]) [data-scene-zone="bottom-left"] {
+    padding-bottom: 56px;
+  }
+}
+
+/*
+ * Tidy small looks (ticket 322). Obsidian centres every button's text and gives it one line's height: a menu's row
+ * reads from the left and is as high as its lines, so a two-line row (the group keys) does not run into the next.
+ */
+.semantra-root:not(#\#) [role="menu"] button[role^="menuitem"]:not(.justify-between, .justify-center) {
+  justify-content: flex-start;
+  text-align: left;
+}
+.semantra-root:not(#\#) [role="menu"] button[role^="menuitem"] {
+  height: auto;
+  min-height: var(--input-height);
+  flex-shrink: 0;
+}
+/* The selection chip is named for screen readers; Obsidian would draw that name as a black label over the graph. */
+.semantra-root section[aria-label="Selection"] {
+  --no-tooltip: true;
+}

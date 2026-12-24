@@ -10,7 +10,7 @@ const run = vi.hoisted(() => vi.fn());
 vi.mock("./hostCommandRunner", () => ({ runHostCommand: run }));
 
 import { forgetSceneOpen, takeOpenedFromScene } from "./sceneOpenMemory";
-import { startVaultNodeActions, vaultNodeActionKind, vaultNodeActions, vaultNotePath } from "./vaultNodeAction";
+import { openNoteOnModClick, startVaultNodeActions, vaultNodeActionKind, vaultNodeActions, vaultNotePath } from "./vaultNodeAction";
 
 import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
@@ -20,6 +20,7 @@ import { importedDatasetId, importedSceneId } from "@/entities/query/lib/importe
 import { NodeMenu } from "@/features/interaction/ui/CanvasContextMenu/NodeMenu";
 import { InspectorActions } from "@/features/scene/panels/modules/NodeDetails/InspectorParts";
 import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 
 const dataset = importedDatasetId("v.vault.json", "{}");
 vault.id = dataset;
@@ -175,5 +176,61 @@ describe("vaultNodeActions", () => {
       ["Open Canvas", "open"],
       ["Show only this folder", "open"],
     ]);
+  });
+});
+
+describe("a Cmd or Ctrl click on a node (obsidian-launch 317)", () => {
+  const keys = (held: Partial<Record<"shift" | "ctrl" | "alt" | "meta", boolean>>) => ({ shift: false, ctrl: false, alt: false, meta: false, ...held });
+  let undo: () => void = () => undefined;
+
+  beforeEach(() => {
+    const brain = createGraphologyBrain();
+    useGraphStore.setState({ brain });
+    for (const [raw, type, name] of NODES) {
+      brain.mutate.addNode(id(raw), { id: id(raw), label: name, type, active: true, properties: { [IMPORTED_DATASET_PROPERTY]: dataset } });
+    }
+    undo = setHost(host);
+  });
+  afterEach(() => {
+    undo();
+    forgetSceneOpen();
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+  });
+
+  it("opens a note with Ctrl off a Mac, handing the host the keys, and remembers the open", () => {
+    expect(openNoteOnModClick(id("note.md"), keys({ ctrl: true }))).toBe(true);
+    const [path, event] = openNote.mock.calls[0] as [string, MouseEvent];
+    expect([path, event.ctrlKey, event.metaKey]).toEqual(["note.md", true, false]);
+    expect(takeOpenedFromScene("note.md")).toBe(true);
+  });
+
+  it("takes ⌘ and not Ctrl on a Mac", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+    expect(openNoteOnModClick(id("note.md"), keys({ ctrl: true }))).toBe(false);
+    expect(openNoteOnModClick(id("note.md"), keys({ meta: true }))).toBe(true);
+    expect(openNote).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a plain click, a Shift click and every other node to select", () => {
+    expect(openNoteOnModClick(id("note.md"), keys({}))).toBe(false);
+    expect(openNoteOnModClick(id("note.md"), keys({ ctrl: true, shift: true }))).toBe(false);
+    for (const [raw] of NODES.filter(([raw]) => !/^(note|task)\.md$/.test(raw))) {
+      expect(openNoteOnModClick(id(raw), keys({ ctrl: true }))).toBe(false);
+    }
+    expect(openNote).not.toHaveBeenCalled();
+  });
+
+  it("does nothing in the web app, which cannot open", () => {
+    undo();
+    expect(openNoteOnModClick(id("note.md"), keys({ ctrl: true }))).toBe(false);
+  });
+
+  it("shows the click in the menu row", () => {
+    const stop = startVaultNodeActions(host);
+    render(<NodeMenu targetId={id("note.md")} onClose={() => {}} />);
+    expect(screen.getByRole("menuitem", { name: "Open note" }).querySelector("kbd")?.textContent).toBe("Ctrl Click");
+    stop();
+    cleanup();
   });
 });

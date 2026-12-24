@@ -2,7 +2,7 @@ import { Edges, Hud, OrthographicCamera } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef, useState } from "react";
 import type { Group} from "three";
-import { Quaternion, Vector3 } from "three";
+import { Euler, Quaternion, Vector3 } from "three";
 
 import { viewCubeColors } from "./viewCubeColors";
 import { dragDeltaToFrameNormal, faceToFrame, frameQuaternionToCubeQuaternion } from "./viewCubeFrameMath";
@@ -18,6 +18,7 @@ import { projectionFrameFromView } from "@/features/scene/camera/cameraProjectio
 import { useSceneTheme } from "@/features/scene/canvas/useSceneTheme";
 import { planeNormalFromQuaternion } from "@/features/scene/graph/simulation/forces/planeConstraintForce";
 import { useViewCubeSlotStore } from "@/features/shell/viewcube/viewCubeSlotStore";
+import { getHost } from "@/shared/host/currentHost";
 import { useCameraControlsStore } from "@/shared/store/cameraControlsStore";
 import { useSimulationConfigStore } from "@/shared/store/simulationConfigStore";
 
@@ -40,6 +41,10 @@ const CUBE_SCALE_PX = 46;
 // Above EffectComposer's useFrame priority (PostProcessing.tsx) so the cube
 // composites on top of the already bloom-processed frame.
 const HUD_RENDER_PRIORITY = 2;
+
+// In Obsidian the cube is drawn turned a little, so a view straight from the front still shows its top and one
+// side and reads as a cube, not as a grey square (ticket 322). Which face a click hits is unchanged.
+const HOST_TILT = new Quaternion().setFromEuler(new Euler(0.4, -0.5, 0));
 
 const DRAG_SENSITIVITY = 0.006;
 const DRAG_CLICK_THRESHOLD_PX = 4;
@@ -212,6 +217,7 @@ export function ViewCube() {
       cameraQuaternionToCubeQuaternion(scratchCameraQuaternion, scratchCubeQuaternion);
     }
     group.quaternion.copy(scratchCubeQuaternion);
+    if (getHost().preferredLayout === "thin") group.quaternion.premultiply(HOST_TILT);
   });
 
   const handleFaceClick = (face: CubeFace) => {

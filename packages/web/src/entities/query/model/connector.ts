@@ -70,6 +70,8 @@ export interface NodeContextAction {
   role?: "open";
   /** Hover text for the action's row or button. */
   title?: string;
+  /** The pointer gesture on the node that does the same ("⌘ Click"), shown in its menu row. */
+  hint?: string;
   /** A label that depends on the node ("Open on github.com"); `label` is the fallback. */
   labelFor?(node: BrainNodeAttributes): string;
   /**

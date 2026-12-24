@@ -5,7 +5,9 @@ import {
   type SceneShortcut,
   type SceneShortcutGroup,
 } from "@/features/interaction/adapters/sceneShortcuts";
+import { openClickLabel } from "@/features/host-vault/vaultNodeAction";
 import { useCheatsheetStore } from "@/features/interaction/state/cheatsheetStore";
+import { getHost } from "@/shared/host/currentHost";
 import { usePointerCapability } from "@/shared/hooks/usePointerCapability";
 import { useSimulationDimensionality } from "@/shared/store/simulationConfigStore";
 import {
@@ -107,7 +109,14 @@ export const ShortcutsCheatsheet = () => {
 
   const dimensionality = useSimulationDimensionality();
   const isTouch = usePointerCapability() === "coarse";
-  const gestures = isTouch ? touchGestures(dimensionality) : pointerGestures(dimensionality);
+  // Only a host that opens notes has the click that opens one (obsidian-launch 317).
+  const opensNotes = Boolean(getHost().openNote);
+  const gestures = isTouch
+    ? touchGestures(dimensionality)
+    : [
+        ...(opensNotes ? [{ gesture: openClickLabel(), description: "Open that note. Shift-click selects more." }] : []),
+        ...pointerGestures(dimensionality),
+      ];
   const gestureSectionLabel = isTouch ? "Touch" : "Mouse";
 
   return (

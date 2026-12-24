@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { evaluateTraversal } from "./evaluateTraversal";
 import { EMPTY_FOLD_PLAN, type FoldHub } from "./fold/foldPlan";
 import { publishFoldPlan } from "./fold/foldPlanStore";
 import { useRecentResultGlowStore } from "./recentResultGlowStore";
 import {
   getTransientQueries,
   SYSTEM_ATTRACT_TUG_QUERY_ID,
+  SYSTEM_FOLD_HIDE_QUERY_ID,
   SYSTEM_FOLD_HUB_LABEL_QUERY_ID,
   SYSTEM_HOVER_LABEL_QUERY_ID,
   SYSTEM_HOST_ACTIVE_NOTE_QUERY_ID,
@@ -23,6 +25,8 @@ import {
   clearLocalizedTugsForTest,
   enqueueLocalizedTug,
 } from "@/features/scene/derivation/attractTugLowering";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 import { useHostActiveNoteStore } from "@/shared/store/hostActiveNoteStore";
 import { useLabelStore } from "@/shared/store/labelStore";
 
@@ -227,5 +231,38 @@ describe("the folded hubs' label entry (ticket semantra/supernodes/045)", () => 
     publish();
     useLabelStore.getState().setShowLabels(false);
     expect(getTransientQueries(brain).map((entry) => entry.query.id)).not.toContain(SYSTEM_FOLD_HUB_LABEL_QUERY_ID);
+  });
+});
+
+describe("the fold's hide under a later paint (ticket semantra/obsidian-launch/320)", () => {
+  const folded = createGraphologyBrain();
+  folded.mutate.addNode("hub", { id: "hub", label: "Hub", type: "note", active: true });
+  folded.mutate.addNode("member", { id: "member", label: "Member", type: "note", active: true, foldedInto: "hub" } as never);
+
+  afterEach(() => {
+    publishFoldPlan(folded, EMPTY_FOLD_PLAN);
+    setHost(browserHost);
+  });
+
+  const dimmedAfterFold = () => {
+    publishFoldPlan(folded, { ...EMPTY_FOLD_PLAN, hubOf: new Map([["member", "hub"]]) });
+    const entry = getTransientQueries(folded).find((candidate) => candidate.query.id === SYSTEM_FOLD_HIDE_QUERY_ID)!;
+    const dim = { ...entry.query, id: "dim", handle: "dim" };
+    return evaluateTraversal(
+      folded,
+      [entry.binding, { ...entry.binding, queryId: "dim", action: "dim", final: false }],
+      [entry.query, dim],
+    );
+  };
+
+  it("keeps a folded member hidden in a host's pane", () => {
+    setHost({ ...browserHost, preferredLayout: "thin" });
+    const result = dimmedAfterFold();
+    expect([...result.hiddenNodeIds]).toEqual(["member"]);
+    expect([...result.dimmedNodeIds]).toEqual([]);
+  });
+
+  it("leaves the last paint in charge in the browser", () => {
+    expect([...dimmedAfterFold().dimmedNodeIds]).toEqual(["member"]);
   });
 });

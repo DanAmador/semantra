@@ -4,8 +4,8 @@
 // (plugin.ts, view.ts) gets these. plugin.test.ts builds its fake Plugin on top; view.test.ts uses `fakeLeaf` alone.
 
 /** The document of the main window, which the code under test compares a view's document with. */
-export const MAIN_DOCUMENT = { name: "main window" } as unknown as Document;
-export const POPOUT_DOCUMENT = { name: "popout window" } as unknown as Document;
+export const MAIN_DOCUMENT = { name: "main window", querySelector: () => null } as unknown as Document;
+export const POPOUT_DOCUMENT = { name: "popout window", querySelector: () => null } as unknown as Document;
 
 export interface FakeEl {
   tag: string;
@@ -65,6 +65,9 @@ export class ItemView {
     this.containerEl = leaf.containerEl;
     this.contentEl = leaf.contentEl;
   }
+
+  /** Listeners a view registers for its life; Obsidian removes them when it closes. */
+  registerDomEvent(): void {}
 }
 
 /** Notices shown, in order: what a test reads to see that the person was told. */
@@ -200,3 +203,6 @@ export class Modal {
     (this as unknown as { onClose?(): void }).onClose?.();
   }
 }
+
+/** An icon of the plugin's own, added to Obsidian's set. */
+export const addIcon = (): void => {};

@@ -7,6 +7,8 @@ import type { NodeGpuPool } from "./NodeGpuPool";
 import { computeDegreeScale, foldHubScale } from "./runtime/computeDegreeScale";
 
 import type { SimulationNode } from "@/features/scene/graph/simulation/state";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 
 const createRaycaster = () => {
   const raycaster = new Raycaster();
@@ -157,6 +159,29 @@ describe("which node wins where hit targets overlap", () => {
     expect(pick(5)[0].instanceId).toBe(1);
     expect(pick(3)[0].instanceId).toBe(0);
     expect(pick(60)).toHaveLength(0);
+  });
+});
+
+describe("createInstancedNodeRaycast and a collapsed Group", () => {
+  const nodes = new Map<string, Partial<SimulationNode>>([["member", { id: "member", edgeCount: 1, foldedInto: "hub" } as Partial<SimulationNode>]]);
+  const pool = {
+    positionData: new Float32Array([0, 0, -10, 1]),
+    getHighWaterMark: () => 1,
+    getNodeIdAtSlot: () => "member",
+  } as unknown as NodeGpuPool;
+  const hits = () => {
+    const raycast = createInstancedNodeRaycast({ getPool: () => pool, getNodeById: (id) => nodes.get(id) as SimulationNode | undefined });
+    const intersects: Intersection[] = [];
+    raycast.call({} as InstancedMesh, parallelRayAt(0, 0), intersects);
+    return intersects.length;
+  };
+
+  it("takes no click on a hidden member in a host's pane", () => {
+    const undo = setHost({ ...browserHost, preferredLayout: "thin" });
+    expect(hits()).toBe(0);
+    undo();
+    // The web app is left as it was.
+    expect(hits()).toBe(1);
   });
 });
 

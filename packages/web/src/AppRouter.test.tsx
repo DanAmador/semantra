@@ -7,6 +7,8 @@ import { AppRouter } from "./AppRouter";
 
 import { useSceneDataSourceStore, type DataSource } from "@/entities/source/sceneDataSourceStore";
 import { useDatasetsDrawerStore } from "@/features/datasets/drawer/datasetsDrawerStore";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 
 // No session, and no stub one either: the Scene and Settings are public by design (#178), so every
 // route here must open for a visitor who never signed in.
@@ -57,6 +59,16 @@ afterEach(cleanup);
 describe("AppRouter", () => {
   it("opens the scene at the root", async () => {
     expect(await landingPath("/")).toBe("/scene");
+  });
+
+  // obsidian-launch 315: a host with settings of its own has no Settings page, whatever asks for it.
+  it("sends /settings to the scene in a host with settings of its own", async () => {
+    const undo = setHost({ ...browserHost, kind: "obsidian", openSettings: () => undefined });
+    try {
+      expect(await landingPath("/settings")).toBe("/scene");
+    } finally {
+      undo();
+    }
   });
 
   // Ontology Packs retired (#146); ready mappings in the Datasets drawer replace them. An old

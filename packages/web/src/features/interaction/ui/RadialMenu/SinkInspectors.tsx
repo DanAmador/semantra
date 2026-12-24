@@ -1,3 +1,4 @@
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { toFiniteNumber } from "@/shared/lib/math";
 import { useSimulationConfigStore } from "@/shared/store";
 import type { GravitySinksParams } from "@/shared/types/forces";
@@ -22,8 +23,8 @@ export const GravitySinkInspector = ({ show, targetId, onClose }: SinkInspectorP
   if (!sink) {
     return (
       <div className="w-80 rounded-xl border border-white/10 bg-slate-950/90 p-3 text-xs text-slate-100 shadow-xl">
-        <div className="text-[11px] text-slate-400">Gravity sink</div>
-        <div className="mt-2 text-[11px] text-slate-300">Missing sink: {targetId}</div>
+        <div className="text-[11px] text-slate-400">{sinkNames().gravity}</div>
+        <div className="mt-2 text-[11px] text-slate-300">Missing {sinkNames().one}: {targetId}</div>
         <button
           type="button"
           className="mt-3 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[11px] text-slate-200 hover:bg-white/10"
@@ -69,7 +70,7 @@ export const GravitySinkInspector = ({ show, targetId, onClose }: SinkInspectorP
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[11px] text-slate-400">Gravity sink (debug)</div>
+          <div className="text-[11px] text-slate-400">{sinkNames().gravity} (debug)</div>
           <div className="font-mono text-[11px] text-slate-200 truncate">{targetId}</div>
         </div>
         <button
@@ -93,7 +94,7 @@ export const GravitySinkInspector = ({ show, targetId, onClose }: SinkInspectorP
               onClose();
             }}
           >
-            Delete sink
+            Delete {sinkNames().one}
           </button>
         </div>
 

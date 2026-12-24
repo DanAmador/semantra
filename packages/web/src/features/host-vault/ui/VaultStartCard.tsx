@@ -10,6 +10,7 @@ import { useGraphEvents } from "@/entities/brain/store/useGraphEvents";
 import { useCommandPaletteStore } from "@/features/command-palette/commandPaletteStore";
 import { useRestoreProgressStore } from "@/features/scene/query-explorer/restoreProgressStore";
 import { getHost, useHostValue } from "@/shared/host/currentHost";
+import { useHostShownStore } from "@/shared/store/hostShownStore";
 import { Button } from "@/shared/ui";
 
 export const VAULT_START_COPY = {
@@ -22,6 +23,8 @@ export const VAULT_START_COPY = {
   wholeVault: (notes: number) => `Show the whole vault · ${notes.toLocaleString()} ${notes === 1 ? "note" : "notes"}`,
   dragHint: "Or drag notes and folders here from the file list.",
 } as const;
+
+const BUTTON_CLASS = "h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left [overflow-wrap:anywhere]";
 
 /**
  * The plugin's empty Scene (the vault opens with nothing drawn): what to look at first. The open note
@@ -43,7 +46,9 @@ export const VaultStartCard = () => {
   const restoring = useRestoreProgressStore((s) => s.active);
   const [busy, setBusy] = useState(false);
 
-  if (hasNodes || paletteOpen || restoring) return null;
+  const showingLast = useHostShownStore((s) => s.restoring);
+
+  if (hasNodes || paletteOpen || restoring || showingLast) return null;
 
   const run = (action: () => Promise<void>) => {
     setBusy(true);
@@ -55,37 +60,38 @@ export const VaultStartCard = () => {
   const notes = snapshot?.notes.length ?? 0;
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4 py-4">
+    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-3">
       <section
         aria-live="polite"
         data-vault-start-card=""
-        className="pointer-events-auto w-full max-w-sm rounded-2xl border border-border bg-card/80 p-5 text-foreground shadow-2xl shadow-black/40 backdrop-blur-xl"
+        className="pointer-events-auto max-h-full w-full min-w-0 max-w-sm overflow-y-auto rounded-2xl border border-border bg-card/80 p-4 text-foreground shadow-2xl shadow-black/40 backdrop-blur-xl"
       >
         <h2 className="text-base font-semibold">{VAULT_START_COPY.title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{ready ? VAULT_START_COPY.body : VAULT_START_COPY.reading}</p>
-        <div className="mt-4 grid gap-2">
+        {/* A narrow pane (Obsidian's sidebar): a button's words wrap, they do not run past the card. */}
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2">
           <Button
-            className="w-full justify-start"
+            className={BUTTON_CLASS}
             disabled={disabled || activeNote === null}
             onClick={() =>
               activeNote && run(() => handleHostCommand({ kind: "local-view", path: activeNote, depth: 1 }))
             }
           >
             <FileText />
-            <span className="truncate">
+            <span className="min-w-0">
               {activeNote ? VAULT_START_COPY.openNote(noteName(activeNote)) : VAULT_START_COPY.noOpenNote}
             </span>
           </Button>
           <Button
             variant="outline"
-            className="w-full justify-start"
+            className={BUTTON_CLASS}
             disabled={disabled}
             onClick={() => useCommandPaletteStore.getState().open()}
           >
             <Search />
             {VAULT_START_COPY.search}
           </Button>
-          <Button variant="ghost" className="w-full justify-start" disabled={disabled} onClick={() => run(showWholeVault)}>
+          <Button variant="ghost" className={BUTTON_CLASS} disabled={disabled} onClick={() => run(showWholeVault)}>
             <Network />
             {VAULT_START_COPY.wholeVault(notes)}
           </Button>

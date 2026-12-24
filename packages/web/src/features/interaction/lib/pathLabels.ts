@@ -1,5 +1,7 @@
 import { toast } from "sonner";
 
+import { isPathEndFieldUp, NO_PATH_TOAST_ID } from "./pathEndWait";
+
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
 import { isPathQuery, isSelectionLayer } from "@/entities/query/model/queryLayer";
 import { isUserQuery } from "@/entities/query/model/queryOrigin";
@@ -46,7 +48,9 @@ export const togglePathLabels = (): void => {
 
   const paths = targets.filter(isPathQuery);
   if (paths.length === 0) {
-    toast("No path to label yet: select two things (Shift-click adds one) and press P");
+    // While a path's end field is up it already says what to do.
+    if (isPathEndFieldUp()) return;
+    toast("No path to label yet: select two things (Shift-click adds one) and press P", { id: NO_PATH_TOAST_ID });
     return;
   }
   for (const query of paths) store.upsert({ ...query, labelsEnabled: true });

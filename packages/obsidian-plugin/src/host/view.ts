@@ -3,8 +3,10 @@ import { ItemView, type HoverPopover, type WorkspaceLeaf } from "obsidian";
 
 import type { HostPort } from "../../../web/src/shared/host/hostPort";
 
+import { SEMANTRA_ICON } from "./icon";
 import type { ObsidianHost } from "./obsidianHost";
 import { PLACEHOLDER_COPY, planMount, type MountSlot } from "./singleMount";
+import { keepAboveStatusBar } from "./statusBarRoom";
 
 export type MountApp = (element: HTMLElement, host: HostPort) => { unmount(): void };
 
@@ -13,6 +15,7 @@ export class SemantraView extends ItemView {
   /** Obsidian's page previews attach here (`hover-link`'s hoverParent). */
   hoverPopover: HoverPopover | null = null;
   private mounted: { unmount(): void } | null = null;
+  private leaveStatusBar: () => void = () => {};
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -36,10 +39,20 @@ export class SemantraView extends ItemView {
   }
 
   getIcon(): string {
-    return "git-fork";
+    return SEMANTRA_ICON;
   }
 
   async onOpen(): Promise<void> {
+    // Obsidian draws a black label for whatever is under the pointer, and it stays when Esc takes that thing away.
+    const doc = this.contentEl.ownerDocument;
+    this.registerDomEvent(
+      doc,
+      "keydown",
+      (event) => {
+        if (event.key === "Escape") doc.body.querySelectorAll(":scope > .tooltip").forEach((label) => label.remove());
+      },
+      { capture: true },
+    );
     this.render();
   }
 
@@ -64,6 +77,7 @@ export class SemantraView extends ItemView {
     this.host.setHoverParent(this);
     try {
       this.mounted = this.mount(this.contentEl, this.host);
+      this.leaveStatusBar = keepAboveStatusBar(this.contentEl);
     } catch (error) {
       // A failed mount must not keep the slot, or every later view shows a placeholder.
       this.host.setHoverParent(null);
@@ -81,6 +95,7 @@ export class SemantraView extends ItemView {
 
   async onClose(): Promise<void> {
     if (!this.mounted) return;
+    this.leaveStatusBar();
     this.mounted.unmount();
     this.mounted = null;
     this.host.setHoverParent(null);

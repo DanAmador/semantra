@@ -1,7 +1,10 @@
 import { Route, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { PathEndField } from "./PathEndField";
+
 import { useGraphStore } from "@/entities/brain/store";
+import { isPathEndFieldUp } from "@/features/interaction/lib/pathEndWait";
 import { useInteractivePathStore } from "@/features/interaction/state/interactivePathStore";
 import { inAppScope } from "@/shared/host/appScope";
 import { cn } from "@/shared/lib/utils";
@@ -96,6 +99,10 @@ export const PathModeBanner = ({ className }: { className?: string }) => {
   if (!state) return null;
 
   const isCancelled = state.phase === "cancelled";
+
+  if (!isCancelled && startNodeId && isPathEndFieldUp({ ...useInteractivePathStore.getState(), isActive, startNodeId })) {
+    return <PathEndField key={startNodeId} startId={startNodeId} startLabel={startLabel ?? startNodeId} onCancel={cancel} className={className} />;
+  }
 
   return (
     <div

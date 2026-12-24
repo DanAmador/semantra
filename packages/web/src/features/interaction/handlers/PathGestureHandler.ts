@@ -2,7 +2,8 @@ import { useGraphStore } from "@/entities/brain/store";
 import { useCommandPaletteStore } from "@/features/command-palette/commandPaletteStore";
 import type { AllIntents } from "@/features/interaction/intents";
 import type { InteractionHandler } from "@/features/interaction/InteractionRegistry";
-import { createPathFromParts } from "@/features/interaction/lib/pathFromSelection";
+import { isPathEndFieldUp } from "@/features/interaction/lib/pathEndWait";
+import { createPathFromParts, finishPathAt } from "@/features/interaction/lib/pathFromSelection";
 import { useInteractivePathStore } from "@/features/interaction/state/interactivePathStore";
 import { selectNode } from "@/features/interaction/state/selectionActions";
 import type { SelectionPart } from "@/features/interaction/state/selectionParts";
@@ -11,7 +12,8 @@ import { useTerritoryHoverStore } from "@/features/scene/graph/view/Graph/Territ
 /**
  * Owns the whole interactive "draw a path" step (#239). Registered first so, while active, it
  * intercepts intents before `SelectionHandler`: node click commits the path, territory release
- * commits path to Group, background click opens the path composer pre-filled, re-clicking start cancels.
+ * commits path to Group, background click opens the path composer pre-filled (in Obsidian it keeps waiting: the
+ * end field is up), re-clicking start cancels.
  */
 export class PathGestureHandler implements InteractionHandler {
   constructor(private getCanInteract: () => boolean) {}
@@ -73,6 +75,9 @@ export class PathGestureHandler implements InteractionHandler {
         return true;
       }
 
+      // In Obsidian the end is typed in the field already up: empty space leaves the path waiting.
+      if (isPathEndFieldUp()) return true;
+
       const startLabel = String(
         useGraphStore.getState().brain.graph.getNodeAttribute(startNodeId, "label") ?? startNodeId,
       );
@@ -102,15 +107,8 @@ export class PathGestureHandler implements InteractionHandler {
       return true;
     }
 
-    selectNode(targetNodeId, "add");
+    finishPathAt(useGraphStore.getState().brain, targetNodeId);
 
-    const brain = useGraphStore.getState().brain;
-    createPathFromParts(brain, [
-      { kind: "node", nodeIds: [startNodeId] },
-      { kind: "node", nodeIds: [targetNodeId] },
-    ]);
-
-    deactivate();
     return true;
   }
 }

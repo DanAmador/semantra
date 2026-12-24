@@ -8,6 +8,7 @@ import { startAuthReturn } from "./openInSemantra";
 import { startSimilarNotes } from "./similarNotes";
 import { stopTaskRunners } from "./stopTaskRunners";
 import { startVaultNodeActions } from "./vaultNodeAction";
+import { startShownMemory } from "./vaultShown";
 
 import { stopHostEmbedRunner } from "@/entities/query/lib/importedConnector/hostEmbedRunner";
 import { isLocalOnly } from "@/shared/auth/localOnly";
@@ -22,7 +23,7 @@ const endHostEmbedding: HostGlue = (host) => () => stopHostEmbedRunner(host);
  */
 if (HOST_GLUE.length === 0) {
   // The task runners' Workers end second to last, once nothing that stops after them can ask them for more.
-  HOST_GLUE.push(endHostEmbedding, stopTaskRunners, startHostVaultSync, startFollowActiveNote, startVaultNodeActions, startSimilarNotes, startHoverPreview, startHostTheme);
+  HOST_GLUE.push(endHostEmbedding, stopTaskRunners, startHostVaultSync, startShownMemory, startFollowActiveNote, startVaultNodeActions, startSimilarNotes, startHoverPreview, startHostTheme);
   // Sign-in returns (ticket 012), never in the local-only public plugin (ticket 292).
   if (!isLocalOnly) HOST_GLUE.push(startAuthReturn);
   HOST_GLUE.push(startHostCommands);

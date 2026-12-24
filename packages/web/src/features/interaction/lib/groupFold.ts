@@ -10,6 +10,7 @@ import { useSelectionToolStore } from "@/features/interaction/state/selectionToo
 import { foldPlan } from "@/features/scene/derivation/fold/foldPlan";
 import { foldSourceOf } from "@/features/scene/derivation/fold/foldSource";
 import { foldHierarchyOf } from "@/features/scene/derivation/fold/foldSync";
+import { getHost } from "@/shared/host/currentHost";
 
 /**
  * The view actions Collapse and Expand on the Scene's Groups (ticket semantra/supernodes/046,
@@ -114,3 +115,26 @@ export const expandGroup = (groupingQueryId: string, groupId: string): boolean =
  */
 export const clickCollects = (event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): boolean =>
   event.shiftKey || event.ctrlKey || event.metaKey || useSelectionToolStore.getState().tool === "select";
+
+/**
+ * In a host's pane (Obsidian) a plain click on a Group's name or legend row collapses that Group or
+ * expands it, and selects nothing. True when the click was that and there is no more to do; the second
+ * click of a double click counts, so it does not undo the first. False elsewhere, and for a name the
+ * line cannot fold: the click then selects, as in the web app.
+ */
+export const toggleGroupByClick = (groupingQueryId: string, groupId: string, clicks: number): boolean =>
+  getHost().preferredLayout === "thin" &&
+  (clicks > 1 || collapseGroup(groupingQueryId, groupId) !== null || expandGroup(groupingQueryId, groupId));
+
+/**
+ * A collapsed Group's name in a host's pane is its hub's label, so a plain click on a hub or its name
+ * opens the Group and selects nothing. False for any other click or node, which then selects as usual.
+ */
+export const expandHubByClick = (
+  brain: GraphologyBrain,
+  nodeId: string,
+  modifiers: { shift: boolean; ctrl: boolean; meta: boolean },
+): boolean =>
+  getHost().preferredLayout === "thin" &&
+  !clickCollects({ shiftKey: modifiers.shift, ctrlKey: modifiers.ctrl, metaKey: modifiers.meta }) &&
+  expandHub(brain, nodeId);

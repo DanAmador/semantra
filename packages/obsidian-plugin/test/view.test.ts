@@ -44,7 +44,7 @@ describe("SemantraView (ticket 008, F1)", () => {
     const view = new SemantraView(fakeLeaf() as never, "semantra-local-view", host, vi.fn(), slot, vi.fn());
     expect(view.getViewType()).toBe("semantra-local-view");
     expect(view.getDisplayText()).toBe("Semantra");
-    expect(view.getIcon()).toBe("git-fork");
+    expect(view.getIcon()).toBe("semantra");
   });
 
   it("opening in the main window mounts the app into its content element, reads the vault, and takes the page previews", async () => {

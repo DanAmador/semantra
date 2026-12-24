@@ -3,6 +3,7 @@ import { Notice, type Plugin } from "obsidian";
 
 import type { HostItems } from "../../../web/src/shared/host/hostPort";
 
+import { addSemantraIcon, SEMANTRA_ICON } from "./icon";
 import { registerEdition } from "./edition";
 import type { ObsidianRuntime } from "./indexSnapshot";
 import { hasItems, itemsOf, type FileLike } from "./items";
@@ -10,7 +11,7 @@ import { linkCheckNotice, linkCompleteness } from "./linkCompleteness";
 import { nodeIndexEnv, nodeReadText } from "./nodeIndexEnv";
 import { createObsidianHost, type ObsidianHost } from "./obsidianHost";
 import { readSettings, type SemantraSettings } from "./settings";
-import { SemantraSettingTab } from "./settingsTab";
+import { openSettingTab, SemantraSettingTab } from "./settingsTab";
 import type { SimilarPins } from "./similarFiles";
 import { createPublicSimilar } from "./similarSetup";
 import { createMountSlot } from "./singleMount";
@@ -127,6 +128,7 @@ export const installSemantra = async (
   const host = createObsidianHost(quietUntilShown(plugin.app, () => shown), plugin, runtime, {
     viewType,
     hoverSource: plugin.manifest.id,
+    openSettings: () => openSettingTab(plugin.app, plugin.manifest.id),
     ...(diskRoot ? { readDisk: nodeReadText(diskRoot) } : {}),
     // A public build with no pins has no Similar: it must not look for files in its folder, which holds none.
     ...(publicSimilar
@@ -214,7 +216,8 @@ export const installSemantra = async (
   persist = save;
   plugin.addSettingTab(new SemantraSettingTab(plugin.app, plugin, settings, save, publicSimilar?.controls));
 
-  plugin.addRibbonIcon("git-fork", "Open Semantra", () => fire(reveal()));
+  addSemantraIcon();
+  plugin.addRibbonIcon(SEMANTRA_ICON, "Open Semantra", () => fire(reveal()));
   const showItems = async (items: HostItems) => {
     await reveal();
     host.commands.emit({ kind: "show-items", items });
@@ -226,16 +229,6 @@ export const installSemantra = async (
   plugin.addCommand({
     id: "show-active-note",
     name: "Show the open note",
-    checkCallback: (checking) => {
-      const file = plugin.app.workspace.getActiveFile();
-      if (!file || file.extension !== "md") return false;
-      if (!checking) fire(showItems({ notes: [file.path], folders: [] }));
-      return true;
-    },
-  });
-  plugin.addCommand({
-    id: "local-view",
-    name: "Local view of the open note",
     checkCallback: (checking) => {
       const file = plugin.app.workspace.getActiveFile();
       if (!file || file.extension !== "md") return false;
@@ -279,7 +272,7 @@ export const installSemantra = async (
       const items = itemsOf([file as FileLike]);
       if (!isRoot && !hasItems(items)) return;
       menu.addItem((item) =>
-        item.setTitle("Show in Semantra").setIcon("git-fork").onClick(() => fire(isRoot ? showVault() : showItems(items))),
+        item.setTitle("Show in Semantra").setIcon(SEMANTRA_ICON).onClick(() => fire(isRoot ? showVault() : showItems(items))),
       );
     }),
   );
@@ -287,7 +280,7 @@ export const installSemantra = async (
     plugin.app.workspace.on("files-menu", (menu, files) => {
       const items = itemsOf(files as FileLike[]);
       if (!hasItems(items)) return;
-      menu.addItem((item) => item.setTitle("Show in Semantra").setIcon("git-fork").onClick(() => fire(showItems(items))));
+      menu.addItem((item) => item.setTitle("Show in Semantra").setIcon(SEMANTRA_ICON).onClick(() => fire(showItems(items))));
     }),
   );
   plugin.app.workspace.onLayoutReady(() => {

@@ -1,0 +1,23 @@
+/* Served as app.css when no Obsidian was downloaded: the theme variables the plugin reads, and Obsidian's one-line buttons. */
+body {
+  --background-primary: #fff; --background-primary-alt: #fafafa; --background-secondary: #f6f6f6;
+  --background-modifier-border: #e0e0e0; --background-modifier-border-hover: #d4d4d4;
+  --text-normal: #222; --text-muted: #5c5c5c; --text-faint: #ababab; --text-accent: #8a5cf5; --text-on-accent: #fff; --text-error: #e93147;
+  --interactive-accent: #8a5cf5; --graph-node: #5c5c5c; --graph-line: #d4d4d4; --graph-text: #222; --graph-node-tag: #08b94e;
+  --graph-node-focused: #8a5cf5; --graph-node-unresolved: #ababab;
+  --font-interface: system-ui, sans-serif; --font-monospace: ui-monospace, monospace; --radius-m: 8px;
+  --size-2-1: 2px; --size-4-1: 4px; --size-4-3: 12px; --size-4-12: 48px;
+  font: 15px/1.5 var(--font-interface);
+}
+body.theme-dark {
+  --background-primary: #1e1e1e; --background-primary-alt: #242424; --background-secondary: #262626;
+  --background-modifier-border: #363636; --background-modifier-border-hover: #3f3f3f;
+  --text-normal: #dadada; --text-muted: #b3b3b3; --text-faint: #666;
+  --graph-node: #b3b3b3; --graph-line: #3f3f3f; --graph-text: #dadada;
+}
+button { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 4px 12px; white-space: nowrap; border: 0; border-radius: 5px; font: inherit; font-size: 13px; color: var(--text-normal); background: var(--background-primary); }
+.modal { width: 560px; padding: 16px; border-radius: 12px; background: var(--background-primary); }
+.setting-item { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.setting-item-control { display: flex; gap: 8px; align-items: center; }
+.setting-item-description { font-size: 13px; color: var(--text-muted); }
+.notice { padding: 10px 12px; margin-bottom: 8px; max-width: 300px; border-radius: 5px; color: #fff; background: #111; }

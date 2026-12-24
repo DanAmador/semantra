@@ -45,6 +45,8 @@ import type { SimulationNode } from "@/features/scene/graph/simulation/state";
 import type { NodeGpuPool } from "@/features/scene/graph/view/Graph/Nodes/NodeGpuPool";
 import { useStoreSubscriptions } from "@/shared/hooks/useStoreSubscriptions";
 import { stringSetsEqual } from "@/shared/lib/stringSets";
+import { foldPlanOf } from "@/features/scene/derivation/fold/foldPlanStore";
+import { getHost } from "@/shared/host/currentHost";
 import { useLabelStore, type LabelEntry } from "@/shared/store/labelStore";
 
 /** Target on-screen glyph height band (CSS px) for labels, regardless of camera distance. */
@@ -177,6 +179,8 @@ export const LabelInjector = () => {
   const wakeTimerRef = useRef<number | null>(null);
   const wakeDueRef = useRef(Number.POSITIVE_INFINITY);
   const scratchSpot = useRef(new Vector3()).current;
+  /** The members folded behind a hub at the last pick, in a host's pane; else null. */
+  const foldedRef = useRef<ReadonlyMap<string, string> | null>(null);
   /** The ids the last pick pinned, for the frame loop to keep whole (`nudgeLabelBox`). */
   const pinnedRef = useRef<ReadonlySet<string>>(new Set());
   /** The way each pinned label last slid off a Group name, so it keeps its side (`nudgeLabelBox`). */
@@ -236,7 +240,11 @@ export const LabelInjector = () => {
       pinnedRef.current = pinned;
       const depths = depthSource(projectionRef.current, brain);
       const pool = nodeGpuPoolRef.current;
-      const list: LabelCandidate[] = candidatesRef.current.map((label) => ({
+      // In a host's pane a member folded behind its hub keeps no name on the map.
+      const folded = getHost().preferredLayout === "thin" ? foldPlanOf(brain).hubOf : null;
+      foldedRef.current = folded;
+      const named = folded ? candidatesRef.current.filter((label) => !folded.has(label.nodeId)) : candidatesRef.current;
+      const list: LabelCandidate[] = named.map((label) => ({
         id: label.nodeId,
         depth: depths?.get(label.nodeId) ?? null,
         degree: nodeDegree(brain, label.nodeId),
@@ -381,7 +389,7 @@ export const LabelInjector = () => {
       tempPlacedSet.add(nodeId);
 
       // No live GPU slot means no position this frame; hide rather than draw at origin.
-      if (index === undefined) {
+      if (index === undefined || foldedRef.current?.has(nodeId)) {
         group.visible = false;
         return;
       }

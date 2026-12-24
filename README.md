@@ -21,10 +21,10 @@ Free, open source, and it works without an account. Desktop only, Obsidian 1.10 
 - **Shows your vault as a graph.** Notes, folders, tags and links, laid out in a pane that takes your
   theme and follows the note you have open. It sits beside Obsidian's own graph view and does not
   replace it.
-- **Opens notes where you are.** Open any note from a node's Explore menu or the Inspector, or hold
+- **Opens notes where you are.** Open any note from a node's Inspect menu or the Inspector, or hold
   Cmd and hover a node to preview it.
 - **Shows just the part you are working on.** Choose Show in Semantra on a file or folder, drag a
-  folder onto the graph, or run Local view of the open note to see its neighbours.
+  folder onto the graph, or run Show the open note to see its neighbours.
 - **Finds similar notes by meaning (optional).** Similar finds notes that mean the same thing, not only
   notes that share words. It runs on your computer and is off until you say yes.
 - **Brings in Wikidata when you ask.** Search Wikidata from the pane to put public facts about people,
@@ -108,7 +108,13 @@ pnpm build      # the plugin's release files, in packages/obsidian-plugin/dist/p
 pnpm test
 pnpm e2e:obsidian                    # opens a separate Obsidian on a throwaway vault and checks the plugin
 pnpm e2e:obsidian --edition=public   # the same, on the store build
+pnpm e2e:browser --edition=public    # the same checks without Obsidian, in Chrome with no window
+pnpm serve:obsidian --edition=public # the page those checks use, at http://localhost:5180
 ```
+
+`e2e:browser` runs the plugin's built files on a stand-in for Obsidian (`packages/obsidian-e2e/browser`). Add
+`--reloads` for the checks that reload the page on 5,000 notes, which take over 2 GB of memory. It cannot show what Obsidian
+itself does, such as its Escape key, its index or its restart, so run `e2e:obsidian` before a release.
 
 The first `e2e:obsidian` downloads Obsidian, about 650 MB, into your system's cache folder. Set
 `SEMANTRA_OWNER_VAULT` to your own vault's folder and a run that would touch it is refused.

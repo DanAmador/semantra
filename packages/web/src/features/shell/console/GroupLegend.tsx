@@ -14,7 +14,7 @@ import { groupHideCommand, isGroupHidden } from "@/entities/query/command/groupE
 import type { GroupingQuery } from "@/entities/query/command/groupingCommands";
 import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
-import { clickCollects, collapseGroup, expandGroup } from "@/features/interaction/lib/groupFold";
+import { clickCollects, collapseGroup, expandGroup, toggleGroupByClick } from "@/features/interaction/lib/groupFold";
 import { selectGroup, shownMemberIds } from "@/features/interaction/lib/selectGroup";
 import { useInteractionHubStore } from "@/features/interaction/state/interactionHubStore";
 import type { GroupingResult } from "@/features/scene/derivation/groupings/activeGroupings";
@@ -117,10 +117,12 @@ export const GroupLegend = ({
   // armed Select tool adds the Group as the next part of the selection instead, for a path to it. The
   // second click of a double click collapses the Group into its hub and frames the hub, or expands a
   // folded one; a single click folds nothing and does not wait to learn whether a second comes.
+  // In a host's pane the single click is the fold toggle instead (`toggleGroupByClick`).
   const focusGroup = (row: LegendGroup, event: MouseEvent) => {
     const ids = members.get(row.id) ?? [];
     if (ids.length === 0) return;
     const collect = clickCollects(event);
+    if (!collect && toggleGroupByClick(line.id, row.id, event.detail)) return;
     const brain = useGraphStore.getState().brain;
     selectGroup(brain, { name: row.name, memberIds: ids, groupingQueryId: line.id, groupId: row.id }, { collect });
     const twice = !collect && event.detail === 2;
