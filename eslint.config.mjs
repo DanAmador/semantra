@@ -490,7 +490,8 @@ export const semantraConfig = (root = here, open = "") => {
     },
     {
       // The Obsidian end-to-end checks: mocha's own words, and functions that run inside Obsidian's page.
-      files: [`${at("obsidian-e2e")}/specs/**/*.mjs`],
+      // The browser config runs parts of itself in the page, as the specs do.
+      files: [`${at("obsidian-e2e")}/specs/**/*.mjs`, `${at("obsidian-e2e")}/browser/*.js`, `${at("obsidian-e2e")}/wdio.browser.conf.mjs`],
       languageOptions: { globals: { ...globals.browser, ...globals.mocha } },
     },
     eslintConfigPrettier,

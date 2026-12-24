@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { EDGE_CAPACITY_STEP, EdgeBufferManager, edgeCapacityFor } from "./EdgeBufferManager";
+import { EDGE_CAPACITY_STEP, EdgeBufferManager, edgeCapacityFor, grownEdgeCapacity } from "./EdgeBufferManager";
 
 const link = (index: number) => ({ id: `e${index}`, source: `a${index}`, target: `b${index}` });
 
@@ -29,5 +29,27 @@ describe("edgeCapacityFor", () => {
   it("doubles until every link fits", () => {
     expect(edgeCapacityFor(17_058)).toBe(EDGE_CAPACITY_STEP * 2);
     expect(edgeCapacityFor(EDGE_CAPACITY_STEP * 3)).toBe(EDGE_CAPACITY_STEP * 4);
+  });
+});
+
+describe("grownEdgeCapacity", () => {
+  it("gives rebuilds that find the same buffer full one answer (5,000 notes ended at 1.28M slots for 42.6k links)", () => {
+    let pending = 4;
+    const manager = new EdgeBufferManager(4, (full) => {
+      pending = grownEdgeCapacity(pending, full, 42_584);
+    });
+    for (let rebuild = 0; rebuild < 7; rebuild += 1) {
+      manager.clear();
+      for (let index = 0; index < 6; index += 1) manager.allocate(link(index));
+    }
+    expect(pending).toBe(EDGE_CAPACITY_STEP * 8);
+  });
+
+  it("still grows a full buffer when the Scene's list lags behind the links", () => {
+    expect(grownEdgeCapacity(40_000, 40_000, 100)).toBe(80_000);
+  });
+
+  it("never gives up room already asked for", () => {
+    expect(grownEdgeCapacity(80_000, 10_000, 100)).toBe(80_000);
   });
 });

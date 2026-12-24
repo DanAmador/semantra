@@ -112,14 +112,18 @@ const panelTab = (label) => $(`.semantra-root .dv-tab[aria-label="${label}"]`);
 /** A tab's icon is its upper half; an open tab has its close cross under it, at the middle. */
 const clickTab = async (label) => (await panelTab(label)).click({ y: -12 });
 
+/** Waits until the thing is on screen, looked up anew each time: the app replaces a page's parts as it loads, and one found early never shows. */
+const appears = (selector, options) => browser.waitUntil(() => $(selector).isDisplayed(), options);
+
 /** Unfolds the strip on this Panel; a click on the tab already showing would fold it again. */
 const openPanel = async (id, label) => {
   // A notice lies over the strip's top tabs until it is clicked away.
   await browser.execute(() => document.querySelectorAll(".notice").forEach((notice) => notice.click()));
   await $(".notice").waitForExist({ reverse: true });
-  const panel = await $(`.semantra-root [data-semantra-panel="${id}"]`);
-  if (!(await panel.isExisting()) || !(await panel.isDisplayed())) await clickTab(label);
-  await panel.waitForDisplayed();
+  const panel = `.semantra-root [data-semantra-panel="${id}"]`;
+  // Back from a page, the strip comes back with its Panel a moment after the page has gone.
+  if (!(await appears(panel, { timeout: 500 }).catch(() => false))) await clickTab(label);
+  await appears(panel, { timeoutMsg: `The ${label} Panel did not open.` });
 };
 
 /** Picks NOTE's node through Semantra's own search, which "/" opens. */
@@ -200,10 +204,13 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     });
   });
 
-  it("opens the throwaway vault, never the owner's", async () => {
-    const opened = await browser.executeObsidian(({ app }) => app.vault.adapter.getBasePath());
-    assert.equal(outsideOwnerVault(opened, process.env), outsideOwnerVault(process.env.SEMANTRA_E2E_VAULT, process.env));
-  });
+  // The stand-in in a browser (pnpm e2e:browser) opens no vault on disk.
+  if (!process.env.SEMANTRA_E2E_BROWSER) {
+    it("opens the throwaway vault, never the owner's", async () => {
+      const opened = await browser.executeObsidian(({ app }) => app.vault.adapter.getBasePath());
+      assert.equal(outsideOwnerVault(opened, process.env), outsideOwnerVault(process.env.SEMANTRA_E2E_VAULT, process.env));
+    });
+  }
 
   it("registers each command", async () => {
     const commands = await browser.executeObsidian(
@@ -407,7 +414,7 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
 
       let found = null;
       for (const point of await canvasPoints()) {
-        const text = await menuAt(point);
+        const text = await menuAt(point, BIG ? 200 : 0);
         if (text !== null && menuKind(text) === "note" && text.includes("Open note")) {
           found = { point, text };
           break;
@@ -459,9 +466,12 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
       await sceneDraws("for the right-clicks");
       await browser.pause(3_000);
       const seen = new Set();
-      // Links are grey lines, so they are looked for among what is lit and has no colour.
-      for (const point of await browser.execute(drawnPixels, true, true)) {
-        const text = await menuAt(point);
+      // Links are grey lines, so they are looked for among what is lit and has no colour: all over the graph rather than row
+      // by row, which starts along a Group's edge, and with the button held as a hand does, so the link under it is read.
+      const lit = await browser.execute(drawnPixels, true, true);
+      const spread = lit.map((point, at) => ({ point, turn: (at * 37) % lit.length })).sort((a, b) => a.turn - b.turn);
+      for (const { point } of spread) {
+        const text = await menuAt(point, 200);
         if (text === null) continue;
         seen.add(menuKind(text));
         if (seen.has("link")) break;
@@ -820,7 +830,7 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     const visit = async (link, name) => {
       await link.waitForDisplayed({ timeoutMsg: `There is no way to the ${name} page.` });
       await link.click();
-      await $(".semantra-root h1[data-page-title]").waitForDisplayed({ timeoutMsg: `The ${name} page did not open.` });
+      await appears(".semantra-root h1[data-page-title]", { timeoutMsg: `The ${name} page did not open.` });
       await noSettingsDoor(`on the ${name} page`);
       // The fade-in has come to rest, for the picture.
       await browser.pause(2_000);
