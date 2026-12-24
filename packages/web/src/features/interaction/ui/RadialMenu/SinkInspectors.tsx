@@ -1,4 +1,4 @@
-import { sinkNames } from "@/features/interaction/lib/sinkNames";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { toFiniteNumber } from "@/shared/lib/math";
 import { useSimulationConfigStore } from "@/shared/store";
 import type { GravitySinksParams } from "@/shared/types/forces";

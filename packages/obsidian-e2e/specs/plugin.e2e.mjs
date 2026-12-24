@@ -973,4 +973,48 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     await browser.keys("Escape");
     await composer.waitForDisplayed({ reverse: true });
   });
+
+  // A step of its own: the runner stops any one step after 90 s.
+  it("calls a new magnet by its plain name, in its editor and in Queries", async function () {
+    if (BIG) this.skip();
+    await openFullWidth();
+    await sceneDraws("before a magnet is added");
+    await openSceneMenu("graph");
+    await moveTo(await $('[role="menu"]:not(.menu)').$('[role="menuitem"]*=Add'));
+    await $('[role="menuitem"]*=Topic magnet').waitForDisplayed();
+
+    // What that row makes: its editor and its row in Queries. Words and labels both, since a
+    // button's label is all an icon says.
+    const sinkWords = () =>
+      browser.execute(() =>
+        [...document.querySelectorAll(".semantra-root")].flatMap((root) => [
+          ...root.innerText.split("\n"),
+          ...[...root.querySelectorAll("[aria-label], [title], [placeholder]")].flatMap((one) =>
+            ["aria-label", "title", "placeholder"].map((name) => one.getAttribute(name) ?? ""),
+          ),
+        ]).filter((words) => /\bsinks?\b/i.test(words)),
+      );
+    const says = (words) =>
+      browser.waitUntil(() => browser.execute((wanted) => [...document.querySelectorAll(".semantra-root")].some((root) => root.innerText.toLowerCase().includes(wanted)), words.toLowerCase()), {
+        timeoutMsg: `Nothing on screen says ${words}.`,
+      });
+    await $('[role="menuitem"]*=Topic magnet').click();
+    await says("Threshold");
+    await browser.pause(1_000);
+    assert.deepEqual(await sinkWords(), [], "The new magnet's editor still says sink.");
+    await shot("looks-magnet");
+    await browser.keys("Escape");
+
+    await openPanel("hierarchy-explorer", "Queries");
+    await says("Topic magnet");
+    assert.deepEqual(await sinkWords(), [], "Queries still says sink.");
+    await shot("looks-queries");
+    // The row's own editor, then the row is deleted so that later steps find no magnet.
+    await $('.semantra-root button[aria-label="Edit Topic magnet"]').doubleClick();
+    await says("Threshold");
+    assert.deepEqual(await sinkWords(), [], "The row's editor still says sink.");
+    await $('.semantra-root button[aria-label="Delete Topic magnet"]').click();
+    await $('.semantra-root button[aria-label="Edit Topic magnet"]').waitForExist({ reverse: true });
+    await clickTab("Queries");
+  });
 });

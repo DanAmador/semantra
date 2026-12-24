@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { sinkNames } from "@/features/interaction/lib/sinkNames";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { upsertQueryAction } from "@/entities/query/command/actionBindingCommands";
 import { queryHandleSet, queryMapById } from "@/entities/query/lib/queryHelpers";
 import {
@@ -79,13 +79,13 @@ export const useQuerySinkForces = () => {
       );
       if (!hasBinding) {
         const handle = sink.handle || uniqueHandle(
-          slugifyHandle(sink.queryText || "sink"),
+          slugifyHandle(sink.queryText || sinkNames().one),
           queryHandleSet(namedStore.queries)
         );
         namedStore.upsert({
           id: sink.id,
           handle,
-          label: sink.queryText || sinkNames().semantic,
+          label: sink.queryText || sinkNames().unnamed,
           producer: {
             kind: "sink",
             text: sink.queryText ?? "",

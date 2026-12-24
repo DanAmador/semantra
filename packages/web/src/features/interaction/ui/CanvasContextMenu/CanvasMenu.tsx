@@ -3,7 +3,7 @@ import type { Vector3Like } from "three";
 
 import { MenuItem, MenuSeparator, SubMenu } from "./menuPrimitives";
 
-import { sinkNames } from "@/features/interaction/lib/sinkNames";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { useGraphStore } from "@/entities/brain/store";
 import { useMeaningPendingStore } from "@/entities/query/lib/importedConnector/meaningPending";
 import { DEFAULT_NOTE_GROUPS, MAX_NOTE_GROUPS, MIN_NOTE_GROUPS, NOTE_GROUPS_LABEL } from "@/entities/query/model/noteGroups";

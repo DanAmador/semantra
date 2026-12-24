@@ -2,6 +2,7 @@ import { ForceParamsEditor } from "./ForceParamsEditor";
 import { ActionChipButton, ActionRow } from "./shared";
 
 import type { ForceSpec } from "@/features/scene/graph/simulation/domain/forceEngine/types";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { cn } from "@/shared/lib/utils";
 
 const FORCE_LABELS: Record<string, string> = {
@@ -11,13 +12,13 @@ const FORCE_LABELS: Record<string, string> = {
   radial: "Radial",
   originAlign: "Origin Align",
   gravitySinks: "Gravity Field",
-  semanticSinks: "Semantic Sinks",
   x: "Axis X",
   y: "Axis Y",
   z: "Axis Z",
 };
 
-export const getForceLabel = (forceId: string) => FORCE_LABELS[forceId] ?? forceId;
+export const getForceLabel = (forceId: string) =>
+  forceId === "semanticSinks" ? sinkNames().force : (FORCE_LABELS[forceId] ?? forceId);
 
 export const ForceControlSurface = ({
   spec,
