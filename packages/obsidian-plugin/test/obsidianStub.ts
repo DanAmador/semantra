@@ -4,8 +4,8 @@
 // (plugin.ts, view.ts) gets these. plugin.test.ts builds its fake Plugin on top; view.test.ts uses `fakeLeaf` alone.
 
 /** The document of the main window, which the code under test compares a view's document with. */
-export const MAIN_DOCUMENT = { name: "main window" } as unknown as Document;
-export const POPOUT_DOCUMENT = { name: "popout window" } as unknown as Document;
+export const MAIN_DOCUMENT = { name: "main window", querySelector: () => null } as unknown as Document;
+export const POPOUT_DOCUMENT = { name: "popout window", querySelector: () => null } as unknown as Document;
 
 export interface FakeEl {
   tag: string;

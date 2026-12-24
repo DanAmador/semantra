@@ -5,6 +5,7 @@ import type { HostPort } from "../../../web/src/shared/host/hostPort";
 
 import type { ObsidianHost } from "./obsidianHost";
 import { PLACEHOLDER_COPY, planMount, type MountSlot } from "./singleMount";
+import { keepAboveStatusBar } from "./statusBarRoom";
 
 export type MountApp = (element: HTMLElement, host: HostPort) => { unmount(): void };
 
@@ -13,6 +14,7 @@ export class SemantraView extends ItemView {
   /** Obsidian's page previews attach here (`hover-link`'s hoverParent). */
   hoverPopover: HoverPopover | null = null;
   private mounted: { unmount(): void } | null = null;
+  private leaveStatusBar: () => void = () => {};
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -64,6 +66,7 @@ export class SemantraView extends ItemView {
     this.host.setHoverParent(this);
     try {
       this.mounted = this.mount(this.contentEl, this.host);
+      this.leaveStatusBar = keepAboveStatusBar(this.contentEl);
     } catch (error) {
       // A failed mount must not keep the slot, or every later view shows a placeholder.
       this.host.setHoverParent(null);
@@ -81,6 +84,7 @@ export class SemantraView extends ItemView {
 
   async onClose(): Promise<void> {
     if (!this.mounted) return;
+    this.leaveStatusBar();
     this.mounted.unmount();
     this.mounted = null;
     this.host.setHoverParent(null);

@@ -460,7 +460,8 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
       await sceneDraws("for the right-clicks");
       await browser.pause(3_000);
       const seen = new Set();
-      for (const point of await browser.execute(drawnPixels, true)) {
+      // Links are grey lines, so they are looked for among what is lit and has no colour.
+      for (const point of await browser.execute(drawnPixels, true, true)) {
         const text = await menuAt(point);
         if (text === null) continue;
         seen.add(menuKind(text));

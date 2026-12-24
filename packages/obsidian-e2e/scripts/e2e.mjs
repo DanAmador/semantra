@@ -2,7 +2,8 @@
 // packages/obsidian-e2e/scripts/e2e.mjs
 // Opens a separate Obsidian on a throwaway vault, with a build of the plugin in it, and checks it works.
 // Usage, from the repo root: pnpm e2e:obsidian [--edition=local|public] [--no-build] [--big-vault]
-// The checks run on the 28-note vault, or with `--big-vault` on the 5,000-note one. The restart checks
+// The checks run on the 28-note vault, or with `--big-vault` on the 5,000-note one: what the plugin does
+// (specs/plugin.e2e.mjs), then that it all fits the pane (specs/fit.e2e.mjs). The restart checks
 // (specs/reload.e2e.mjs) always run on 5,000 notes, in an Obsidian of their own.
 // `--no-build` tests the build already in packages/obsidian-plugin/dist/. The first run downloads Obsidian
 // (about 650 MB) into a cache folder outside the repo (SEMANTRA_E2E_CACHE moves it).
@@ -68,6 +69,7 @@ const main = () => {
   mkdirSync(cache, { recursive: true });
   try {
     check({ spec: "plugin.e2e.mjs", big, edition, temp, cache, shots });
+    check({ spec: "fit.e2e.mjs", big, edition, temp, cache, shots });
     check({ spec: "reload.e2e.mjs", big: true, edition, temp, cache, shots });
     console.log(`The ${edition} build works in Obsidian.`);
   } finally {

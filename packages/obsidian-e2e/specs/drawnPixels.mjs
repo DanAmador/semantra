@@ -6,10 +6,13 @@
  * a draw call: after the frame's last draw, before it is shown.
  *
  * With `where`, the answer is instead where those pixels are: one point of the window per 12 px square that has
- * some, for a pointer to go to (a note, or a link).
+ * some, for a pointer to go to (a note, or a link). With `grey` too, the points of what is lit but has no colour
+ * instead: links are grey lines, which the colour test passes over.
  */
-export const drawnPixels = async (where = false) => {
+export const drawnPixels = async (where = false, grey = false) => {
   const MIN_CHROMA = 40;
+  // Above the Scene's background and a Group's tinted ground.
+  const MIN_LIT = 80;
   const canvas = [...document.querySelectorAll("canvas[data-engine]")].find((one) => one.checkVisibility() && one.clientWidth > 0);
   const gl = canvas?.getContext("webgl2");
   if (!gl) return where ? [] : 0;
@@ -31,7 +34,8 @@ export const drawnPixels = async (where = false) => {
         const scale = width / box.width;
         for (let i = 0; i < bytes.length; i += 4) {
           const [red, green, blue] = [bytes[i], bytes[i + 1], bytes[i + 2]];
-          if (Math.max(red, green, blue) - Math.min(red, green, blue) <= MIN_CHROMA) continue;
+          const chromatic = Math.max(red, green, blue) - Math.min(red, green, blue) > MIN_CHROMA;
+          if (grey ? chromatic || Math.min(red, green, blue) < MIN_LIT : !chromatic) continue;
           coloured += 1;
           if (!where) continue;
           // The rows of a WebGL frame run from the bottom up.
