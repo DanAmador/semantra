@@ -6,21 +6,24 @@ import { basename, dirname, join, resolve } from "node:path";
 
 import { testVaultTarget } from "../../obsidian-plugin/scripts/testVaultTarget.mjs";
 
-const USAGE = "Usage: pnpm e2e:obsidian [--edition=local|public] [--no-build] [--big-vault]";
+const USAGE = "Usage: pnpm e2e:obsidian [--edition=local|public] [--no-build] [--big-vault] [--browser [--reloads] | --serve]";
 
 /** Each edition's plugin id, as its manifest gives it: the vault's plugin folder and the commands' prefix. */
 export const PLUGIN_ID = { local: "semantra-local", public: "semantra" };
 
 /**
  * @param {string[]} argv the script's arguments (process.argv.slice(2)); pnpm may leave a leading `--`
- * @returns {{ edition: "local" | "public", build: boolean, big: boolean }}
+ * @returns {{ edition: "local" | "public", build: boolean, big: boolean, reloads: boolean, browser: boolean, serve: boolean }}
  */
 export const readArgs = (argv) => {
-  const plan = { edition: "local", build: true, big: false };
+  const plan = { edition: "local", build: true, big: false, reloads: false, browser: false, serve: false };
   for (const arg of argv) {
     if (arg === "--") continue;
     if (arg === "--no-build") plan.build = false;
     else if (arg === "--big-vault") plan.big = true;
+    else if (arg === "--reloads") plan.reloads = true;
+    else if (arg === "--browser") plan.browser = true;
+    else if (arg === "--serve") plan.serve = true;
     else if (arg === "--edition=local" || arg === "--edition=public") plan.edition = arg.slice("--edition=".length);
     else throw new Error(`Unknown argument "${arg}". ${USAGE}`);
   }

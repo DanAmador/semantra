@@ -59,9 +59,12 @@ describe("the owner's vault", () => {
 
 describe("the command's arguments", () => {
   it("tests a fresh local build unless told otherwise", () => {
-    assert.deepEqual(readArgs([]), { edition: "local", build: true, big: false });
-    assert.deepEqual(readArgs(["--", "--edition=public", "--no-build"]), { edition: "public", build: false, big: false });
-    assert.deepEqual(readArgs(["--big-vault"]), { edition: "local", build: true, big: true });
+    assert.deepEqual(readArgs([]), { edition: "local", build: true, big: false, reloads: false, browser: false, serve: false });
+    assert.deepEqual(readArgs(["--", "--edition=public", "--no-build"]), { edition: "public", build: false, big: false, reloads: false, browser: false, serve: false });
+    assert.deepEqual(readArgs(["--big-vault"]), { edition: "local", build: true, big: true, reloads: false, browser: false, serve: false });
+    assert.equal(readArgs(["--browser"]).browser, true);
+    assert.equal(readArgs(["--browser", "--reloads"]).reloads, true);
+    assert.equal(readArgs(["--serve"]).serve, true);
   });
 
   it("refuses what it does not know", () => {
