@@ -129,7 +129,20 @@ export const installSemantra = async (
     hoverSource: plugin.manifest.id,
     ...(diskRoot ? { readDisk: nodeReadText(diskRoot) } : {}),
     // A public build with no pins has no Similar: it must not look for files in its folder, which holds none.
-    ...(publicSimilar ? { readAsset: publicSimilar.files.readAsset } : options.edition === "public" ? {} : { pluginDir }),
+    ...(publicSimilar
+      ? {
+          readAsset: publicSimilar.files.readAsset,
+          // A "no" (or the settings' Off) stands until the person asks for Similar again: then it is
+          // back to "ask", so nothing downloads without a yes.
+          allowSimilar: () => {
+            if (settings.similar !== "off") return;
+            void persist({ similar: "ask" });
+            host.emitAssetsReady();
+          },
+        }
+      : options.edition === "public"
+        ? {}
+        : { pluginDir }),
     ...(vectorIndex ? { vectorIndex } : {}),
     linkKeys: () => ({ up: settings.upKeys, related: settings.relatedKeys }),
   });

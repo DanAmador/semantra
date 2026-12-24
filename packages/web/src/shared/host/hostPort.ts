@@ -173,6 +173,11 @@ export interface HostAssets {
    * feature that gave up for want of them may try again.
    */
   onAssetsReady?(listener: () => void): Unsubscribe;
+  /**
+   * The person asked for something Similar does ("Similar notes"). A host where Similar was turned off
+   * may ask them again from here on, its own question first; anywhere else nothing changes.
+   */
+  allowSimilar?(): void;
 }
 
 export interface HostPort extends HostVaultSource, HostAuth, HostAssets {

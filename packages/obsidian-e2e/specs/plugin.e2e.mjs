@@ -39,6 +39,21 @@ const PATIENCE = BIG ? 180_000 : 20_000;
 /** Coloured pixels a drawn graph has at least; an empty Scene has none. */
 const LEAST_DRAWN = 2_000;
 
+/** The download of Similar's runtime and model, and one pass over the small vault. */
+const SIMILAR_PATIENCE = 360_000;
+
+/** The other notes of the small vault's Garden folder, its index note included. */
+const GARDEN = ["Garden", "Compost", "Bees", "Watering", "Seed swap", "Herb spiral"];
+const NOTE_NAMES = [
+  ...GARDEN,
+  "Tomatoes",
+  ...["Travel", "Lisbon", "Kyoto", "Night trains", "Packing list", "Coffee houses", "Harbour walks"],
+  ...["Music", "Fado", "Counterpoint", "Tuning", "Listening diary", "Choir", "Field recordings"],
+  ...["Reading", "Slow reading", "Marginalia", "Library days", "Essays", "Rereading", "Book club"],
+];
+/** The vault's notes a Panel's text names, one a line, but `title` itself. */
+const neighbours = (title, text) => [...new Set(text.split("\n").map((line) => line.trim()))].filter((line) => line !== title && NOTE_NAMES.includes(line));
+
 const sceneDraws = async (where) => {
   let drawn = 0;
   await browser.waitUntil(async () => (drawn = await browser.execute(drawnPixels)) >= LEAST_DRAWN, {
@@ -122,18 +137,24 @@ const openPanel = async (id, label) => {
   await panel.waitForDisplayed();
 };
 
-/** Picks NOTE's node through Semantra's own search, which "/" opens. */
-const selectNote = async () => {
+/** Semantra's own search, which "/" opens. */
+const openSearch = async () => {
   // The pane hears its keys only while the focus is inside it.
   await $(".semantra-root [data-scene-canvas]").waitForExist();
   await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
   await browser.keys("/");
   const input = await $('textarea[aria-label="Query composer"]');
   await input.waitForDisplayed({ timeoutMsg: "The search did not open." });
-  await input.setValue(NOTE_TITLE);
+  return input;
+};
+
+/** Picks a note's node through the search: it is selected and framed, in the middle of the graph. */
+const selectNote = async (title = NOTE_TITLE, path = NOTE) => {
+  const input = await openSearch();
+  await input.setValue(title);
   // The row of this very file: other names match too, and 5,000 notes take a while to be searched.
-  const row = await $(`[cmdk-item][data-value^="scene-node:"][data-value$="${NOTE}"]`);
-  await row.waitForDisplayed({ timeout: PATIENCE, timeoutMsg: `The search offered no row for ${NOTE}.` });
+  const row = await $(`[cmdk-item][data-value^="scene-node:"][data-value$="${path}"]`);
+  await row.waitForDisplayed({ timeout: PATIENCE, timeoutMsg: `The search offered no row for ${path}.` });
   await row.click();
   await input.waitForDisplayed({ reverse: true });
 };
@@ -321,6 +342,9 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
   });
 
   it("draws the Scene in the sidebar and at full width, light and dark", async () => {
+    // The check before left a note selected, which greys most of the others.
+    await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
+    await browser.keys("Escape");
     for (const width of ["sidebar", "full"]) {
       if (width === "full") await openFullWidth();
       for (const theme of ["light", "dark"]) {
@@ -331,5 +355,93 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
         await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `${width}-${theme}.png`));
       }
     }
+  });
+
+  // Its own suite for its own time limit: the model may have to download first.
+  describe("Similar notes", function () {
+    this.timeout(SIMILAR_PATIENCE + 120_000);
+
+    // Not on 5,000 notes: embedding them all takes longer than a test may.
+    (BIG ? it.skip : it)("shows a note's nearest notes from its menu, and turns Similar on there", async function () {
+      // Similar's runtime and language model download here, then every note of the vault is read.
+      await setTheme("light");
+      await openFullWidth();
+
+      /** Right-click the note in the middle of the graph, then "Similar notes": the two clicks. */
+      const similarFromMenu = async (title, path) => {
+        const menu = await $('[role="menu"]');
+        let read = "no menu";
+        // On a loaded machine the camera may still be on its way to the note: then aim again.
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          await selectNote(title, path);
+          await browser.pause(2_500 * (attempt + 1));
+          await $(".semantra-root [data-scene-canvas]").click({ button: "right" });
+          const opened = await menu.waitForDisplayed({ timeout: 5_000 }).catch(() => false);
+          read = opened ? await menu.getText() : "no menu";
+          // A link's or the background's menu has no such row.
+          if (read.includes(title) && read.includes("Similar notes")) break;
+          if (!opened) continue;
+          await browser.keys("Escape");
+          await menu.waitForExist({ reverse: true });
+        }
+        assert.ok(read.includes(title) && read.includes("Similar notes"), `${title}'s menu has no Similar notes, it reads: ${read}`);
+        await menu.$('[role="menuitem"]*=Similar notes').click();
+        await menu.waitForExist({ reverse: true });
+      };
+      /** The notes the "Similar to …" search lists, from its row in the Queries Panel. */
+      const listed = async (title) => {
+        await openPanel("hierarchy-explorer", "Queries");
+        const panel = await $('.semantra-root [data-semantra-panel="hierarchy-explorer"]');
+        const open = await panel.$(`button[aria-expanded]*=Similar to ${title}`);
+        await open.waitForDisplayed({ timeoutMsg: `The Queries Panel has no "Similar to ${title}".` });
+        if ((await open.getAttribute("aria-expanded")) !== "true") await open.click();
+        let text = "";
+        await browser
+          .waitUntil(async () => neighbours(title, (text = await panel.getText())).length >= 3, { timeout: SIMILAR_PATIENCE, interval: 1_000 })
+          .catch(() => {
+            throw new Error(`"Similar to ${title}" never listed its notes. The Panel reads: ${text}`);
+          });
+        return neighbours(title, text);
+      };
+
+      await similarFromMenu(NOTE_TITLE, NOTE);
+      if (process.env.SEMANTRA_E2E_EDITION === "public") {
+        // Similar was turned down above ("Not now"): the same row asks again.
+        const dialog = await $(".modal*=Similar");
+        await dialog.waitForDisplayed({ timeoutMsg: "Similar notes did not ask to turn Similar on." });
+        await dialog.$("button=Download Similar").click();
+        await dialog.waitForExist({ reverse: true });
+      }
+      console.log(`Similar to ${NOTE_TITLE}: ${(await listed(NOTE_TITLE)).join(", ")}`);
+      await clickTab("Queries");
+
+      // Similar is on: two clicks, nothing asked, and this search takes the last one's place.
+      await similarFromMenu("Tomatoes", "Garden/Tomatoes.md");
+      assert.equal(await $(".modal*=Similar").isExisting(), false, "Similar asked again.");
+      await browser.pause(5_000);
+      // Zoomed out from the note, so the picture shows the graph around it.
+      const canvas = await $(".semantra-root [data-scene-canvas]");
+      for (let step = 0; step < 6; step += 1) await browser.action("wheel").scroll({ origin: canvas, deltaY: 300 }).perform();
+      await browser.pause(2_000);
+      await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "similar-notes-graph.png"));
+      const near = await listed("Tomatoes");
+      console.log(`Similar to Tomatoes: ${near.join(", ")}`);
+      assert.ok(near.filter((name) => GARDEN.includes(name)).length >= 3, `Similar to Tomatoes lists ${near.join(", ")}`);
+      assert.equal(await $(`button[aria-expanded]*=Similar to ${NOTE_TITLE}`).isExisting(), false, "The first search stayed.");
+      await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "similar-notes.png"));
+      await clickTab("Queries");
+
+      // The search box reads "similar to Tomatoes" as this row, not as a path.
+      const input = await openSearch();
+      await input.click();
+      await browser.keys([..."similar to Tomatoes"]);
+      await $("[cmdk-item]*=Similar notes to Tomatoes").waitForDisplayed({ timeoutMsg: "The search offers no Similar notes row." });
+      await browser.pause(500);
+      const rows = await browser.execute(() => [...document.querySelectorAll("[cmdk-item]")].map((item) => item.textContent));
+      assert.equal(rows.length, 1, `"similar to Tomatoes" offers: ${rows.join(" | ")}`);
+      await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "similar-search.png"));
+      await browser.keys("Escape");
+      await input.waitForDisplayed({ reverse: true });
+    });
   });
 });

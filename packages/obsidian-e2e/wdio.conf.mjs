@@ -33,6 +33,11 @@ export const config = {
   waitforTimeout: 20_000,
   waitforInterval: 200,
   logLevel: "warn",
+  /**
+   * A busy page may take over 30 s, the driver's own limit, to run a script on 5,000 notes. Past the limit the
+   * script is sent a second time: a reload then hits the new page before the service is in it.
+   */
+  before: () => browser.setTimeout({ script: 110_000 }),
   /** A failed check leaves a picture of what Obsidian showed. */
   afterTest: async ({ title }, _context, { passed }) => {
     if (!passed) await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `failed-${title.replace(/\W+/g, "-")}.png`));

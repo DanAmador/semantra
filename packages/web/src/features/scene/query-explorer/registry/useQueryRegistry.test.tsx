@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import "@/entities/query/lib/connectors";
@@ -12,8 +12,11 @@ import { byId, pathThrough } from "@/entities/query/model/derivedQuery";
 import { LIVE_GROUPING_ID } from "@/entities/query/model/liveGrouping";
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
 import { LOOKUP_LIMIT_DEFAULT } from "@/entities/query/model/remoteQuery";
+import { datasetAnchorSinkDescriptorId, SEMANTIC_QUERY_SOURCE } from "@/entities/query/model/semanticQuery";
+import { semanticSinkQueryResultId } from "@/entities/query/model/sinkResultId";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useQueryRunStore } from "@/entities/query/store/queryRunStore";
+import { useSemanticQueryResultStore } from "@/entities/query/store/semanticQueryResultStore";
 
 describe("useQueryRegistry — restored structural controls", () => {
   beforeEach(() => {
@@ -331,5 +334,37 @@ describe("useQueryRegistry: path queries (#239)", () => {
     expect(row?.summary).not.toBe("No route on the graph");
     expect(row?.edgeCount).toBe(1);
     expect(row?.fetchOffer).toBeUndefined();
+  });
+});
+
+describe("useQueryRegistry — a similarity search scored after the list was drawn", () => {
+  afterEach(() => {
+    cleanup();
+    useSemanticQueryResultStore.getState().clear();
+    useNamedQueryStore.getState().clear();
+  });
+
+  it("lists the matched notes once their scores arrive", () => {
+    const id = datasetAnchorSinkDescriptorId("vault:Tomatoes.md");
+    useNamedQueryStore.getState().upsert({
+      id,
+      handle: "similar-to-tomatoes",
+      resultId: semanticSinkQueryResultId(id),
+      action: "attract",
+      enabled: true,
+      producer: { kind: "sink", text: "Tomatoes", threshold01: 0, limit: 9, scope: "attached-scene" },
+    });
+    const { result } = renderHook(() => useQueryRegistry());
+    const counts = () => result.current.filter((item) => item.id === id).map((item) => item.count);
+    expect(counts()).not.toHaveLength(0);
+    expect(counts().every((count) => count === 0)).toBe(true);
+
+    act(() => {
+      const results = useSemanticQueryResultStore.getState();
+      results.upsertDescriptor({ id, source: SEMANTIC_QUERY_SOURCE, params: { queryText: "Tomatoes", sinkId: id } });
+      results.setRows(id, [{ nodeId: "vault:Soil.md", score: 0.9, passesThreshold: true } as never], []);
+    });
+
+    expect(counts().every((count) => count === 1)).toBe(true);
   });
 });
