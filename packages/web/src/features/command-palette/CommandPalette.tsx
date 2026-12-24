@@ -40,6 +40,7 @@ import { PathComposer } from "./PathComposer";
 import { QuickStartSuggestions } from "./QuickStartSuggestions";
 import { useRecentNodesStore } from "./recentNodes";
 import { isSceneNodeRow, isSceneNodeShown, sceneNodeIdOf, selectAndFocusNode } from "./sceneNodeRows";
+import { withSimilarRows } from "./similarRows";
 import { isTourRow, withTourRow } from "./tourRow";
 import { useConnectorBindings } from "./useConnectorBindings";
 import { useEntitySearch } from "./useEntitySearch";
@@ -56,6 +57,7 @@ import { hostFor } from "@/entities/query/command/text/parseRemoteQuery";
 import { plainDiagnostic } from "@/entities/query/command/text/plainWords";
 import { isCommandShaped } from "@/entities/query/command/text/structuralVerbs";
 import { type ConnectorId } from "@/entities/query/model/connector";
+import { isSimilarRow, similarNotesPalette } from "@/features/host-vault/similarNotesPalette";
 import { useQueryAuthoring } from "@/features/query-authoring/useQueryAuthoring";
 import { isAskRow, withAskRow } from "@/features/query-planner/askRow";
 import { PlanCard } from "@/features/query-planner/PlanCard";
@@ -427,10 +429,11 @@ export const CommandPaletteContent = ({
     offered: entityEnterRuns,
   });
   const suggestions = useMemo(
-    () => [
-      ...withTourRow(withAskRow(onePerLookup(assembledSuggestions), autocompleteQuery, askEnabled), showTourRow),
-      ...webSearch.rows,
-    ],
+    () =>
+      withSimilarRows(autocompleteQuery, [
+        ...withTourRow(withAskRow(onePerLookup(assembledSuggestions), autocompleteQuery, askEnabled), showTourRow),
+        ...webSearch.rows,
+      ]),
     [assembledSuggestions, autocompleteQuery, askEnabled, showTourRow, webSearch.rows]
   );
 
@@ -445,6 +448,7 @@ export const CommandPaletteContent = ({
     isAskRow(suggestion) ||
     isTourRow(suggestion) ||
     isWebRow(suggestion) ||
+    (isSimilarRow(suggestion) && !suggestion.disabled) ||
     (!suggestion.disabled && suggestionCommands(suggestion).length > 0);
 
   const suggestionIndexById = useMemo(
@@ -688,6 +692,13 @@ export const CommandPaletteContent = ({
     // #60: a one-Enter entity row is an ordinary runnable row (entity plus neighbors), not a
     // composer edit; checked before the entity-row branch below, which would pin it instead.
     if (isOneEnterRow(candidate)) return false;
+    if (isSimilarRow(candidate)) {
+      if (!candidate.disabled) {
+        similarNotesPalette()?.run(candidate.id);
+        if (onClose) onClose();
+      }
+      return true;
+    }
     if (candidate.id.startsWith("template-")) {
       selectTemplate(candidate);
       return true;
@@ -830,7 +841,7 @@ export const CommandPaletteContent = ({
         }
         let activeToRun = activeSuggestion;
         if (event.key === "Enter" && query !== autocompleteQuery) {
-          const instant = withAskRow(assembleSuggestions({
+          const instant = withSimilarRows(query, withAskRow(assembleSuggestions({
             query,
             queryContext,
             canSearchEntities,
@@ -851,10 +862,10 @@ export const CommandPaletteContent = ({
             entitySuggestionsFresh,
             lookupHostSourceId,
             entityDescriptions,
-          }), query, askEnabled);
+          }), query, askEnabled));
           activeToRun =
             instant.find(
-              (c) => !c.disabled && (c.commands.length > 0 || isAskRow(c)) && actsUnpicked(c)
+              (c) => !c.disabled && (c.commands.length > 0 || isAskRow(c) || isSimilarRow(c)) && actsUnpicked(c)
             ) ?? instant[0];
         }
         handlePaletteKeyDown(event, {

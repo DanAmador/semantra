@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { describeSource, describeTraversalEffect } from "../describe";
 
@@ -6,14 +6,12 @@ import { isAutogenHandle } from "./queryDependencyGraph";
 
 import { useGraphStore } from "@/entities/brain/store";
 import type { GroupingQuery } from "@/entities/query/command/groupingCommands";
+import type { RemoteCommand } from "@/entities/query/command/queryCommand";
 import { printGrouping } from "@/entities/query/command/text/groupingGrammar";
 import { compoundResultNodeIds } from "@/entities/query/lib/compoundResultNodeIds";
 import { queryMapById } from "@/entities/query/lib/queryHelpers";
-import { useQueryProjection } from "@/entities/query/lib/useQueryProjection";
-import { selectActionBindings } from "@/entities/query/model/actionBindingSelectors";
-import { collectQueryRefs } from "@/entities/query/model/collectQueryRefs";
-import type { Source } from "@/entities/query/model/derivedQuery";
-import type { RemoteCommand } from "@/entities/query/command/queryCommand";
+import { queryResultNodeIds } from "@/entities/query/lib/queryResultRegistry";
+import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistryStore";
 import {
   pathProposal,
   remoteHostForSource,
@@ -21,6 +19,10 @@ import {
   resolveRemoteHost,
 } from "@/entities/query/lib/remoteHost";
 import { resolveConnectorPathTarget } from "@/entities/query/lib/resolveConnectorPathTarget";
+import { useQueryProjection } from "@/entities/query/lib/useQueryProjection";
+import { selectActionBindings } from "@/entities/query/model/actionBindingSelectors";
+import { collectQueryRefs } from "@/entities/query/model/collectQueryRefs";
+import type { Source } from "@/entities/query/model/derivedQuery";
 import { isFrozenCopy } from "@/entities/query/model/liveGrouping";
 import {
   resultIdForNamedQuery,
@@ -422,6 +424,25 @@ const buildNamedRow = (
   };
 };
 
+const subscribeResults = (notify: () => void) => queryResultRegistry.subscribe(notify);
+
+/**
+ * The notes each similarity search matches now. Scores arrive after its query is written, so no
+ * store this hook reads moves. Only sinks: projections write results from these rows.
+ */
+const useSinkMatches = (queries: readonly NamedQuery[]): string =>
+  useSyncExternalStore(
+    subscribeResults,
+    useCallback(
+      () =>
+        queries
+          .filter((query) => query.producer.kind === "sink")
+          .map((query) => [...queryResultNodeIds(resultIdForNamedQuery(query))].join())
+          .join("|"),
+      [queries]
+    )
+  );
+
 /** Projects every query live in the scene into one filterable list, the Query Explorer's centerpiece. */
 export const useQueryRegistry = (): QueryListItem[] => {
   const namedQueries = useNamedQueryStore((s) => s.queries);
@@ -431,6 +452,7 @@ export const useQueryRegistry = (): QueryListItem[] => {
   const brain = useGraphStore((s) => s.brain);
 
   const queryMap = useMemo(() => queryMapById(namedQueries), [namedQueries]);
+  const sinkMatches = useSinkMatches(namedQueries);
 
   return useMemo(() => {
     const items: QueryListItem[] = [];
@@ -484,5 +506,7 @@ export const useQueryRegistry = (): QueryListItem[] => {
     }
 
     return items;
-  }, [bindings, namedQueries, status, runningHandles, brain, queryMap]);
+    // sinkMatches is read through the result registry, not from this closure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bindings, namedQueries, status, runningHandles, brain, queryMap, sinkMatches]);
 };

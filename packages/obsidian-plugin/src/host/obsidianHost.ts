@@ -105,6 +105,8 @@ export const createObsidianHost = (
     readAsset?: NonNullable<HostPort["readAsset"]>;
     /** The public edition's: the answer about Similar, and its settings (ticket 314). */
     similar?: NonNullable<HostPort["similar"]>;
+    /** The public edition's: Similar turned off may be asked again (`HostPort.allowSimilar`). */
+    allowSimilar?: () => void;
     /**
      * The vector index file shared with the CLI (tickets 026, 031), offered wherever `readAsset` is. The host exposes
      * it to the app and stops it with the host.
@@ -297,6 +299,7 @@ export const createObsidianHost = (
       : options.pluginDir
         ? { readAsset: readPluginFile(app, options.pluginDir) }
         : {}),
+    ...(options.allowSimilar ? { allowSimilar: options.allowSimilar } : {}),
     ...(options.vectorIndex ? { vectorIndex: options.vectorIndex } : {}),
     ...(options.similar ? { similar: options.similar } : {}),
     refresh: (reason = "open") => void send(reason),

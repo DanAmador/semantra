@@ -62,13 +62,6 @@ export const quietUntilShown = <T extends Pick<Plugin["app"], "vault" | "metadat
   });
 };
 
-/** Obsidian's settings, on this plugin's tab. `app.setting` is not in the published types, though plugins rely on it. */
-const openSettings = (plugin: Plugin): void => {
-  const { setting } = plugin.app as unknown as { setting?: { open(): void; openTabById(id: string): void } };
-  setting?.open();
-  setting?.openTabById(plugin.manifest.id);
-};
-
 /** Saved settings; unreadable data (a damaged data.json) is no reason to lose the whole plugin. */
 const loadSettings = async (plugin: Plugin): Promise<SemantraSettings> => {
   try {
@@ -138,9 +131,22 @@ export const installSemantra = async (
     openSettings: () => openSettingTab(plugin.app, plugin.manifest.id),
     ...(diskRoot ? { readDisk: nodeReadText(diskRoot) } : {}),
     // A public build with no pins has no Similar: it must not look for files in its folder, which holds none.
-    ...(publicSimilar ? { readAsset: publicSimilar.files.readAsset } : options.edition === "public" ? {} : { pluginDir }),
+    ...(publicSimilar
+      ? {
+          readAsset: publicSimilar.files.readAsset,
+          // A "no" (or the settings' Off) stands until the person asks for Similar again: then it is
+          // back to "ask", so nothing downloads without a yes.
+          allowSimilar: () => {
+            if (settings.similar !== "off") return;
+            void persist({ similar: "ask" });
+            host.emitAssetsReady();
+          },
+        }
+      : options.edition === "public"
+        ? {}
+        : { pluginDir }),
     ...(vectorIndex ? { vectorIndex } : {}),
-    ...(publicSimilar ? { similar: { mode: () => settings.similar, openSettings: () => openSettings(plugin) } } : {}),
+    ...(publicSimilar ? { similar: { mode: () => settings.similar, openSettings: () => openSettingTab(plugin.app, plugin.manifest.id) } } : {}),
     linkKeys: () => ({ up: settings.upKeys, related: settings.relatedKeys }),
   });
   fetched = () => host.emitAssetsReady();
