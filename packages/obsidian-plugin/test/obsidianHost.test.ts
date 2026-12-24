@@ -33,6 +33,11 @@ const fakeApp = () => {
       openLinkText: vi.fn(async () => undefined),
       getMostRecentLeaf: vi.fn(),
       getLeaf: vi.fn(),
+      rootSplit: {},
+      getLeavesOfType: vi.fn((): unknown[] => []),
+      iterateRootLeaves: vi.fn(),
+      createLeafBySplit: vi.fn(),
+      setActiveLeaf: vi.fn(),
       trigger: vi.fn(),
     },
   };
@@ -138,32 +143,63 @@ describe("createObsidianHost (plugin spec §8)", () => {
     expect(app.vault.cachedRead).not.toHaveBeenCalled();
   });
 
-  it("opens a note where Obsidian's own modifiers say", () => {
+  /** A workspace's leaves, each in the tab group `group`; the first is the most recent. */
+  const workspaceWith = (...leaves: Array<[kind: string, group: string]>) => {
     const { app } = fakeApp();
-    const host = createObsidianHost(app as never, { registerEvent: () => undefined }, { ...runtime, isModEvent: () => "tab" }, { viewType: "semantra-local-view" });
-    const event = { metaKey: true } as MouseEvent;
-    host.openNote!("folder/a.md", event);
-    expect(app.workspace.openLinkText).toHaveBeenCalledWith("folder/a.md", "", "tab");
-    host.dispose();
+    const made = leaves.map(([kind, group]) => ({
+      parent: group,
+      view: { getViewType: () => kind },
+      getRoot: () => app.workspace.rootSplit,
+      openFile: vi.fn(async () => undefined),
+    }));
+    const [tab, split] = [{ openFile: vi.fn(async () => undefined) }, { openFile: vi.fn(async () => undefined) }];
+    app.workspace.getLeaf.mockReturnValue(tab);
+    app.workspace.createLeafBySplit.mockReturnValue(split);
+    app.workspace.getMostRecentLeaf.mockReturnValue(made[0]);
+    app.workspace.getLeavesOfType.mockReturnValue(made.filter((leaf) => leaf.view.getViewType() === "semantra-local-view"));
+    app.workspace.iterateRootLeaves.mockImplementation((each: (leaf: unknown) => void) => made.forEach(each));
+    const open = (paneType: false | "tab" | "split" = false) => {
+      const host = createObsidianHost(app as never, { registerEvent: () => undefined }, { ...runtime, isModEvent: () => paneType }, { viewType: "semantra-local-view" });
+      host.openNote!("a.md", null);
+      host.dispose();
+    };
+    return { app, made, tab, split, open };
+  };
+
+  it("on a plain click opens the note in the last note's leaf, never in Semantra's own (spec R11)", () => {
+    const { made, tab, open } = workspaceWith(["markdown", "main"]);
+    open();
+    expect(made[0]!.openFile).toHaveBeenCalledWith({ path: "a.md" });
+    expect(tab.openFile).not.toHaveBeenCalled();
   });
 
-  it("on a plain click opens the note in the last other leaf, never in Semantra's own (spec R11)", () => {
-    const { app } = fakeApp();
-    const host = createObsidianHost(app as never, { registerEvent: () => undefined }, runtime, { viewType: "semantra-local-view" });
-    const editor = { view: { getViewType: () => "markdown" }, openFile: vi.fn(async () => undefined) };
-    const semantra = { view: { getViewType: () => "semantra-local-view" }, openFile: vi.fn(async () => undefined) };
-    const tab = { view: { getViewType: () => "empty" }, openFile: vi.fn(async () => undefined) };
-    app.workspace.getLeaf.mockReturnValue(tab);
-    app.workspace.getMostRecentLeaf.mockReturnValue(editor);
-    host.openNote!("a.md", null);
-    expect(editor.openFile).toHaveBeenCalledWith({ path: "a.md" });
-    app.workspace.getMostRecentLeaf.mockReturnValue(semantra);
-    host.openNote!("a.md", null);
-    expect(semantra.openFile).not.toHaveBeenCalled();
-    expect(app.workspace.getLeaf).toHaveBeenCalledWith("tab");
+  it("on Cmd or Ctrl opens a new tab beside the last note, and leaves a split to Obsidian", () => {
+    const { app, made, tab, open } = workspaceWith(["markdown", "main"]);
+    open("tab");
+    expect(app.workspace.setActiveLeaf).toHaveBeenCalledWith(made[0], { focus: false });
     expect(tab.openFile).toHaveBeenCalledWith({ path: "a.md" });
-    expect(app.workspace.openLinkText).not.toHaveBeenCalled();
-    host.dispose();
+    open("split");
+    expect(app.workspace.openLinkText).toHaveBeenCalledWith("a.md", "", "split");
+  });
+
+  it.each([false, "tab"] as const)("never opens in Semantra's tab group (new tab: %s): a leaf of another group, else a split", (paneType) => {
+    const other = workspaceWith(["semantra-local-view", "main"], ["markdown", "main"], ["markdown", "side"]);
+    other.open(paneType);
+    expect(other.made[1]!.openFile).not.toHaveBeenCalled();
+    if (paneType) expect(other.app.workspace.setActiveLeaf).toHaveBeenCalledWith(other.made[2], { focus: false });
+    else expect(other.made[2]!.openFile).toHaveBeenCalledWith({ path: "a.md" });
+
+    const alone = workspaceWith(["semantra-local-view", "main"], ["markdown", "main"]);
+    alone.open(paneType);
+    expect(alone.app.workspace.createLeafBySplit).toHaveBeenCalledWith(alone.made[0], "vertical");
+    expect(alone.split.openFile).toHaveBeenCalledWith({ path: "a.md" });
+  });
+
+  it("does not replace the core Graph view", () => {
+    const { made, tab, open } = workspaceWith(["graph", "main"]);
+    open();
+    expect(made[0]!.openFile).not.toHaveBeenCalled();
+    expect(tab.openFile).toHaveBeenCalledWith({ path: "a.md" });
   });
 
   it("opens nothing for a path that is not a file in the vault, whatever the modifiers say (no new file is made)", () => {

@@ -29,6 +29,9 @@ export class BatchedEdgesPickingMaterial extends ShaderMaterial {
                 viewportHeight: { value: 0 },
                 routeFloorPx: { value: ROUTE_FLOOR_PX },
                 routeOutlinePx: { value: ROUTE_OUTLINE_PX },
+                // The pick buffer's height, to draw each link a few pixels wide on screen at any zoom;
+                // 0 draws it `PICK_WIDTH` world units wide
+                screenHeight: { value: 0 },
             },
             vertexShader: /* glsl */`
                 attribute float state;
@@ -51,6 +54,9 @@ export class BatchedEdgesPickingMaterial extends ShaderMaterial {
                 const int STATE_PATH = ${edgeStateToShaderIndex("path")};
                 // Pick width: render edges wider so they are easier to hit
                 const float PICK_WIDTH = 8.0;
+                // Pick width on screen: thin, so the nearest pixel says how near the drawn line is
+                const float SCREEN_PICK_PX = 2.0;
+                uniform float screenHeight;
                 // A route's own world width, which the look never scales (#236)
                 const float ROUTE_WIDTH = ${DEFAULT_EDGE_STYLES.path.width.toFixed(4)};
 
@@ -125,6 +131,9 @@ export class BatchedEdgesPickingMaterial extends ShaderMaterial {
                     if (s == STATE_PATH) {
                         float worldPerPx = routeWorldPerPixel(viewPos, viewportHeight);
                         pickWidth = max(PICK_WIDTH, routeRibbonWidth(ROUTE_WIDTH, worldPerPx, routeFloorPx, routeOutlinePx));
+                    } else if (screenHeight > 0.0) {
+                        // Asked how near the point is, every other link is as thin here as it looks.
+                        pickWidth = SCREEN_PICK_PX * routeWorldPerPixel(viewPos, screenHeight);
                     }
 
                     vec3 finalView = viewPos.xyz + expansionDir * (localWidth * pickWidth);

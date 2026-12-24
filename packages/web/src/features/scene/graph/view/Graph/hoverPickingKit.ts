@@ -16,6 +16,16 @@ export interface CanvasOrigin {
 export interface GpuPixelReader {
   /** Renders the picking scene and reads the pixel under `clientX/clientY`, for a canvas whose corner is at `origin`; null when out of canvas bounds (distinct from a decoded "no hit"). Reused buffer, decode before the next call. */
   readAt: (clientX: number, clientY: number, origin: CanvasOrigin) => Uint8Array | null;
+  /**
+   * Renders the picking scene once and reads the square `reach` pixels around the point: the pixel
+   * `dx, dy` from it (down and right), null off the canvas. Null when the point itself is off it.
+   */
+  readAround: (
+    clientX: number,
+    clientY: number,
+    origin: CanvasOrigin,
+    reach: number,
+  ) => ((dx: number, dy: number) => Uint8Array | null) | null;
 }
 
 // Owns the id-FBO and render -> convert -> read mechanic node/edge picking share byte-for-byte; caller passes a picking Scene (mesh built/synced each frame) and reads a pixel on demand.
@@ -42,9 +52,9 @@ export const useGpuPixelReader = (pickingScene: Scene): GpuPixelReader => {
 
   const pixelBuffer = useRef(new Uint8Array(4));
 
-  const readAt = useCallback(
-    (clientX: number, clientY: number, origin: CanvasOrigin): Uint8Array | null => {
-      // Render the id pass into the FBO.
+  // Render the id pass into the FBO; returns the buffer pixel of a client point, null off canvas.
+  const renderIds = useCallback(
+    (clientX: number, clientY: number, origin: CanvasOrigin): { px: number; py: number } | null => {
       const prevTarget = gl.getRenderTarget();
       const prevAutoClear = gl.autoClear;
       gl.autoClear = true;
@@ -57,13 +67,41 @@ export const useGpuPixelReader = (pickingScene: Scene): GpuPixelReader => {
       // one CSS pixel is one buffer pixel: CSS row `y` from the top is buffer row `height - 1 - y`.
       const px = Math.floor(clientX - origin.left);
       const py = size.height - 1 - Math.floor(clientY - origin.top);
-      if (px < 0 || px >= size.width || py < 0 || py >= size.height) return null;
-
-      const pixel = pixelBuffer.current;
-      gl.readRenderTargetPixels(pickingFBO, px, py, 1, 1, pixel);
-      return pixel;
+      return px < 0 || px >= size.width || py < 0 || py >= size.height ? null : { px, py };
     },
     [gl, camera, size, pickingFBO, pickingScene],
+  );
+
+  const readAt = useCallback(
+    (clientX: number, clientY: number, origin: CanvasOrigin): Uint8Array | null => {
+      const at = renderIds(clientX, clientY, origin);
+      if (!at) return null;
+      const pixel = pixelBuffer.current;
+      gl.readRenderTargetPixels(pickingFBO, at.px, at.py, 1, 1, pixel);
+      return pixel;
+    },
+    [gl, pickingFBO, renderIds],
+  );
+
+  const readAround = useCallback(
+    (clientX: number, clientY: number, origin: CanvasOrigin, reach: number) => {
+      const at = renderIds(clientX, clientY, origin);
+      if (!at) return null;
+      const left = Math.max(0, at.px - reach);
+      const bottom = Math.max(0, at.py - reach);
+      const width = Math.min(size.width, at.px + reach + 1) - left;
+      const height = Math.min(size.height, at.py + reach + 1) - bottom;
+      const pixels = new Uint8Array(width * height * 4);
+      gl.readRenderTargetPixels(pickingFBO, left, bottom, width, height, pixels);
+      return (dx: number, dy: number): Uint8Array | null => {
+        const x = at.px + dx - left;
+        // Buffer rows run from the bottom up.
+        const y = at.py - dy - bottom;
+        if (x < 0 || x >= width || y < 0 || y >= height) return null;
+        return pixels.subarray((y * width + x) * 4, (y * width + x) * 4 + 4);
+      };
+    },
+    [gl, size, pickingFBO, renderIds],
   );
 
   useEffect(
@@ -73,7 +111,7 @@ export const useGpuPixelReader = (pickingScene: Scene): GpuPixelReader => {
     [pickingFBO],
   );
 
-  return { readAt };
+  return { readAt, readAround };
 };
 
 export interface CanvasPointerTracker {

@@ -1,6 +1,6 @@
 // packages/obsidian-plugin/src/host/obsidianHost.ts
 import type { VaultIndexSnapshot } from "@semantra/core";
-import type { App, HoverParent, Plugin } from "obsidian";
+import type { App, HoverParent, Plugin, WorkspaceLeaf } from "obsidian";
 
 import {
   createHostCommands,
@@ -17,6 +17,33 @@ import { canReadDrag, dragSummary, draggableOf, dragSupport, itemsFromDraggable,
 import { readIndexSnapshot, type ObsidianRuntime } from "./indexSnapshot";
 import { readLinkPassage } from "./linkPassage";
 import { createNoteTexts } from "./noteTexts";
+
+/**
+ * Where a note opens in the main area without lying over the graph (spec R11, tickets 231 and
+ * obsidian-launch 317): never in a tab group that holds Semantra, nor over the core Graph view. A
+ * plain open takes the last note's leaf; a new tab (Cmd or Ctrl), or a graph there, gets a tab
+ * beside it; with nothing but Semantra in the main area, a split beside it.
+ */
+const leafBesideScene = (app: App, viewType: string | undefined, newTab: boolean): WorkspaceLeaf => {
+  const { workspace } = app;
+  const scenes = viewType ? workspace.getLeavesOfType(viewType) : [];
+  const covering = new Set(scenes.map((leaf) => leaf.parent));
+  const recent = workspace.getMostRecentLeaf(workspace.rootSplit);
+  let beside = recent && !covering.has(recent.parent) ? recent : null;
+  if (!beside) {
+    workspace.iterateRootLeaves((leaf) => {
+      if (!beside && leaf.getRoot() === workspace.rootSplit && !covering.has(leaf.parent)) beside = leaf;
+    });
+  }
+  if (!beside) {
+    const scene = scenes.find((leaf) => leaf.getRoot() === workspace.rootSplit);
+    return scene ? workspace.createLeafBySplit(scene, "vertical") : workspace.getLeaf("tab");
+  }
+  const kind = beside.view.getViewType();
+  if (!newTab && kind !== "graph" && kind !== "localgraph") return beside;
+  workspace.setActiveLeaf(beside, { focus: false });
+  return workspace.getLeaf("tab");
+};
 
 /**
  * A file in the plugin's own folder, by plain name (ticket 022: Similar's Worker and its WASM, read
@@ -215,18 +242,12 @@ export const createObsidianHost = (
       const file = app.vault.getFileByPath(path);
       if (!file) return;
       const paneType = runtime.isModEvent(event);
-      if (paneType) {
+      // A split or a window of its own never lies over the graph.
+      if (paneType === "split" || paneType === "window") {
         void app.workspace.openLinkText(path, "", paneType);
         return;
       }
-      // A plain open (the Explore menu's or the Inspector's action) never replaces Semantra's own
-      // pane (spec R11) nor the core Graph view: the note opens in the last main-area leaf that is
-      // neither, else in a new tab, so Semantra (in the sidebar) stays visible beside it (ticket 231).
-      const recent = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
-      const kind = recent?.view.getViewType();
-      const keep = !recent || kind === options.viewType || kind === "graph" || kind === "localgraph";
-      const leaf = recent && !keep ? recent : app.workspace.getLeaf("tab");
-      void leaf.openFile(file);
+      void leafBesideScene(app, options.viewType, Boolean(paneType)).openFile(file);
     },
     setFollow: (on) => {
       if (disposed) return;

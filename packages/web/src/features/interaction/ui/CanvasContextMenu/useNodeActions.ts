@@ -233,6 +233,7 @@ export const useNodeActions = (targetId: string | null, onDone: () => void): Nod
       label: nodeActionLabel(action, nodeAttrs),
       icon: ExternalLink,
       title: action.title,
+      hint: action.hint,
       href: nodeAttrs ? action.href?.(nodeAttrs) ?? null : null,
       run: done((event) => action.run({ nodeId: targetId, sourceId: nodeSourceId, event: event.nativeEvent })),
     })),

@@ -2,6 +2,7 @@
 // start card must count the vault's notes with nobody touching anything. Every reload finds all the notes
 // changed and no index, as after a sync, so Obsidian is busy indexing while the plugin reads: a warm
 // reload passes even when the plugin's read waits its turn behind that (ticket 308).
+import assert from "node:assert/strict";
 import { readdirSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 
@@ -10,6 +11,7 @@ import { browser } from "@wdio/globals";
 import { PLUGIN_ID } from "../scripts/plan.mjs";
 
 import { drawnPixels } from "./drawnPixels.mjs";
+import { menuKind, menuText, menuAt, rightClick } from "./menus.mjs";
 
 const pluginId = PLUGIN_ID[process.env.SEMANTRA_E2E_EDITION];
 const viewType = `${pluginId}-view`;
@@ -136,6 +138,61 @@ describe(`Semantra (${pluginId}) after a reload, 5,000 notes`, function () {
     await reload();
     await browser.executeObsidianCommand(`${pluginId}:show-vault`);
     await drawsWholeVault("Sent with the pane closed");
+  });
+
+  it("opens the graph's menu on a right-click between notes", async () => {
+    // What the Scene says as it crashes, so a crash here names its cause.
+    await browser.execute(() => {
+      const say = console.error;
+      window.semantraE2eErrors = [];
+      console.error = (...args) => {
+        window.semantraE2eErrors.push(args.map((arg) => arg?.stack ?? String(arg)).join(" ").slice(0, 2_000));
+        say(...args);
+      };
+    });
+    await PLACES.tab();
+    await drawsWholeVault("As a tab for the right-clicks");
+    // A first run asks about Similar over the graph, where no right-click gets past it.
+    const dialog = await browser.$(".modal*=Similar");
+    if (await dialog.isExisting()) {
+      await dialog.$("button=Not now").click();
+      await dialog.waitForExist({ reverse: true });
+    }
+    await browser.pause(2_000);
+    const errors = await browser.execute(() => (document.body.textContent.includes("The 3D scene crashed") ? window.semantraE2eErrors : null));
+    assert.equal(errors, null, `The 3D scene crashed: ${(errors ?? []).join("\n")}`);
+    // Zoomed in, as someone reading a big vault is: the graph fills the pane, its links between the notes.
+    const box = await browser.execute(() => {
+      const canvas = [...document.querySelectorAll("canvas[data-engine]")].find((one) => one.checkVisibility() && one.clientWidth > 0);
+      const { left, top, width, height } = canvas.getBoundingClientRect();
+      return { left, top, width, height };
+    });
+    const middle = { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+    for (let notch = 0; notch < 3; notch += 1) await browser.action("wheel").scroll({ ...middle, deltaY: -240, origin: "viewport" }).perform();
+    await browser.pause(3_000);
+    const HELD = 200;
+    // A grid over the pane's middle, clear of the bars round its edges.
+    const counts = {};
+    let shown = null;
+    for (let row = 2; row <= 8; row += 1) {
+      for (let column = 2; column <= 8; column += 1) {
+        const point = { x: Math.round(box.left + (box.width * column) / 10), y: Math.round(box.top + (box.height * row) / 10) };
+        const text = await menuAt(point, HELD);
+        if (text === null) continue;
+        const kind = menuKind(text);
+        counts[kind] = (counts[kind] ?? 0) + 1;
+        if (kind === "graph" || kind === "group") shown = point;
+      }
+    }
+    console.log(`Right-clicks on the zoomed-in vault: ${JSON.stringify(counts)}`);
+    // Between notes: every spot that is no note. A Group's menu carries the graph's own.
+    const { graph = 0, group = 0, link = 0 } = counts;
+    assert.ok(graph + group >= 10, "Too few right-clicks between notes opened the graph's menu.");
+    assert.ok(graph + group >= 4 * link, `Between notes, links still take the right-click: ${link} of ${graph + group + link}.`);
+    await rightClick(shown, HELD);
+    await browser.waitUntil(async () => (await browser.execute(menuText)) !== null);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "menu-between-notes.png"));
+    await browser.keys("Escape");
   });
 
   it("shows the whole vault for a command sent right after a start, with the pane open", async () => {

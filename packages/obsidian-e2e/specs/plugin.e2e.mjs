@@ -8,6 +8,7 @@ import { $, browser } from "@wdio/globals";
 import { outsideOwnerVault, PLUGIN_ID } from "../scripts/plan.mjs";
 
 import { drawnPixels } from "./drawnPixels.mjs";
+import { menuAt, menuKind, menuText, rightClick } from "./menus.mjs";
 
 const pluginId = PLUGIN_ID[process.env.SEMANTRA_E2E_EDITION];
 const viewType = `${pluginId}-view`;
@@ -163,16 +164,6 @@ const openFullWidth = () =>
     await app.workspace.revealLeaf(leaf);
   }, viewType);
 
-/** Runs inside Obsidian: the rows of the Scene's open right-click menu, or null with none open. */
-const menuText = () => document.querySelector('[role="menu"]:not(.menu)')?.textContent ?? null;
-
-/** Which of the Scene's menus has these rows: a Group's also carries the graph's own, so it is asked first. */
-const menuKind = (text) => {
-  if (text.includes("Frame the Group")) return "group";
-  if (text.includes("Explore")) return "note";
-  return text.includes("Add") && !text.includes("connection") ? "graph" : "other";
-};
-
 /** Points to right-click: what is drawn (notes and links), and a grid over the canvas for Groups and empty space. */
 const canvasPoints = async () => {
   const drawn = await browser.execute(drawnPixels, true);
@@ -190,8 +181,15 @@ const canvasPoints = async () => {
   return [...grid, ...drawn.filter((_, at) => at % 3 === 0)];
 };
 
-const rightClick = ({ x, y }) =>
-  browser.action("pointer").move({ x, y, origin: "viewport" }).pause(100).down({ button: 2 }).up({ button: 2 }).perform();
+/** Obsidian's key for opening, as WebDriver names it: ⌘ on a Mac, Ctrl elsewhere. */
+const MOD = process.platform === "darwin" ? "\uE03D" : "\uE009";
+const MOD_CLICK = process.platform === "darwin" ? "⌘ Click" : "Ctrl Click";
+
+const modClick = async ({ x, y }) => {
+  await browser.action("key").down(MOD).perform(true);
+  await browser.action("pointer").move({ x, y, origin: "viewport" }).pause(100).down({ button: 0 }).up({ button: 0 }).perform(true);
+  await browser.action("key").up(MOD).perform();
+};
 
 describe(`Semantra (${pluginId}) in Obsidian`, function () {
   if (BIG) this.timeout(2 * PATIENCE);
@@ -396,6 +394,81 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     }
     assert.deepEqual([...left], [], "No point of the Scene opened these menus.");
   });
+
+  it("opens a note on Cmd-click (Ctrl off a Mac), from the sidebar and from a tab, the graph still in view", async () => {
+    for (const where of ["sidebar", "tab"]) {
+      // From a tab: Semantra lies over a note's tab, in the same tab group, which is where a new tab would go.
+      await browser.executeObsidian(async ({ app }, path, over) => {
+        app.workspace.detachLeavesOfType("markdown");
+        if (over) await app.workspace.getLeaf("tab").openFile(app.vault.getFileByPath(path));
+      }, NOTE, where === "tab");
+      await setWidth(where === "tab" ? "full" : 400);
+      await sceneDraws(`before the click, in the ${where}`);
+      await browser.pause(3_000);
+
+      let found = null;
+      for (const point of await canvasPoints()) {
+        const text = await menuAt(point);
+        if (text !== null && menuKind(text) === "note" && text.includes("Open note")) {
+          found = { point, text };
+          break;
+        }
+      }
+      assert.ok(found, `No point of the Scene is a note, in the ${where}.`);
+      assert.ok(found.text.includes(`Open note${MOD_CLICK}`), `The menu row shows no shortcut: ${found.text}`);
+
+      // Which markdown files are on screen in the main area, by every name the graph could give them.
+      const inView = () =>
+        browser.executeObsidian(({ app }) =>
+          app.workspace
+            .getLeavesOfType("markdown")
+            .filter((leaf) => leaf.getRoot() === app.workspace.rootSplit && leaf.view.file && leaf.view.containerEl.checkVisibility())
+            .map(({ view }) => [view.file.basename, app.metadataCache.getFileCache(view.file)?.headings?.[0]?.heading].filter(Boolean)),
+        );
+      assert.deepEqual(await inView(), [], `A note was on screen before the click, in the ${where}.`);
+      if (where === "tab") {
+        // The row that names the click, for the picture: taken once the menu has faded in.
+        await rightClick(found.point);
+        await browser.pause(1_000);
+        await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "mod-click-menu.png"));
+        await browser.keys("Escape");
+        await browser.waitUntil(async () => (await browser.execute(menuText)) === null);
+      }
+      await modClick(found.point);
+      let shown = [];
+      await browser.waitUntil(async () => (shown = await inView()).length > 0, { timeout: PATIENCE, timeoutMsg: `Cmd-click opened no note, from the ${where}.` });
+      assert.equal(shown.length, 1, `Cmd-click opened ${shown.length} notes, from the ${where}.`);
+      assert.ok(shown[0].some((name) => found.text.startsWith(name)), `It opened ${shown[0].join(" / ")}, the note was ${found.text}`);
+      // Off the graph, so no preview lies over it.
+      await browser.action("pointer").move({ x: 2, y: 2, origin: "viewport" }).perform();
+      assert.equal(
+        await browser.executeObsidian(({ app }, type) => app.workspace.getLeavesOfType(type)[0].view.containerEl.checkVisibility(), viewType),
+        true,
+        `The note opened over the graph, from the ${where}.`,
+      );
+      await sceneDraws(`beside the note, from the ${where}`);
+      await browser.pause(2_000);
+      await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `mod-click-${where}.png`));
+    }
+  });
+
+  // On 28 notes; the other side, between the notes of 5,000, is in reload.e2e.mjs.
+  if (!BIG) {
+    it("still opens a connection's menu on the connection", async () => {
+      await browser.executeObsidian(({ app }) => app.workspace.detachLeavesOfType("markdown"));
+      await openFullWidth();
+      await sceneDraws("for the right-clicks");
+      await browser.pause(3_000);
+      const seen = new Set();
+      for (const point of await browser.execute(drawnPixels, true)) {
+        const text = await menuAt(point);
+        if (text === null) continue;
+        seen.add(menuKind(text));
+        if (seen.has("link")) break;
+      }
+      assert.ok(seen.has("link"), `No point of the Scene opened a connection's menu, only: ${[...seen].join(", ")}`);
+    });
+  }
 
   it("says what it shows, and one click leads from one note and from one folder to the whole vault", async () => {
     await setWidth(300);
