@@ -8,6 +8,7 @@ import { useCallback, useMemo, useState } from "react";
 import { MathUtils } from "three";
 import { useShallow } from "zustand/react/shallow";
 
+import { sinkNames } from "@/features/interaction/lib/sinkNames";
 import { useQueryProjection } from "@/entities/query/lib/useQueryProjection";
 import { VECTOR_HOST } from "@/entities/query/lib/wikidataVectorClient";
 import { selectActiveQueryId } from "@/entities/query/model/queryProjection";
@@ -147,7 +148,7 @@ export const SemanticSinkEditor = ({
   if (!targetId || !state.sink) {
     return (
       <div className="text-[11px] text-slate-500">
-        No semantic sink selected.
+        No {sinkNames().semantic.toLowerCase()} selected.
       </div>
     );
   }
@@ -157,7 +158,7 @@ export const SemanticSinkEditor = ({
       {showHeader && (
         <div className="flex items-center justify-between gap-3">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-            Semantic Sink
+            {sinkNames().semantic}
           </div>
           <div className="flex items-center gap-1.5">
             {sinksWithMembers >= 2 && (
@@ -166,9 +167,9 @@ export const SemanticSinkEditor = ({
                 className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/10 disabled:opacity-50"
                 onClick={handleArrangeSinks}
                 disabled={arranging}
-                title="Place sinks by embedding-space overlap"
+                title={`Place ${sinkNames().many} by how much their notes overlap`}
               >
-                {arranging ? "Arranging…" : "Arrange sinks"}
+                {arranging ? "Arranging…" : `Arrange ${sinkNames().many}`}
               </button>
             )}
             {onClose && (

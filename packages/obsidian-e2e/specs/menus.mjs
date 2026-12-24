@@ -8,7 +8,7 @@ export const menuText = () => document.querySelector('[role="menu"]:not(.menu)')
 /** Which of the Scene's menus has these rows: a Group's also carries the graph's own, so it is asked first. */
 export const menuKind = (text) => {
   if (text.includes("Frame the Group")) return "group";
-  if (text.includes("Explore")) return "note";
+  if (text.includes("Inspect")) return "note";
   // A connection's own rows, or what a fold link and a gone connection say.
   if (/both ends|Folded into one link|connection is gone/.test(text)) return "link";
   return text.includes("Add") ? "graph" : "other";

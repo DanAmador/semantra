@@ -17,7 +17,6 @@ const viewType = `${pluginId}-view`;
 const COMMANDS = {
   open: "Open Semantra",
   "show-active-note": "Show the open note",
-  "local-view": "Local view of the open note",
   "show-vault": "Show the whole vault",
   "group-by-meaning": "Group notes by meaning",
   "check-links": "Check links against Obsidian",
@@ -834,5 +833,144 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     await openPanel("datasets", "Datasets");
     await $(".semantra-root [data-drawer-links] button").click();
     await visit(await $(".semantra-root [data-connectors-link]"), "connectors");
+  });
+
+  /** Right-clicks the Scene until the menu of this kind opens, and leaves it open. */
+  const openSceneMenu = async (kind) => {
+    for (const point of await canvasPoints()) {
+      await rightClick(point, BIG ? 200 : 0);
+      const text = await browser.waitUntil(() => browser.execute(menuText), { timeout: 500, interval: 50 }).catch(() => null);
+      if (text === null) continue;
+      if (menuKind(text) === kind) return text;
+      await browser.keys("Escape");
+      await browser.waitUntil(async () => (await browser.execute(menuText)) === null, { timeout: 5_000 });
+    }
+    throw new Error(`No point of the Scene opened a ${kind} menu.`);
+  };
+
+  /** Runs inside Obsidian: where each row of the matching menu is, and how far in its words start. */
+  const menuRows = (selector) =>
+    [...document.querySelectorAll(selector)].map((row) => {
+      const words = document.createTreeWalker(row, NodeFilter.SHOW_TEXT).nextNode();
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      const box = row.getBoundingClientRect();
+      return { text: row.textContent, indent: Math.round(range.getBoundingClientRect().left - box.left), top: box.top, bottom: box.bottom, cut: row.scrollHeight > row.clientHeight + 1 };
+    });
+
+  const noOverlap = (rows, where) => {
+    for (const [at, row] of rows.entries()) {
+      assert.equal(row.cut, false, `${where}: "${row.text}" does not fit its row.`);
+      if (at > 0) assert.ok(row.top >= rows[at - 1].bottom - 1, `${where}: "${row.text}" overlaps "${rows[at - 1].text}".`);
+    }
+  };
+
+  const moveTo = (element) => element.moveTo();
+  const tooltips = () => browser.execute(() => [...document.querySelectorAll("body > .tooltip")].map((tip) => tip.textContent));
+  const shot = (name) => browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `${name}.png`));
+
+  it("gives each action one name, and keeps the small looks tidy", async function () {
+    if (BIG) this.skip();
+    // Nine looks in one Obsidian, with its waits for labels and menus.
+    this.timeout(10 * PATIENCE);
+    await setTheme("dark");
+    await openFullWidth();
+    await sceneDraws("before the looks are checked");
+    // The step before leaves a Panel open: folded, so the pictures show the graph.
+    for (const [id, label] of [...PANELS, ["connector-library", "Library"]]) {
+      const panel = await $(`.semantra-root [data-semantra-panel="${id}"]`);
+      if ((await panel.isExisting()) && (await panel.isDisplayed())) await clickTab(label);
+    }
+
+    // The commands, as Obsidian's own palette lists them.
+    await browser.executeObsidianCommand("command-palette:open");
+    const prompt = await $(".prompt input");
+    await prompt.waitForDisplayed();
+    await prompt.setValue("Semantra");
+    await browser.pause(700);
+    await shot("looks-commands");
+    await browser.keys("Escape");
+    await prompt.waitForExist({ reverse: true });
+
+    // An icon of its own, in the ribbon and on the tab.
+    for (const where of ['.side-dock-ribbon-action[aria-label="Open Semantra"]', `.workspace-tab-header[data-type="${viewType}"]`]) {
+      assert.equal(await $(`${where} svg.semantra`).isExisting(), true, `${where} does not show Semantra's icon.`);
+    }
+
+    // A note's menu says what the chip says, and every row starts at the left.
+    await selectNote();
+    await browser.pause(3_000);
+    await shot("looks-front");
+    const note = await openSceneMenu("note");
+    assert.match(note, /Inspect/);
+    assert.doesNotMatch(note, /Explore|Find path/);
+    const NOTE_ROWS = '[role="menu"]:not(.menu) button[role^="menuitem"]';
+    const rows = await browser.execute(menuRows, NOTE_ROWS);
+    noOverlap(rows, "A note's menu");
+    assert.equal(new Set(rows.map((row) => row.indent)).size, 1, `The rows start at different places: ${JSON.stringify(rows.map((row) => [row.text, row.indent]))}`);
+    await shot("looks-note-menu");
+    await browser.keys("Escape");
+
+    // Resting the pointer on the chip brings no label; Esc takes a button's label away with it.
+    const chip = await $('.semantra-root section[aria-label="Selection"]');
+    await chip.moveTo({ xOffset: -Math.round((await chip.getSize("width")) / 2) + 20, yOffset: 0 });
+    await browser.pause(2_000);
+    assert.deepEqual(await tooltips(), [], "The selection chip raised a label.");
+    await moveTo(await $('.semantra-root button[aria-label="View"]'));
+    await browser.waitUntil(async () => (await tooltips()).length > 0, { timeoutMsg: "The View button showed no label." });
+    await shot("looks-label");
+    await browser.keys("Escape");
+    await browser.pause(500);
+    assert.deepEqual(await tooltips(), [], "A label stayed on screen after Esc.");
+    await shot("looks-label-gone");
+
+    // Plain words under Add.
+    await browser.keys("Escape");
+    await openSceneMenu("graph");
+    await moveTo(await $('[role="menu"]:not(.menu)').$('[role="menuitem"]*=Add'));
+    await $('[role="menuitem"]*=Topic magnet').waitForDisplayed({ timeoutMsg: "Add has no Topic magnet." });
+    assert.equal(await $('[role="menuitem"]*=sink').isExisting(), false, "A menu row still says sink.");
+    await browser.pause(500);
+    await shot("looks-add");
+    await browser.keys("Escape");
+    await browser.waitUntil(async () => (await browser.execute(menuText)) === null, { timeout: 5_000 });
+
+    // The group keys: no row runs into "Show all".
+    const options = await $('.semantra-root button[aria-label="Grouping options"]');
+    await ((await options.isExisting()) ? options : await $('.semantra-root button[aria-label="Group"]')).click();
+    const key = await $('button[aria-label^="Group by key:"]');
+    if (await key.isExisting()) await key.click();
+    const showAll = await $('[role="menu"][aria-label="Group by"]').$("button*=Show all");
+    await showAll.waitForDisplayed({ timeoutMsg: "The group keys did not open." });
+    await browser.pause(1_500);
+    noOverlap(await browser.execute(menuRows, '[role="menu"][aria-label="Group by"] button'), "The group keys");
+    await shot("looks-keys");
+    // Esc closes the keys first, then the Grouping menu behind them.
+    await browser.keys("Escape");
+    await $('[role="menu"][aria-label="Group by"]').waitForExist({ reverse: true });
+    await browser.pause(500);
+    await browser.keys("Escape");
+    await $('[aria-label="Grouping properties"]').waitForExist({ reverse: true, timeoutMsg: "Esc did not close the Grouping menu." });
+
+    // The palette darkens Semantra's pane and nothing else of Obsidian.
+    await setWidth(520);
+    await sceneDraws("before the palette");
+    await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
+    await browser.keys("/");
+    const composer = await $('textarea[aria-label="Query composer"]');
+    await composer.waitForDisplayed();
+    await browser.pause(1_000);
+    const boxes = await browser.execute(() => {
+      const box = (one) => {
+        const { left, top, width, height } = one.getBoundingClientRect();
+        return [left, top, width, height].map(Math.round);
+      };
+      const dim = document.querySelector('.semantra-portals [class*="bg-black"]');
+      return { dim: dim && box(dim), pane: box(document.querySelector(".semantra-root:not(.semantra-portals)")) };
+    });
+    assert.deepEqual(boxes.dim, boxes.pane, "The palette darkens more or less than the pane.");
+    await shot("looks-palette");
+    await browser.keys("Escape");
+    await composer.waitForDisplayed({ reverse: true });
   });
 });

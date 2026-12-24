@@ -112,3 +112,21 @@
     padding-bottom: 56px;
   }
 }
+
+/*
+ * Tidy small looks (ticket 322). Obsidian centres every button's text and gives it one line's height: a menu's row
+ * reads from the left and is as high as its lines, so a two-line row (the group keys) does not run into the next.
+ */
+.semantra-root:not(#\#) [role="menu"] button[role^="menuitem"]:not(.justify-between, .justify-center) {
+  justify-content: flex-start;
+  text-align: left;
+}
+.semantra-root:not(#\#) [role="menu"] button[role^="menuitem"] {
+  height: auto;
+  min-height: var(--input-height);
+  flex-shrink: 0;
+}
+/* The selection chip is named for screen readers; Obsidian would draw that name as a black label over the graph. */
+.semantra-root section[aria-label="Selection"] {
+  --no-tooltip: true;
+}

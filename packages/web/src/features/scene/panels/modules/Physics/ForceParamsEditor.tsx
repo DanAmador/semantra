@@ -27,6 +27,7 @@ import type {
   GravitySinksParams,
   SemanticShellFieldParams,
 } from "@/features/scene/graph/simulation/domain/forceEngine/forceParams";
+import { sinkNames } from "@/features/interaction/lib/sinkNames";
 import type { ForceSpec } from "@/features/scene/graph/simulation/domain/forceEngine/types";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state";
 import { addSemanticSinkAt, clearSemanticSinks, patchSemanticSink, removeSemanticSink } from "@/features/scene/ui/semanticSinkInteractions";
@@ -37,6 +38,8 @@ import {
   SliderField,
   TextField,
 } from "@/shared/ui";
+
+const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 
 const renderConfiguredFields = ({
@@ -129,11 +132,11 @@ export const ForceParamsEditor = ({
           groups: gravityConfig.groups,
         })}
 
-        <Subsection title="Sinks">
+        <Subsection title={capital(sinkNames().many)}>
           {sinks.length === 0 ? (
             <PanelEmptyState
-              title="No sinks"
-              description="Add gravity sinks from the scene to tune this field."
+              title={`No ${sinkNames().many}`}
+              description={`Add ${sinkNames().gravity.toLowerCase()}s from the scene to tune this field.`}
               className="px-3 py-4"
             />
           ) : (
@@ -198,7 +201,7 @@ export const ForceParamsEditor = ({
         })}
 
         <Subsection
-          title="Sinks"
+          title={capital(sinkNames().many)}
           actions={
             <ActionRow>
               <ActionChipButton onClick={addSinkAtOrigin}>Add</ActionChipButton>
@@ -208,8 +211,8 @@ export const ForceParamsEditor = ({
         >
           {sinks.length === 0 ? (
             <PanelEmptyState
-              title="No semantic sinks"
-              description="Add a sink to tune query matching and shell radius."
+              title={`No ${sinkNames().semantic.toLowerCase()}s`}
+              description={`Add a ${sinkNames().one} to tune query matching and shell radius.`}
               className="px-3 py-4"
             />
           ) : (

@@ -177,9 +177,9 @@ describe("installSemantra: what start-up registers, and what stopping removes", 
     const install = await setup(obsidian);
     expect(install.viewType).toBe("semantra-local-view");
     expect([...obsidian.views.keys()]).toEqual(["semantra-local-view"]);
-    expect([...obsidian.commands.keys()].sort()).toEqual(["check-links", "group-by-meaning", "local-view", "open", "show-active-note", "show-vault"]);
+    expect([...obsidian.commands.keys()].sort()).toEqual(["check-links", "group-by-meaning", "open", "show-active-note", "show-vault"]);
     expect(obsidian.commands.get("open")!.name).toBe("Open Semantra");
-    expect(obsidian.plugin.addRibbonIcon).toHaveBeenCalledWith("git-fork", "Open Semantra", expect.any(Function));
+    expect(obsidian.plugin.addRibbonIcon).toHaveBeenCalledWith("semantra", "Open Semantra", expect.any(Function));
     expect(obsidian.plugin.addSettingTab).toHaveBeenCalledTimes(1);
     expect(obsidian.plugin.registerHoverLinkSource).toHaveBeenCalledWith("semantra-local", { display: "Semantra", defaultMod: true });
     // The menus and the theme go through registerEvent, so Obsidian removes them when the plugin is disabled.
@@ -311,23 +311,21 @@ describe("opening Semantra mounts one view (F1)", () => {
 });
 
 describe("node actions: the commands and the menus ask the Scene to show things", () => {
-  it("Show the open note and Local view work only on a note, and a Local view reads its depth when it runs", async () => {
+  it("Show the open note works only on a note, and reads its depth when it runs", async () => {
     const obsidian = fakeObsidian();
     const install = await setup(obsidian);
     const show = obsidian.commands.get("show-active-note")!;
-    const local = obsidian.commands.get("local-view")!;
     for (const file of [null, { path: "x.png", extension: "png" }]) {
       obsidian.setActiveFile(file);
       expect(show.checkCallback!(true)).toBe(false);
-      expect(local.checkCallback!(true)).toBe(false);
     }
     obsidian.setActiveFile({ path: "a.md", extension: "md" });
     expect(show.checkCallback!(true)).toBe(true);
     expect(install.heard).toEqual([]);
     expect(show.checkCallback!(false)).toBe(true);
-    await vi.waitFor(() => expect(install.heard).toEqual([{ kind: "show-items", items: { notes: ["a.md"], folders: [] } }]));
+    await vi.waitFor(() => expect(install.heard).toEqual([{ kind: "local-view", path: "a.md", depth: 1 }]));
     install.settings.localViewDepth = 2;
-    expect(local.checkCallback!(false)).toBe(true);
+    expect(show.checkCallback!(false)).toBe(true);
     await vi.waitFor(() => expect(install.heard.at(-1)).toEqual({ kind: "local-view", path: "a.md", depth: 2 }));
   });
 
@@ -367,7 +365,7 @@ describe("node actions: the commands and the menus ask the Scene to show things"
     };
     expect(click({ path: "x.png", extension: "png" })).toEqual([]);
     const [note] = click({ path: "a.md", extension: "md" });
-    expect(note).toMatchObject({ title: "Show in Semantra", icon: "git-fork" });
+    expect(note).toMatchObject({ title: "Show in Semantra", icon: "semantra" });
     note!.click();
     await vi.waitFor(() => expect(install.heard).toEqual([{ kind: "show-items", items: { notes: ["a.md"], folders: [] } }]));
     click({ path: "Projects", children: [] })[0]!.click();

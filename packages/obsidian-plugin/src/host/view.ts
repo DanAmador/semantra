@@ -3,6 +3,7 @@ import { ItemView, type HoverPopover, type WorkspaceLeaf } from "obsidian";
 
 import type { HostPort } from "../../../web/src/shared/host/hostPort";
 
+import { SEMANTRA_ICON } from "./icon";
 import type { ObsidianHost } from "./obsidianHost";
 import { PLACEHOLDER_COPY, planMount, type MountSlot } from "./singleMount";
 import { keepAboveStatusBar } from "./statusBarRoom";
@@ -38,10 +39,20 @@ export class SemantraView extends ItemView {
   }
 
   getIcon(): string {
-    return "git-fork";
+    return SEMANTRA_ICON;
   }
 
   async onOpen(): Promise<void> {
+    // Obsidian draws a black label for whatever is under the pointer, and it stays when Esc takes that thing away.
+    const doc = this.contentEl.ownerDocument;
+    this.registerDomEvent(
+      doc,
+      "keydown",
+      (event) => {
+        if (event.key === "Escape") doc.body.querySelectorAll(":scope > .tooltip").forEach((label) => label.remove());
+      },
+      { capture: true },
+    );
     this.render();
   }
 

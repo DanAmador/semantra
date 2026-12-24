@@ -21,10 +21,10 @@ Free, open source, and it works without an account. Desktop only, Obsidian 1.10 
 - **Shows your vault as a graph.** Notes, folders, tags and links, laid out in a pane that takes your
   theme and follows the note you have open. It sits beside Obsidian's own graph view and does not
   replace it.
-- **Opens notes where you are.** Open any note from a node's Explore menu or the Inspector, or hold
+- **Opens notes where you are.** Open any note from a node's Inspect menu or the Inspector, or hold
   Cmd and hover a node to preview it.
 - **Shows just the part you are working on.** Choose Show in Semantra on a file or folder, drag a
-  folder onto the graph, or run Local view of the open note to see its neighbours.
+  folder onto the graph, or run Show the open note to see its neighbours.
 - **Finds similar notes by meaning (optional).** Similar finds notes that mean the same thing, not only
   notes that share words. It runs on your computer and is off until you say yes.
 - **Brings in Wikidata when you ask.** Search Wikidata from the pane to put public facts about people,

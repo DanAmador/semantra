@@ -25,7 +25,7 @@ const commandName = (command: HostCommand): string => {
     case "show-items":
       return "Show in Semantra";
     case "local-view":
-      return "Local view";
+      return "Show the open note";
     case "show-vault":
       return "Show the whole vault";
     case "group-by-meaning":
@@ -53,7 +53,7 @@ export const handleHostCommand = async (command: HostCommand): Promise<void> => 
   await showOnlyVaultItems(
     datasetId,
     { notes: [command.path], folders: [] },
-    { hops: command.depth, label: `Local view: ${noteName(command.path)}, depth ${command.depth}`, command: "Local view" },
+    { hops: command.depth, label: `${noteName(command.path)} and its links${command.depth === 2 ? ", 2 deep" : ""}`, command: "Show the open note" },
   );
 };
 

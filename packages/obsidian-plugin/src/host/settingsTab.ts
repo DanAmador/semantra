@@ -50,8 +50,8 @@ export class SemantraSettingTab extends PluginSettingTab {
       .setName("Open Semantra when Obsidian starts")
       .addToggle((toggle) => toggle.setValue(this.settings.openOnStartup).onChange((value) => this.save({ openOnStartup: value })));
     new Setting(containerEl)
-      .setName("Local view depth")
-      .setDesc("How many links away a Local view reaches.")
+      .setName("Show the open note: depth")
+      .setDesc("How many links away the command reaches.")
       .addDropdown((dropdown) =>
         dropdown
           .addOptions({ "1": "1", "2": "2" })

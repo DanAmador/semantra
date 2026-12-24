@@ -3,6 +3,7 @@ import type { Vector3Like } from "three";
 
 import { MenuItem, MenuSeparator, SubMenu } from "./menuPrimitives";
 
+import { sinkNames } from "@/features/interaction/lib/sinkNames";
 import { useGraphStore } from "@/entities/brain/store";
 import { useMeaningPendingStore } from "@/entities/query/lib/importedConnector/meaningPending";
 import { DEFAULT_NOTE_GROUPS, MAX_NOTE_GROUPS, MIN_NOTE_GROUPS, NOTE_GROUPS_LABEL } from "@/entities/query/model/noteGroups";
@@ -199,8 +200,8 @@ export const CanvasMenu = ({ worldPosition, screenPosition, onClose }: CanvasMen
   const addGroup: ReactNode[] = [
     // No "Node" until an Authored dataset can hold one (#156); it did nothing (#148 H7).
     <SubMenu key="add" label="Add">
-      <MenuItem onClick={addGravitySink}>Gravity sink</MenuItem>
-      <MenuItem onClick={addSemanticSink}>Semantic sink</MenuItem>
+      <MenuItem onClick={addGravitySink}>{sinkNames().gravity}</MenuItem>
+      <MenuItem onClick={addSemanticSink}>{sinkNames().semantic}</MenuItem>
     </SubMenu>,
   ];
 

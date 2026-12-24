@@ -64,6 +64,8 @@ import { getComposerDescriptor } from "@/features/scene/query-explorer/composer/
 import { QueryInput } from "@/features/scene/query-explorer/composer/QueryInput";
 import { useComposerState } from "@/features/scene/query-explorer/composer/useComposerState";
 import { startDemoTour, useTourOffered } from "@/features/tour/TourInvitation";
+import { getHost } from "@/shared/host/currentHost";
+import { appScopeRoots } from "@/shared/host/appScope";
 import { isStaticMode } from "@/shared/config/staticMode";
 import { useSettledValue } from "@/shared/hooks/useSettledValue";
 import { cn } from "@/shared/lib/utils";
@@ -1060,6 +1062,9 @@ export const CommandPalette = ({ sourceId }: { sourceId: string }) => {
     handlePaletteEscapeKeyDown(event, mode, { setMode, setPathSeed });
   };
 
+  // Read as the palette renders: where the app's pane is, when it lives inside Obsidian's window.
+  const pane = isOpen && getHost().preferredLayout === "thin" ? appScopeRoots()[0]?.getBoundingClientRect() : undefined;
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent
@@ -1067,7 +1072,9 @@ export const CommandPalette = ({ sourceId }: { sourceId: string }) => {
         // #80: no backdrop blur. The highlighted row previews its effect in the scene behind
         // the palette, and a blurred scene hid exactly that preview. The veil is the Dialog's own
         // (`bg-foreground`, so it follows the theme; audit D12), only lighter.
-        overlayClassName="bg-foreground/20"
+        // In Obsidian only the pane is dimmed, and dark in both themes (ticket 322).
+        overlayClassName={pane ? "bg-black/30" : "bg-foreground/20"}
+        overlayStyle={pane ? { left: pane.left, top: pane.top, width: pane.width, height: pane.height, right: "auto", bottom: "auto" } : undefined}
         // Ticket 082: top-anchored (not centred), so the search box stays where the person is
         // typing while the list grows and shrinks below it; the list scrolls inside its own max height.
         className="top-[12vh] max-w-xl translate-y-0 overflow-hidden border-slate-800 bg-transparent p-0 shadow-none data-[state=closed]:slide-out-to-top-[2%] data-[state=open]:slide-in-from-top-[2%]"

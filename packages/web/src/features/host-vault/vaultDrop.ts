@@ -93,7 +93,7 @@ export const withVaultDrop = async (datasetId: string, body: (claim: VaultDropCl
 };
 
 /** The host command a drop runs for: its warnings name it (F13). */
-export type VaultDropCommand = "Show in Semantra" | "Local view";
+export type VaultDropCommand = "Show in Semantra" | "Show the open note";
 
 const refuse = (command: VaultDropCommand, reason: string): void => console.warn(`Semantra: ${command} did nothing. ${reason}`);
 

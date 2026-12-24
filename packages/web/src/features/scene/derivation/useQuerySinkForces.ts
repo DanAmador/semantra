@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { sinkNames } from "@/features/interaction/lib/sinkNames";
 import { upsertQueryAction } from "@/entities/query/command/actionBindingCommands";
 import { queryHandleSet, queryMapById } from "@/entities/query/lib/queryHelpers";
 import {
@@ -84,7 +85,7 @@ export const useQuerySinkForces = () => {
         namedStore.upsert({
           id: sink.id,
           handle,
-          label: sink.queryText || "Semantic Sink",
+          label: sink.queryText || sinkNames().semantic,
           producer: {
             kind: "sink",
             text: sink.queryText ?? "",

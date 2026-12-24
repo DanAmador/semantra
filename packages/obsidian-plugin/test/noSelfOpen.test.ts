@@ -7,6 +7,7 @@ vi.mock("obsidian", () => ({
   Modal: class {},
   PluginSettingTab: class {},
   Setting: class {},
+  addIcon: vi.fn(),
 }));
 
 import { Notice } from "obsidian";

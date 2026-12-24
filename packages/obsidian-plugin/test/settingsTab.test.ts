@@ -33,7 +33,7 @@ const open = async (similar?: SimilarControls) => {
 describe("Settings > Semantra > Similar", () => {
   it("is not there at all in an edition with no Similar to download", async () => {
     const { names } = await open(undefined);
-    expect(names()).toEqual(["Follow the open note", "Open Semantra when Obsidian starts", "Local view depth", "Up properties", "Related properties"]);
+    expect(names()).toEqual(["Follow the open note", "Open Semantra when Obsidian starts", "Show the open note: depth", "Up properties", "Related properties"]);
   });
 
   it("before any answer: says Semantra will ask, offers Turn on, and nothing to remove", async () => {

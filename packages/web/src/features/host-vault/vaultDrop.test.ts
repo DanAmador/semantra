@@ -42,13 +42,13 @@ describe("showOnlyVaultItems (plugin spec §10, R15)", () => {
   });
 
   // F13: a refusal names the command that ran.
-  it("names the command that did nothing: Show in Semantra by default, Local view when it was one", async () => {
+  it("names the command that did nothing: Show in Semantra by default, Show the open note when it was one", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     await showOnlyVaultItems("imported-vault-abc", { notes: [], folders: [] });
-    await showOnlyVaultItems("imported-vault-abc", { notes: [], folders: [] }, { command: "Local view" });
+    await showOnlyVaultItems("imported-vault-abc", { notes: [], folders: [] }, { command: "Show the open note" });
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
       "Semantra: Show in Semantra did nothing. There was nothing to show.",
-      "Semantra: Local view did nothing. There was nothing to show.",
+      "Semantra: Show the open note did nothing. There was nothing to show.",
     ]);
     warn.mockRestore();
   });
