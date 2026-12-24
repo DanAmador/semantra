@@ -572,7 +572,8 @@ describe("two copies of the plugin in one Obsidian process (review of 031)", () 
       expect(read.kind).toBe("ok");
       expect(Object.keys(read.kind === "ok" ? read.index.entries : {}).length).toBeGreaterThanOrEqual(300);
     }
-  });
+    // Four rounds of real megabyte files: about a second alone, over the default 5 s on a busy machine.
+  }, 60_000);
 
   it("tells the other copy's marker from its own, though both have this process's id", async () => {
     const root = await tempVault();
