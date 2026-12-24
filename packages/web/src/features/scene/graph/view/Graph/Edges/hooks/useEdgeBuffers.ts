@@ -126,11 +126,11 @@ const createGeometry = (buffers: EdgeBuffers): InstancedBufferGeometry => {
   return geometry;
 };
 
-export const useEdgeBuffers = (maxEdges = EDGE_CAPACITY_STEP, onOverflow?: () => void): EdgeBufferApi => {
+export const useEdgeBuffers = (maxEdges = EDGE_CAPACITY_STEP, onOverflow?: (full: number) => void): EdgeBufferApi => {
   // Read through a ref so a new callback never rebuilds the buffers.
   const onOverflowRef = useRef(onOverflow);
   onOverflowRef.current = onOverflow;
-  const manager = useMemo(() => new EdgeBufferManager(maxEdges, () => onOverflowRef.current?.()), [maxEdges]);
+  const manager = useMemo(() => new EdgeBufferManager(maxEdges, (full) => onOverflowRef.current?.(full)), [maxEdges]);
   const material = useMemo(() => new BatchedEdgesMaterial(), []);
 
   const buffers = useMemo<EdgeBuffers>(
