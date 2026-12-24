@@ -15,6 +15,8 @@ import { usePhoneSheetStore } from "@/features/scene/dock/phone/phoneSheetStore"
 import { SceneFitProvider, fitForWidth } from "@/features/shell/zones/sceneFit";
 import { anchorSelector } from "@/features/tour/tourAnchors";
 import { useDevModeStore } from "@/shared/config/devMode";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 import { useCameraControlsStore } from "@/shared/store/cameraControlsStore";
 import { useLabelStore } from "@/shared/store/labelStore";
 import { useSimulationConfigStore } from "@/shared/store/simulationConfigStore";
@@ -190,5 +192,22 @@ describe("View menu (#83, slimmed after the owner's S1 review)", () => {
     fireEvent.click(link);
     expect(screen.getByText("Settings page")).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "View options" })).toBeNull();
+  });
+
+  // obsidian-launch 315: Obsidian has its own settings, and they are the only ones there.
+  it("opens the host's own settings from the last row where the host has them, with no link to the page", () => {
+    const openSettings = vi.fn();
+    const undo = setHost({ ...browserHost, kind: "obsidian", openSettings });
+    try {
+      render(<ViewMenu />);
+      const row = within(openMenu()).getByRole("button", { name: "Settings" });
+      expect(row.textContent).toBe("Settings");
+      expect(screen.queryByRole("link", { name: /Settings/ })).toBeNull();
+      fireEvent.click(row);
+      expect(openSettings).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("dialog", { name: "View options" })).toBeNull();
+    } finally {
+      undo();
+    }
   });
 });

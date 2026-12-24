@@ -189,6 +189,11 @@ export interface HostPort extends HostVaultSource, HostAuth, HostAssets {
    * (ticket 318). `read` answers what was last written, unchecked.
    */
   viewMemory?: { read(): unknown; write(value: unknown): void };
+  /**
+   * Open the host's own settings on Semantra's tab. A host that has one is the only place for
+   * settings: the app's Settings page is then not reachable (obsidian-launch 315).
+   */
+  openSettings?(): void;
   /** The host asks the app to do something: Show in Semantra, a Local view, the whole vault. */
   onCommand(listener: (command: HostCommand) => void): Unsubscribe;
   /** Open a note; `event` is the click on the action that asked, so the host reads its modifiers. */

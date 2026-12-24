@@ -451,4 +451,93 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "one-folder.png"));
     await backToWholeVault();
   });
+
+  /** The View menu of the pane, open. */
+  const openViewMenu = async () => {
+    await $('.semantra-root button[aria-label="View"]').click();
+    const menu = await $('[aria-label="View options"]');
+    await menu.waitForDisplayed({ timeoutMsg: "The View menu did not open." });
+    return menu;
+  };
+
+  /**
+   * Runs inside Obsidian: the doors to the app's own Settings page among what is on screen now. A link
+   * to it, the footer that held one, or the page itself.
+   */
+  const settingsDoors = () => {
+    const all = [...document.querySelectorAll(".semantra-root a[href], .semantra-root footer, .semantra-root h1")];
+    return all
+      .filter((one) => (one.tagName === "A" ? /\/settings\b/.test(one.getAttribute("href")) : one.tagName === "FOOTER" || one.textContent === "Settings"))
+      .map((one) => one.outerHTML.slice(0, 200));
+  };
+
+  const noSettingsDoor = async (where) => assert.deepEqual(await browser.execute(settingsDoors), [], `There is a way to the in-pane Settings page ${where}.`);
+
+  it("opens Obsidian's settings on the Semantra tab from View > Settings", async () => {
+    await setWidth(300);
+    await sceneDraws("before Settings");
+    const menu = await openViewMenu();
+    const row = await menu.$("button=Settings");
+    assert.equal(await row.getText(), "Settings", "The row says more than Settings.");
+    // The fade-in has come to rest, for the picture.
+    await browser.pause(2_000);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "view-menu.png"));
+    const pane = await browser.getWindowHandle();
+    await row.click();
+    // The open tab of Obsidian's settings, once they are drawn. Newer Obsidian draws them in a window of their own.
+    const shownTab = () =>
+      browser.executeObsidian(({ app }) => {
+        const tab = app.setting.activeTab;
+        return tab?.containerEl.isConnected ? { id: tab.id, rows: [...tab.containerEl.querySelectorAll(".setting-item-name")].map((name) => name.textContent) } : null;
+      });
+    let shown;
+    await browser.waitUntil(async () => (shown = await shownTab()) !== null, { timeoutMsg: "View > Settings did not open Obsidian's settings." });
+    assert.equal(shown.id, pluginId, "Obsidian's settings are not on Semantra's tab.");
+    for (const name of ["Follow the open note", "3D", "Depth"]) assert.ok(shown.rows.includes(name), `The tab has no ${name}, it has ${shown.rows.join(", ")}.`);
+    // Obsidian's own fade has come to rest.
+    await browser.pause(700);
+    const inSettings = async () => (await browser.execute(() => document.querySelector(".mod-settings") !== null));
+    for (const handle of await browser.getWindowHandles()) {
+      await browser.switchToWindow(handle);
+      if (await inSettings()) break;
+    }
+    assert.ok(await inSettings(), "No window shows Obsidian's settings.");
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "obsidian-settings.png"));
+    await browser.switchToWindow(pane);
+    await browser.executeObsidian(({ app }) => app.setting.close());
+    await browser.waitUntil(async () => (await shownTab()) === null, { timeoutMsg: "Obsidian's settings did not close." });
+    await $('[aria-label="View options"]').waitForExist({ reverse: true });
+    // Behind it the pane still shows the graph, not a page of its own.
+    await noSettingsDoor("after closing Obsidian's settings");
+    await sceneDraws("after Obsidian's settings");
+  });
+
+  it("has no way to the in-pane Settings page", async () => {
+    await setWidth("full");
+    await openViewMenu();
+    await noSettingsDoor("in the View menu");
+    await browser.keys("Escape");
+    for (const [id, label] of PANELS) {
+      await openPanel(id, label);
+      await noSettingsDoor(`in the ${label} Panel`);
+    }
+
+    // The app's other pages each ended in a Settings link.
+    const visit = async (link, name) => {
+      await link.waitForDisplayed({ timeoutMsg: `There is no way to the ${name} page.` });
+      await link.click();
+      await $(".semantra-root h1[data-page-title]").waitForDisplayed({ timeoutMsg: `The ${name} page did not open.` });
+      await noSettingsDoor(`on the ${name} page`);
+      // The fade-in has come to rest, for the picture.
+      await browser.pause(2_000);
+      await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `page-${name}.png`));
+      await $(".semantra-root").$("a*=Back to the Scene").click();
+      await $(".semantra-root h1[data-page-title]").waitForExist({ reverse: true });
+    };
+    await openPanel("datasets", "Datasets");
+    await visit(await $(".semantra-root [data-overview-link]"), "overview");
+    await openPanel("datasets", "Datasets");
+    await $(".semantra-root [data-drawer-links] button").click();
+    await visit(await $(".semantra-root [data-connectors-link]"), "connectors");
+  });
 });

@@ -187,6 +187,16 @@ describe("installSemantra: what start-up registers, and what stopping removes", 
     expect(registered).toEqual(expect.arrayContaining(["workspace:file-menu", "workspace:files-menu", "workspace:css-change", "workspace:file-open", "vault:rename"]));
   });
 
+  it("the app's Settings opens Obsidian's settings on the plugin's own tab", async () => {
+    const obsidian = fakeObsidian();
+    const setting = { open: vi.fn(), openTabById: vi.fn() };
+    Object.assign(obsidian.app, { setting });
+    const install = await setup(obsidian);
+    install.host.openSettings!();
+    expect(setting.open).toHaveBeenCalledTimes(1);
+    expect(setting.openTabById).toHaveBeenCalledWith("semantra-local");
+  });
+
   it("the public edition adds the obsidian://semantra address and no Open in Semantra (ticket 292); the local edition adds neither", async () => {
     const local = fakeObsidian();
     await setup(local, { edition: "local" });

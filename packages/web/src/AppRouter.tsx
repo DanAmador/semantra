@@ -6,6 +6,7 @@ import { RequireAuth } from "@/app/RequireAuth";
 import { Workbench } from "@/features/shell/workbench/Workbench";
 import { isLocalOnly } from "@/shared/auth/localOnly";
 import { ROUTES } from "@/shared/config/routes";
+import { getHost } from "@/shared/host/currentHost";
 import { LoadingState } from "@/shared/ui/LoadingState";
 import { Button } from "@/shared/ui/primitives/button";
 
@@ -65,6 +66,9 @@ const RouteFallback = () => (
   </div>
 );
 
+/** The Settings page, but not in a host with settings of its own (Obsidian): those are the only ones. */
+const SettingsRoute = () => (getHost().openSettings ? <Navigate replace to={ROUTES.scene} /> : <SettingsPage />);
+
 /** An address nothing answers: said so on a Workbench page, with the way to the Scene. */
 const NotFoundPage = () => (
   <Workbench title="Page not found" description="There is nothing at this address.">
@@ -88,7 +92,7 @@ export const AppRouter = () => {
         <Route element={<AppLayout />}>
           <Route path={ROUTES.scene} element={<ScratchSceneRoute />} />
           {SharedSceneRoute ? <Route path={ROUTES.sharedScene} element={<SharedSceneRoute />} /> : null}
-          <Route path={ROUTES.settings} element={<SettingsPage />} />
+          <Route path={ROUTES.settings} element={<SettingsRoute />} />
           <Route path={ROUTES.workspace} element={<WorkspaceOverviewPage />} />
           <Route path={ROUTES.datasetPage} element={<DatasetPageRoute />} />
           <Route path={ROUTES.connectors} element={<ConnectorsPage />} />

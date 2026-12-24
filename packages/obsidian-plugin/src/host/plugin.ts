@@ -10,7 +10,7 @@ import { linkCheckNotice, linkCompleteness } from "./linkCompleteness";
 import { nodeIndexEnv, nodeReadText } from "./nodeIndexEnv";
 import { createObsidianHost, type ObsidianHost } from "./obsidianHost";
 import { readSettings, type SemantraSettings } from "./settings";
-import { SemantraSettingTab } from "./settingsTab";
+import { openSettingTab, SemantraSettingTab } from "./settingsTab";
 import type { SimilarPins } from "./similarFiles";
 import { createPublicSimilar } from "./similarSetup";
 import { createMountSlot } from "./singleMount";
@@ -127,6 +127,7 @@ export const installSemantra = async (
   const host = createObsidianHost(quietUntilShown(plugin.app, () => shown), plugin, runtime, {
     viewType,
     hoverSource: plugin.manifest.id,
+    openSettings: () => openSettingTab(plugin.app, plugin.manifest.id),
     ...(diskRoot ? { readDisk: nodeReadText(diskRoot) } : {}),
     // A public build with no pins has no Similar: it must not look for files in its folder, which holds none.
     ...(publicSimilar ? { readAsset: publicSimilar.files.readAsset } : options.edition === "public" ? {} : { pluginDir }),

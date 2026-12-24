@@ -9,6 +9,7 @@ import { TOOLBAR_BUTTON_CLASS } from "./toolbarStyles";
 
 import { switchDimensionality } from "@/features/scene/camera/dimensionalityReframe";
 import { ROUTES } from "@/shared/config/routes";
+import { getHost } from "@/shared/host/currentHost";
 import { cn } from "@/shared/lib/utils";
 import {
   useSimulationCameraProjection,
@@ -64,25 +65,36 @@ const ViewSection = () => {
 };
 
 /**
- * The way to Settings from the Scene, at every width (#178): the theme (System, Light, Dark) lives
- * there now, not on the toolbar. It closes the menu on the way, or the menu would stay open over
- * the Settings page.
+ * The way to Settings from the Scene, at every width (#178). It closes the menu on the way, or the
+ * menu would stay open over what it opens. A host with settings of its own (Obsidian) gets those;
+ * elsewhere it is the Settings page, where the theme lives now, not on the toolbar.
  */
-const SettingsRow = () => (
-  <div className="p-1.5">
-    <PopoverClose asChild>
-      <Button asChild variant="ghost" size="sm" className="w-full justify-start gap-2 text-[13px] text-slate-200">
-        <Link to={ROUTES.settings} title="Theme and other settings">
-          <Settings className="h-4 w-4" aria-hidden="true" />
-          Settings
-          <span aria-hidden="true" className="ml-auto text-[11px] font-normal text-slate-400">
-            Theme
-          </span>
-        </Link>
-      </Button>
-    </PopoverClose>
-  </div>
-);
+const SettingsRow = () => {
+  const host = getHost();
+  const icon = <Settings className="h-4 w-4" aria-hidden="true" />;
+  return (
+    <div className="p-1.5">
+      <PopoverClose asChild>
+        <Button asChild variant="ghost" size="sm" className="w-full justify-start gap-2 text-[13px] text-slate-200">
+          {host.openSettings ? (
+            <button type="button" onClick={() => host.openSettings?.()}>
+              {icon}
+              Settings
+            </button>
+          ) : (
+            <Link to={ROUTES.settings} title="Theme and other settings">
+              {icon}
+              Settings
+              <span aria-hidden="true" className="ml-auto text-[11px] font-normal text-slate-400">
+                Theme
+              </span>
+            </Link>
+          )}
+        </Button>
+      </PopoverClose>
+    </div>
+  );
+};
 
 const Group = ({ title, className, children }: { title: string; className?: string; children: ReactNode }) => (
   <section aria-label={title} className={cn("border-b border-white/10 p-1.5 last:border-b-0", className)}>

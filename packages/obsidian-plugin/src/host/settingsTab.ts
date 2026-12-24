@@ -14,6 +14,13 @@ import {
 import { DEFAULT_SETTINGS, keyList, type SemantraSettings } from "./settings";
 import type { SimilarControls } from "./similarSetup";
 
+/** Obsidian's settings window on the tab of the plugin `id`. `app.setting` is in every Obsidian but not in its types. */
+export const openSettingTab = (app: App, id: string): void => {
+  const { setting } = app as App & { setting?: { open(): void; openTabById(id: string): void } };
+  setting?.open();
+  setting?.openTabById(id);
+};
+
 export class SemantraSettingTab extends PluginSettingTab {
   /** Each `display` bumps it, so a Similar section still waiting on its status does not land in a newer display. */
   private renders = 0;

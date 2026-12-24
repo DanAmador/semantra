@@ -83,6 +83,8 @@ export const createObsidianHost = (
     vectorIndex?: NonNullable<HostPort["vectorIndex"]> & { dispose?(): void };
     /** The properties whose links are `up` and `related` links (the settings), read at each vault read. */
     linkKeys?: () => { up: string[]; related: string[] };
+    /** Opens Obsidian's settings on the plugin's tab. */
+    openSettings?: () => void;
     /** Reads a vault file's text from the disk, by its vault path (ticket 308). Without it, Obsidian reads. */
     readDisk?: (path: string) => Promise<string>;
   } = {},
@@ -201,6 +203,7 @@ export const createObsidianHost = (
     drops,
     onCommand: (...args) => commands.onCommand(...args),
     preferredLayout: "thin",
+    ...(options.openSettings ? { openSettings: options.openSettings } : {}),
     // Obsidian's own store per vault and device: never synced, gone with the vault.
     viewMemory: {
       read: () => app.loadLocalStorage(shownKey) as unknown,
