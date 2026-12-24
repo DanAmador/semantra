@@ -526,6 +526,63 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     await backToWholeVault();
   });
 
+  it("takes a path's end by its typed name, the shortcuts at rest, and names the notes on the way", async () => {
+    await setWidth("full");
+    await sceneDraws("before the path");
+    await selectNote();
+    const field = () => $('.semantra-root input[aria-label="End note of the path"]');
+    await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
+    await browser.keys("p");
+    await (await field()).waitForDisplayed({ timeoutMsg: "P showed no field for the path's end." });
+    await browser.waitUntil(() => browser.execute(() => document.activeElement?.getAttribute("aria-label") === "End note of the path"), {
+      timeoutMsg: "The field did not take the focus.",
+    });
+
+    /** What a shortcut would have opened or said. */
+    const fired = () =>
+      browser.execute(() => ({
+        search: Boolean(document.querySelector('textarea[aria-label="Query composer"]')?.checkVisibility()),
+        dialogs: [...document.querySelectorAll('.semantra-root [role="dialog"]')].filter((one) => one.checkVisibility()).length,
+        messages: [...document.querySelectorAll(".semantra-root [data-sonner-toast]")].map((one) => one.textContent).filter((text) => /path/i.test(text)),
+        fields: document.querySelectorAll(".semantra-root [data-path-end]").length,
+      }));
+    const rested = { search: false, dialogs: 0, messages: [], fields: 1 };
+    // The focus is on the graph, as after a drag of it: T, /, ? and G are shortcuts there, and rest.
+    for (const key of ["t", "/", "?", "g"]) {
+      await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
+      await browser.keys(key);
+      await browser.pause(300);
+      assert.deepEqual(await fired(), rested, `"${key}" fired a shortcut while the path waited.`);
+      assert.ok((await (await field()).getValue()).endsWith(key), `"${key}" did not go to the field.`);
+    }
+
+    const end = BIG ? "Note 4321" : "Choir";
+    await (await field()).setValue(end);
+    const first = await $(".semantra-root [data-path-end] [role=option][aria-selected=true]");
+    await first.waitForDisplayed({ timeoutMsg: `The field suggested nothing for ${end}.` });
+    assert.ok((await first.getText()).includes(end), `The first suggestion is ${await first.getText()}.`);
+    assert.deepEqual(await fired(), rested);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "path-typing.png"));
+    await browser.keys("Enter");
+    await (await field()).waitForExist({ reverse: true, timeoutMsg: "Enter did not take the suggestion." });
+
+    await openPanel("hierarchy-explorer", "Queries");
+    const name = `${NOTE_TITLE} → ${end}`;
+    await browser.waitUntil(() => browser.execute((words) => document.querySelector('.semantra-root [data-semantra-panel="hierarchy-explorer"]').textContent.includes(words), name), {
+      timeout: PATIENCE,
+      timeoutMsg: `No query is called ${name}.`,
+    });
+    await clickTab("Queries");
+    // The Scene has its keys again: 0 fits the whole graph. The names come to rest, for the picture.
+    await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
+    await browser.keys("0");
+    await browser.pause(BIG ? 15_000 : 6_000);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "path-found.png"));
+    // Esc takes back the path, then the selection: the next checks start as they did.
+    await browser.keys("Escape");
+    await browser.keys("Escape");
+  });
+
   /** Runs inside Obsidian: the Groups whose name is written on the graph, each by its `data-territory-name`. */
   const groupNames = () =>
     [...document.querySelectorAll(".semantra-root [data-territory-name]")]

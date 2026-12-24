@@ -6,6 +6,7 @@ import { queryMapById } from "@/entities/query/lib/queryHelpers";
 import { pathStopSources, type Action, type PathSource } from "@/entities/query/model/derivedQuery";
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
 import type { ActionBinding, Query } from "@/entities/query/model/unifiedQuery";
+import { getHost } from "@/shared/host/currentHost";
 
 /**
  * A path names only its two ends (ticket semantra/quiet-scene/138): the nodes of its first and last
@@ -176,8 +177,10 @@ export function evaluateTraversal(
       // The persistent label stamp: a query is always a set of nodes; edges come
       // along only when the source yields them. Labeled nodes render text
       // independent of the ephemeral active status (no glow).
-      const named = query.producer.kind === "pipeline" && query.producer.source.kind === "path"
-        ? pathEndNodes(brain, query.producer.source, targets.nodes)
+      // Obsidian names every note on a path, the ones in between too; elsewhere only its ends.
+      const named =
+        getHost().preferredLayout !== "thin" && query.producer.kind === "pipeline" && query.producer.source.kind === "path"
+          ? pathEndNodes(brain, query.producer.source, targets.nodes)
         : targets.nodes;
       for (const nodeId of named) labeledNodeIds.add(nodeId);
       for (const edgeKey of targets.edges) labeledEdgeKeys.add(edgeKey);

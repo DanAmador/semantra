@@ -28,7 +28,7 @@ export const sceneNodeIdOf = (row: CommandCandidate): string =>
   row.id.slice(SCENE_NODE_ROW_PREFIX.length);
 
 /** 0 is the label itself, then a label that starts with the text, a word that does, any substring; -1 is no match. */
-const matchRank = (label: string, term: string): number => {
+export const matchRank = (label: string, term: string): number => {
   if (label === term) return 0;
   if (label.startsWith(term)) return 1;
   const at = label.indexOf(term);

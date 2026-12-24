@@ -8,6 +8,7 @@ import { slugifyHandle, uniqueHandle } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useInteractivePathStore } from "@/features/interaction/state/interactivePathStore";
 import { getActiveSelectedIds } from "@/features/interaction/state/selectedIds";
+import { selectNode } from "@/features/interaction/state/selectionActions";
 import {
   reconcileParts,
   useSelectionPartsStore,
@@ -100,6 +101,18 @@ export const createPathFromParts = (
 /** Make a path Query through the current selection's parts (P, the menus, the toolbar). */
 export const createPathFromSelection = (brain: GraphologyBrain): string | null =>
   createPathFromParts(brain, currentSelectionParts());
+
+/** The waiting path's end is this node, clicked or typed: draw the path from its start to it. */
+export const finishPathAt = (brain: GraphologyBrain, targetId: string): void => {
+  const { startNodeId, deactivate } = useInteractivePathStore.getState();
+  if (!startNodeId) return;
+  selectNode(targetId, "add");
+  createPathFromParts(brain, [
+    { kind: "node", nodeIds: [startNodeId] },
+    { kind: "node", nodeIds: [targetId] },
+  ]);
+  deactivate();
+};
 
 /**
  * P, and the selection chip's Path button: a path Query through the selection's parts, or, for
