@@ -36,8 +36,8 @@ const LEAST_BIG_LINKS = 30_000;
 /** 5,000 notes take longer to read, to lay out and to draw. */
 const PATIENCE = BIG ? 180_000 : 20_000;
 
-/** Coloured pixels a drawn graph has at least; an empty Scene has none. */
-const LEAST_DRAWN = 2_000;
+/** Coloured pixels a drawn graph has at least; an empty Scene has none. A graph small in the sidebar has about 2,000. */
+const LEAST_DRAWN = 500;
 
 const sceneDraws = async (where) => {
   let drawn = 0;
@@ -162,6 +162,36 @@ const openFullWidth = () =>
     await leaf.setViewState({ type, active: true });
     await app.workspace.revealLeaf(leaf);
   }, viewType);
+
+/** Runs inside Obsidian: the rows of the Scene's open right-click menu, or null with none open. */
+const menuText = () => document.querySelector('[role="menu"]:not(.menu)')?.textContent ?? null;
+
+/** Which of the Scene's menus has these rows: a Group's also carries the graph's own, so it is asked first. */
+const menuKind = (text) => {
+  if (text.includes("Frame the Group")) return "group";
+  if (text.includes("Explore")) return "note";
+  return text.includes("Add") && !text.includes("connection") ? "graph" : "other";
+};
+
+/** Points to right-click: what is drawn (notes and links), and a grid over the canvas for Groups and empty space. */
+const canvasPoints = async () => {
+  const drawn = await browser.execute(drawnPixels, true);
+  const box = await browser.execute(() => {
+    const { left, top, width, height } = document.querySelector(".semantra-root canvas[data-engine]").getBoundingClientRect();
+    return { left, top, width, height };
+  });
+  const grid = [];
+  for (let row = 1; row < 8; row += 1) {
+    for (let column = 1; column < 10; column += 1) {
+      grid.push({ x: Math.round(box.left + (box.width * column) / 10), y: Math.round(box.top + (box.height * row) / 8) });
+    }
+  }
+  // Every third drawn spot: a note is some spots wide, and most of the rest are links.
+  return [...grid, ...drawn.filter((_, at) => at % 3 === 0)];
+};
+
+const rightClick = ({ x, y }) =>
+  browser.action("pointer").move({ x, y, origin: "viewport" }).pause(100).down({ button: 2 }).up({ button: 2 }).perform();
 
 describe(`Semantra (${pluginId}) in Obsidian`, function () {
   if (BIG) this.timeout(2 * PATIENCE);
@@ -331,5 +361,39 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
         await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `${width}-${theme}.png`));
       }
     }
+  });
+
+  it("closes each right-click menu on Esc and stays in Semantra", async () => {
+    // A note's tab behind Semantra's: that is where Obsidian's own Escape would go back to.
+    await browser.executeObsidian(async ({ app }, path) => {
+      app.workspace.detachLeavesOfType("markdown");
+      await app.workspace.getLeaf("tab").openFile(app.vault.getFileByPath(path));
+    }, NOTE);
+    await openFullWidth();
+    await sceneDraws("in a tab of its own");
+    const inFront = () => browser.executeObsidian(({ app }) => app.workspace.activeLeaf?.view.getViewType());
+    assert.equal(await inFront(), viewType);
+    const left = new Set(["graph", "note", "group"]);
+    for (const point of await canvasPoints()) {
+      await rightClick(point);
+      // The menu opens on the button's release; a point over a Panel or a button opens none.
+      const text = await browser.waitUntil(() => browser.execute(menuText), { timeout: 500, interval: 50 }).catch(() => null);
+      if (text === null) continue;
+      const kind = menuKind(text);
+      const first = left.has(kind);
+      if (first) await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `menu-${kind}.png`));
+      await browser.keys("Escape");
+      await browser.waitUntil(async () => (await browser.execute(menuText)) === null, { timeout: 5_000, timeoutMsg: `Esc left the ${kind} menu open.` });
+      // Obsidian would have changed tabs by now.
+      await browser.pause(300);
+      assert.equal(await inFront(), viewType, `Esc on the ${kind} menu left Semantra.`);
+      if (first) {
+        await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `menu-${kind}-after-esc.png`));
+        left.delete(kind);
+        console.log(`Esc closed the ${kind} menu and Semantra stayed in front`);
+      }
+      if (left.size === 0) break;
+    }
+    assert.deepEqual([...left], [], "No point of the Scene opened these menus.");
   });
 });
