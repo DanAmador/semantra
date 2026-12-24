@@ -40,6 +40,7 @@ export const config = {
   },
   onComplete: () => server?.close(),
   before: async () => {
+    await obsidian.before();
     // What the Obsidian service adds to `browser`, answered by the page's stand-in.
     browser.addCommand("executeObsidian", (run, ...args) => browser.execute(`return (${run})({ app: window.app }, ...arguments)`, ...args));
     browser.addCommand("executeObsidianCommand", async (id) => {

@@ -130,6 +130,39 @@ const clickTab = async (label) => (await panelTab(label)).click({ y: -12 });
 /** Waits until the thing is on screen, looked up anew each time: the app replaces a page's parts as it loads, and one found early never shows. */
 const appears = (selector, options) => browser.waitUntil(() => $(selector).isDisplayed(), options);
 
+/**
+ * Runs inside Obsidian: the middle of the purple ring the picked note wears, in a picture of the window. It is not always
+ * in the middle of the graph: an open Panel moves it, and so does the magnet of a Similar search.
+ */
+const pickedNote = async (picture) => {
+  const image = new Image();
+  image.src = `data:image/png;base64,${picture}`;
+  await image.decode();
+  const canvas = Object.assign(document.createElement("canvas"), { width: innerWidth, height: innerHeight });
+  const context = canvas.getContext("2d");
+  context.drawImage(image, 0, 0, innerWidth, innerHeight);
+  const { data } = context.getImageData(0, 0, innerWidth, innerHeight);
+  const xs = [];
+  const ys = [];
+  for (let at = 0; at < data.length; at += 4) {
+    const [red, green, blue] = [data[at], data[at + 1], data[at + 2]];
+    if (red < 110 || red > 165 || green < 60 || green > 125 || blue < 215) continue;
+    const x = (at / 4) % innerWidth;
+    const y = Math.floor(at / 4 / innerWidth);
+    // Semantra's own buttons are purple too.
+    if (document.elementFromPoint(x, y)?.tagName !== "CANVAS") continue;
+    xs.push(x);
+    ys.push(y);
+  }
+  const middle = (all) => all.sort((a, b) => a - b)[Math.floor(all.length / 2)];
+  const mean = (all) => (Math.min(...all) + Math.max(...all)) / 2;
+  if (xs.length < 12) return null;
+  // The points far from most of them are something else.
+  const [x, y] = [middle([...xs]), middle([...ys])];
+  const near = xs.map((one, at) => [one, ys[at]]).filter(([left, top]) => Math.hypot(left - x, top - y) < 80);
+  return { x: Math.round(mean(near.map(([left]) => left))), y: Math.round(mean(near.map(([, top]) => top))) };
+};
+
 /** Unfolds the strip on this Panel; a click on the tab already showing would fold it again. */
 const openPanel = async (id, label) => {
   // A notice lies over the strip's top tabs until it is clicked away.
@@ -1062,24 +1095,23 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
       await setTheme("light");
       await openFullWidth();
 
-      /** Right-click the note in the middle of the graph, then "Similar notes": the two clicks. */
+      /** Right-click the note, then "Similar notes": the two clicks. */
       const similarFromMenu = async (title, path) => {
-        const menu = await $('[role="menu"]');
+        await selectNote(title, path);
         let read = "no menu";
         // On a loaded machine the camera may still be on its way to the note: then aim again.
         for (let attempt = 0; attempt < 4; attempt += 1) {
-          await selectNote(title, path);
           await browser.pause(2_500 * (attempt + 1));
-          await $(".semantra-root [data-scene-canvas]").click({ button: "right" });
-          const opened = await menu.waitForDisplayed({ timeout: 5_000 }).catch(() => false);
-          read = opened ? await menu.getText() : "no menu";
-          // A link's or the background's menu has no such row.
-          if (read.includes(title) && read.includes("Similar notes")) break;
-          if (!opened) continue;
+          const ring = await browser.execute(pickedNote, await browser.takeScreenshot());
+          if (!ring) continue;
+          await rightClick(ring);
+          read = await browser.waitUntil(() => browser.execute(menuText), { timeout: 5_000 }).catch(() => "no menu");
+          // Another note's menu may name this one too ("Path to …"), but not first.
+          if (read.startsWith(title) && read.includes("Similar notes")) break;
           await browser.keys("Escape");
-          await menu.waitForExist({ reverse: true });
         }
-        assert.ok(read.includes(title) && read.includes("Similar notes"), `${title}'s menu has no Similar notes, it reads: ${read}`);
+        assert.ok(read.startsWith(title) && read.includes("Similar notes"), `${title}'s menu has no Similar notes, it reads: ${read}`);
+        const menu = await $('[role="menu"]:not(.menu)');
         await menu.$('[role="menuitem"]*=Similar notes').click();
         await menu.waitForExist({ reverse: true });
       };
