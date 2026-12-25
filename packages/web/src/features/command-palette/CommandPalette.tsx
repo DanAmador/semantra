@@ -837,16 +837,14 @@ export const CommandPaletteContent = ({
             cancelPlan();
             return;
           }
-          if (!suggestionsOpen) {
-          if (event.key === "Enter") event.preventDefault();
-          return;
-        }
-        if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Tab") {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Tab") {
             event.preventDefault();
             return;
           }
         }
-        if (!suggestionsOpen) {
+        // While the inline suggestion list is closed, keep Enter/Tab/arrows from acting on hidden
+        // rows, but let Escape reach `handlePaletteKeyDown` so it still clears and leaves the field.
+        if (!suggestionsOpen && event.key !== "Escape") {
           if (event.key === "Enter") event.preventDefault();
           return;
         }
