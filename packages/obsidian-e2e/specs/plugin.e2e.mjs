@@ -534,6 +534,8 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
       await setWidth(where === "tab" ? "full" : 400);
       await sceneDraws(`before the click, in the ${where}`);
       await browser.pause(3_000);
+      // 5,000 notes drift for minutes, so the note under a point becomes its neighbour: they are held still.
+      await $('.semantra-root button[aria-label="Pause simulation"]').click();
 
       const noteAt = async (point) => {
         const text = await menuAt(point, BIG ? 200 : 0);
@@ -586,6 +588,7 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
       await sceneDraws(`beside the note, from the ${where}`);
       await browser.pause(2_000);
       await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `mod-click-${where}.png`));
+      await $('.semantra-root button[aria-label="Resume simulation"]').click();
     }
   });
 

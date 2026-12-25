@@ -7,7 +7,11 @@
 const DOUBLE_CLICK_MS = 500;
 const DOUBLE_CLICK_PX = 8;
 
-type Press = { x: number; y: number; at: number };
+interface Press {
+  x: number;
+  y: number;
+  at: number;
+}
 
 let press: Press | null = null;
 /** The press whose click last folded or opened a Group. */
