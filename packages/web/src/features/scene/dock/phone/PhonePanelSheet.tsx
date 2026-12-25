@@ -4,13 +4,12 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { useDockStore } from "../dockStore";
 import { openPanel } from "../panelCommands";
 import { PanelContent } from "../PanelContent";
+import { PanelList } from "../PanelList";
 import { listPanels, type PanelDefinition, type PanelId } from "../panelRegistry";
-import { usePanelsMenu } from "../usePanelsMenu";
 
 import { usePhoneSheetStore } from "./phoneSheetStore";
 
 import { useDatasetsDrawerStore } from "@/features/datasets/drawer/datasetsDrawerStore";
-import { cn } from "@/shared/lib/utils";
 import { IconButton } from "@/shared/ui/primitives/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/primitives/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/primitives/tabs";
@@ -57,9 +56,8 @@ const useSwipeToHide = (hide: () => void) => {
   };
 };
 
-/** The Panels button: every offered Panel, open ones marked; picking one shows it, the one showing closes its tab. */
+/** The Panels button: every offered Panel, open ones ticked; picking one shows it, the one showing closes its tab. */
 const PanelsPicker = () => {
-  const { panels, isOpen, toggle } = usePanelsMenu();
   const [pickerOpen, setPickerOpen] = useState(false);
   return (
     <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
@@ -73,30 +71,7 @@ const PanelsPicker = () => {
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" side="top" className="w-56 p-1">
-        <ul aria-label="Panels to open" className="flex flex-col gap-0.5">
-          {panels.map((panel) => {
-            const open = isOpen(panel.id);
-            return (
-              <li key={panel.id}>
-                <button
-                  type="button"
-                  aria-pressed={open}
-                  title={panel.description}
-                  onClick={() => {
-                    toggle(panel.id);
-                    setPickerOpen(false);
-                  }}
-                  className={cn(
-                    "flex h-10 min-h-[44px] w-full touch-manipulation items-center rounded-md px-2.5 text-left text-base transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                    open ? "font-medium text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {panel.label}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <PanelList label="Panels to open" density="touch" onToggled={() => setPickerOpen(false)} />
       </PopoverContent>
     </Popover>
   );

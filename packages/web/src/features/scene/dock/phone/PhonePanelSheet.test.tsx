@@ -116,15 +116,15 @@ describe("PhonePanelSheet (spec §10)", () => {
     fireEvent.click(within(dialog()!).getByRole("button", { name: "Panels" }));
     const list = screen.getByRole("list", { name: "Panels to open" });
     const names = within(list)
-      .getAllByRole("button")
-      .map((button) => button.textContent);
-    expect(names).toContain("Physics");
-    expect(names).toContain("Scene Queries");
+      .getAllByRole("checkbox")
+      .map((row) => row.textContent);
+    expect(names.some((name) => name?.startsWith("Physics"))).toBe(true);
+    expect(names.some((name) => name?.startsWith("Scene Queries"))).toBe(true);
     // Graph Changes and Seed come only with Developer tools (R28); Scene Queries is everyone's (ticket 072).
-    for (const hidden of ["Graph Changes", "Seed"]) expect(names).not.toContain(hidden);
-    expect(within(list).getByRole("button", { name: "Inspector" }).getAttribute("aria-pressed")).toBe("true");
+    for (const hidden of ["Graph Changes", "Seed"]) expect(within(list).queryByRole("checkbox", { name: hidden })).toBeNull();
+    expect(within(list).getByRole("checkbox", { name: "Inspector" }).getAttribute("aria-checked")).toBe("true");
 
-    fireEvent.click(within(list).getByRole("button", { name: "Physics" }));
+    fireEvent.click(within(list).getByRole("checkbox", { name: "Physics" }));
     expect(sheet()).toMatchObject({ tabs: ["node-details", "physics"], active: "physics", shown: true });
     expect(screen.queryByRole("list", { name: "Panels to open" })).toBeNull();
   });

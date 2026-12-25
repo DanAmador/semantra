@@ -4,8 +4,8 @@ import { isPanelOffered, listPanels, type PanelDefinition, type PanelId } from "
 import { useDevModeStore } from "@/shared/config/devMode";
 
 /**
- * The offered Panels with their open state, for the View menu, the Scene's right-click list and the
- * phone sheet (spec §6). `isOpen` is the check mark; `toggle` closes only a Panel on screen, and
+ * The offered Panels with their open state, for the Panel pickers (`PanelList`) and the Scene's
+ * right-click list (spec §6). `isOpen` is the check mark; `toggle` closes only a Panel on screen, and
  * brings one open behind another tab (or folded, or in a lowered sheet) to the front.
  */
 export const usePanelsMenu = (): {

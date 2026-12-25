@@ -28,23 +28,23 @@ describe("PanelsSection", () => {
   it("lists the six Panels everyone sees, Scene Queries among them, and Developer tools adds Graph Changes and Seed (R28, ticket 072)", () => {
     render(<PanelsSection />);
     for (const name of ["Inspector", "Timeline", "Datasets", "Connector library", "Physics", "Scene Queries"]) {
-      expect(screen.getByRole("button", { name })).toBeTruthy();
+      expect(screen.getByRole("checkbox", { name })).toBeTruthy();
     }
     for (const name of ["Graph Changes", "Seed"]) {
-      expect(screen.queryByRole("button", { name })).toBeNull();
+      expect(screen.queryByRole("checkbox", { name })).toBeNull();
     }
     cleanup();
 
     useDevModeStore.setState({ devMode: true });
     render(<PanelsSection />);
     for (const name of ["Graph Changes", "Seed"]) {
-      expect(screen.getByRole("button", { name })).toBeTruthy();
+      expect(screen.getByRole("checkbox", { name })).toBeTruthy();
     }
   });
 
   it("offers the Inspector row only when there is something to inspect", () => {
     render(<PanelsSection />);
-    const row = () => screen.getByRole("button", { name: "Inspector" }) as HTMLButtonElement;
+    const row = () => screen.getByRole("checkbox", { name: "Inspector" }) as HTMLButtonElement;
     expect(row().disabled).toBe(true);
     expect(row().title).toBe("Select a node to inspect it");
 
@@ -52,15 +52,15 @@ describe("PanelsSection", () => {
     expect(row().disabled).toBe(false);
   });
 
-  it("opens a Panel from its row and shows it pressed", () => {
+  it("opens a Panel from its row and ticks it", () => {
     // The phone sheet is the seam's route that needs no dockview: its tabs are the open Panels.
     usePhoneSheetStore.getState().setMounted(true);
     render(<PanelsSection />);
-    const row = () => screen.getByRole("button", { name: "Physics" });
-    expect(row().getAttribute("aria-pressed")).toBe("false");
+    const row = () => screen.getByRole("checkbox", { name: "Physics" });
+    expect(row().getAttribute("aria-checked")).toBe("false");
     fireEvent.click(row());
     expect(usePhoneSheetStore.getState().tabs).toContain("physics");
-    expect(row().getAttribute("aria-pressed")).toBe("true");
+    expect(row().getAttribute("aria-checked")).toBe("true");
     fireEvent.click(row());
     expect(usePhoneSheetStore.getState().tabs).not.toContain("physics");
   });
