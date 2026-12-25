@@ -17,11 +17,13 @@ export const VAULT_START_COPY = {
   title: "Pick what to see",
   reading: "Reading your vault…",
   body: "Nothing is drawn yet, so Semantra stays quick on a big vault.",
+  noNoteBody: "Nothing is drawn until you pick.",
   openNote: (name: string) => `Show ${name} and its links`,
-  noOpenNote: "Open a note to show it here",
   search: "Search notes",
+  allNotes: (notes: number) => `Show all ${notes.toLocaleString()} ${notes === 1 ? "note" : "notes"}`,
   wholeVault: (notes: number) => `Show the whole vault · ${notes.toLocaleString()} ${notes === 1 ? "note" : "notes"}`,
   dragHint: "Or drag notes and folders here from the file list.",
+  noNoteHint: "Or open a note, or drag notes and folders here.",
 } as const;
 
 const BUTTON_CLASS = "h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left [overflow-wrap:anywhere]";
@@ -59,6 +61,12 @@ export const VaultStartCard = () => {
   const disabled = !ready || busy;
   const notes = snapshot?.notes.length ?? 0;
 
+  const body = !ready
+    ? VAULT_START_COPY.reading
+    : activeNote
+      ? VAULT_START_COPY.body
+      : VAULT_START_COPY.noNoteBody;
+
   return (
     <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-3">
       <section
@@ -67,36 +75,54 @@ export const VaultStartCard = () => {
         className="pointer-events-auto max-h-full w-full min-w-0 max-w-sm overflow-y-auto rounded-2xl border border-border bg-card/80 p-4 text-foreground shadow-2xl shadow-black/40 backdrop-blur-xl"
       >
         <h2 className="text-base font-semibold">{VAULT_START_COPY.title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{ready ? VAULT_START_COPY.body : VAULT_START_COPY.reading}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{body}</p>
         {/* A narrow pane (Obsidian's sidebar): a button's words wrap, they do not run past the card. */}
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2">
-          <Button
-            className={BUTTON_CLASS}
-            disabled={disabled || activeNote === null}
-            onClick={() =>
-              activeNote && run(() => handleHostCommand({ kind: "local-view", path: activeNote, depth: 1 }))
-            }
-          >
-            <FileText />
-            <span className="min-w-0">
-              {activeNote ? VAULT_START_COPY.openNote(noteName(activeNote)) : VAULT_START_COPY.noOpenNote}
-            </span>
-          </Button>
-          <Button
-            variant="outline"
-            className={BUTTON_CLASS}
-            disabled={disabled}
-            onClick={() => useCommandPaletteStore.getState().open()}
-          >
-            <Search />
-            {VAULT_START_COPY.search}
-          </Button>
-          <Button variant="ghost" className={BUTTON_CLASS} disabled={disabled} onClick={() => run(showWholeVault)}>
-            <Network />
-            {VAULT_START_COPY.wholeVault(notes)}
-          </Button>
+          {activeNote ? (
+            <>
+              <Button
+                className={BUTTON_CLASS}
+                disabled={disabled}
+                onClick={() => run(() => handleHostCommand({ kind: "local-view", path: activeNote, depth: 1 }))}
+              >
+                <FileText />
+                <span className="min-w-0">{VAULT_START_COPY.openNote(noteName(activeNote))}</span>
+              </Button>
+              <Button
+                variant="outline"
+                className={BUTTON_CLASS}
+                disabled={disabled}
+                onClick={() => useCommandPaletteStore.getState().open()}
+              >
+                <Search />
+                {VAULT_START_COPY.search}
+              </Button>
+              <Button variant="ghost" className={BUTTON_CLASS} disabled={disabled} onClick={() => run(showWholeVault)}>
+                <Network />
+                {VAULT_START_COPY.wholeVault(notes)}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button className={BUTTON_CLASS} disabled={disabled} onClick={() => run(showWholeVault)}>
+                <Network />
+                <span className="min-w-0">{VAULT_START_COPY.allNotes(notes)}</span>
+              </Button>
+              <Button
+                variant="outline"
+                className={BUTTON_CLASS}
+                disabled={disabled}
+                onClick={() => useCommandPaletteStore.getState().open()}
+              >
+                <Search />
+                {VAULT_START_COPY.search}
+              </Button>
+            </>
+          )}
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">{VAULT_START_COPY.dragHint}</p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {activeNote ? VAULT_START_COPY.dragHint : VAULT_START_COPY.noNoteHint}
+        </p>
       </section>
     </div>
   );

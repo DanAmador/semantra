@@ -1,4 +1,4 @@
-import { LayoutGrid, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { useDockStore } from "../dockStore";
@@ -6,10 +6,12 @@ import { openPanel } from "../panelCommands";
 import { PanelContent } from "../PanelContent";
 import { PanelList } from "../PanelList";
 import { listPanels, type PanelDefinition, type PanelId } from "../panelRegistry";
+import { TAB_TITLES, tabIcon } from "../tabTitles";
 
 import { usePhoneSheetStore } from "./phoneSheetStore";
 
 import { useDatasetsDrawerStore } from "@/features/datasets/drawer/datasetsDrawerStore";
+import { cn } from "@/shared/lib/utils";
 import { IconButton } from "@/shared/ui/primitives/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/primitives/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/primitives/tabs";
@@ -56,19 +58,17 @@ const useSwipeToHide = (hide: () => void) => {
   };
 };
 
-/** The Panels button: every offered Panel, open ones ticked; picking one shows it, the one showing closes its tab. */
+/** The `+` button: every offered Panel, open ones ticked; picking one shows it, the one showing closes its tab. */
 const PanelsPicker = () => {
   const [pickerOpen, setPickerOpen] = useState(false);
   return (
     <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="flex h-9 min-h-[44px] shrink-0 touch-manipulation items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <LayoutGrid aria-hidden="true" className="h-4 w-4" />
-          Panels
-        </button>
+        <IconButton
+          icon={Plus}
+          label="Panels"
+          className="h-[44px] min-h-[44px] w-[44px] min-w-[44px] shrink-0 touch-manipulation text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-[18px]"
+        />
       </PopoverTrigger>
       <PopoverContent align="end" side="top" className="w-56 p-1">
         <PanelList label="Panels to open" density="touch" onToggled={() => setPickerOpen(false)} />
@@ -92,6 +92,14 @@ export const PhonePanelSheet = () => {
     [],
   );
   const { offset, handlers } = useSwipeToHide(hide);
+  const tabsListRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!shown || !active) return;
+    tabsListRef.current
+      ?.querySelector<HTMLElement>('[role="tab"][data-state="active"]')
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [shown, active, tabs.length]);
 
   // StrictMode (dev) runs the cleanup below and the effect again on the same instance: the sheet it
   // lowered comes back up. A real remount (back from a desktop) is a new instance, and stays down.
@@ -148,28 +156,42 @@ export const PhonePanelSheet = () => {
         onValueChange={(id) => openPanel(id as PanelId)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 pb-1.5">
+        <div className="flex shrink-0 items-center border-b border-border px-[4px] pb-[6px]">
           <TabsList
+            ref={tabsListRef}
             aria-label="Open Panels"
-            className="h-9 min-w-0 flex-1 justify-start overflow-x-auto bg-transparent p-0"
+            className="flex h-auto min-h-[44px] min-w-0 flex-1 items-center justify-start gap-[2px] overflow-x-auto bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {tabs.map((id) => (
-              <TabsTrigger
-                key={id}
-                value={id}
-                className="h-8 min-h-[44px] touch-manipulation px-2.5 text-sm text-muted-foreground data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none"
-              >
-                {definitions.get(id)?.label ?? id}
-              </TabsTrigger>
-            ))}
+            {tabs.map((id) => {
+              const label = definitions.get(id)?.label ?? id;
+              const shortLabel = TAB_TITLES[id] ?? label;
+              const Icon = tabIcon(id);
+              const isActive = id === active;
+              return (
+                <TabsTrigger
+                  key={id}
+                  value={id}
+                  aria-label={label}
+                  title={isActive ? undefined : label}
+                  className={cn(
+                    "relative h-[44px] min-h-[44px] touch-manipulation rounded-lg text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none",
+                    isActive
+                      ? "shrink-0 gap-[6px] px-[10px]"
+                      : "min-w-[28px] flex-[0_1_44px] px-0 before:absolute before:left-1/2 before:top-1/2 before:h-[44px] before:w-[44px] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
+                  )}
+                >
+                  <Icon aria-hidden="true" className="h-[16px] w-[16px] shrink-0" />
+                  {isActive ? <span>{shortLabel}</span> : null}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
           <PanelsPicker />
           <IconButton
             icon={X}
             label="Close"
             onClick={hide}
-            className="h-9 min-h-[44px] w-9 min-w-[44px] text-muted-foreground hover:bg-accent hover:text-foreground"
-            iconClassName="h-4 w-4"
+            className="h-[44px] min-h-[44px] w-[44px] min-w-[44px] shrink-0 touch-manipulation text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-[18px]"
           />
         </div>
         {tabs.map((id) => {
