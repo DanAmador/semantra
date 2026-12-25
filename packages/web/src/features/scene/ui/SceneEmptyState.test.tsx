@@ -85,6 +85,23 @@ describe("SceneEmptyState first screen (ui-audit/325)", () => {
     expect(list().closest(".max-h-0")).toBeNull();
   });
 
+  it("lets Escape leave the empty search field while the suggestion list is closed", () => {
+    render(
+      <>
+        <SceneEmptyState sourceId="src-1" />
+        <SceneDatasetDropTarget />
+      </>,
+    );
+
+    const input = composer();
+    act(() => input.focus());
+    expect(document.activeElement).toBe(input);
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(document.activeElement).not.toBe(input);
+  });
+
   it("shows one field, two examples, Import and the tour link and nothing else to press", () => {
     render(
       <>
