@@ -535,11 +535,19 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
       await sceneDraws(`before the click, in the ${where}`);
       await browser.pause(3_000);
 
-      let found = null;
-      for (const point of await canvasPoints()) {
+      const noteAt = async (point) => {
         const text = await menuAt(point, BIG ? 200 : 0);
-        if (text !== null && menuKind(text) === "note" && text.includes("Open note")) {
-          found = { point, text };
+        return text !== null && menuKind(text) === "note" && text.includes("Open note") ? { point, text } : null;
+      };
+      // On a loaded machine the view may still be zooming out: a note counts once the same spot has it twice.
+      let found = null;
+      for (let attempt = 0; attempt < 5 && !found; attempt += 1) {
+        for (const point of await canvasPoints()) {
+          const first = await noteAt(point);
+          if (!first) continue;
+          await browser.pause(2_000);
+          const again = await noteAt(point);
+          if (again?.text === first.text) found = again;
           break;
         }
       }

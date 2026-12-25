@@ -14,6 +14,10 @@ import type { NameBox } from "@/features/scene/graph/view/Graph/hoveredNameBoxes
  * own legend) and keeps a press from reaching the canvas, so clicking a name never orbits the
  * camera or clears the selection. The wheel passes through, so zooming over a name still zooms.
  * Names never carry a tooltip.
+ *
+ * Pointing at a Group's ground shows its name, often right under the pointer. Such a name lets the
+ * pointer through until the pointer has left it once: the click was meant for the note below
+ * (ticket semantra/obsidian-launch/320).
  */
 
 export type { TerritoryNameEntry };
@@ -79,6 +83,8 @@ interface NameElement {
   at: Pick<PlacedTerritoryName, "tier" | "x" | "y" | "fontSize"> | null;
   /** Hidden because it would draw across a hovered node's name (#224). */
   cleared: boolean;
+  /** It came up under a resting pointer, which it lets through until the pointer has left it. */
+  through: boolean;
 }
 
 export class TerritoryNameOverlay {
@@ -90,6 +96,9 @@ export class TerritoryNameOverlay {
   private clearedCount = 0;
   private colors: TerritoryNameColors | null = null;
   private readonly unsubscribeTheme: () => void;
+  private readonly parent: HTMLElement;
+  /** Where the pointer last was over the Scene, in window pixels; null once it has left. */
+  private pointer: { x: number; y: number } | null = null;
 
   constructor(parent: HTMLElement, handlers: TerritoryNameHandlers) {
     this.handlers = handlers;
@@ -112,6 +121,35 @@ export class TerritoryNameOverlay {
     });
     parent.appendChild(root);
     this.root = root;
+    this.parent = parent;
+    parent.addEventListener("pointermove", this.onPointerMove, true);
+    parent.addEventListener("pointerleave", this.onPointerLeave);
+  }
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    this.pointer = { x: event.clientX, y: event.clientY };
+    this.takeBackLeft();
+  };
+
+  private readonly onPointerLeave = (): void => {
+    this.pointer = null;
+    this.takeBackLeft();
+  };
+
+  private isUnderPointer(element: HTMLElement): boolean {
+    if (!this.pointer) return false;
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const { x, y } = this.pointer;
+    return x >= left && x <= right && y >= top && y <= bottom;
+  }
+
+  /** Names that let the pointer through take it again once it is off them. */
+  private takeBackLeft(): void {
+    for (const name of this.elements.values()) {
+      if (!name.through || this.isUnderPointer(name.element)) continue;
+      name.through = false;
+      if (name.shown) name.element.style.pointerEvents = "auto";
+    }
   }
 
   /** The names that exist (on a new model). Elements of names that no longer exist go. */
@@ -140,17 +178,20 @@ export class TerritoryNameOverlay {
       const element = this.elementFor(name.key);
       if (!element) continue;
       shown.add(name.key);
+      const cameUp = !element.shown;
       element.shown = true;
       element.at = { tier: name.tier, x: name.x, y: name.y, fontSize: name.fontSize };
       const style = element.element.style;
       style.transform = transformOf(name.x, name.y);
       style.fontSize = `${name.fontSize}px`;
       style.opacity = String(name.opacity);
-      style.pointerEvents = "auto";
+      if (cameUp) element.through = this.isUnderPointer(element.element);
+      style.pointerEvents = element.through ? "none" : "auto";
     }
     for (const [key, element] of this.elements) {
       if (shown.has(key) || !element.shown) continue;
       element.shown = false;
+      element.through = false;
       element.element.style.opacity = "0";
       element.element.style.pointerEvents = "none";
     }
@@ -206,6 +247,8 @@ export class TerritoryNameOverlay {
 
   dispose(): void {
     this.unsubscribeTheme();
+    this.parent.removeEventListener("pointermove", this.onPointerMove, true);
+    this.parent.removeEventListener("pointerleave", this.onPointerLeave);
     this.root.remove();
     this.elements.clear();
     this.clearedCount = 0;
@@ -244,7 +287,7 @@ export class TerritoryNameOverlay {
       textDecorationThickness: "1.5px",
       textUnderlineOffset: "3px",
     });
-    const name: NameElement = { entry, element, shown: false, at: null, cleared: false };
+    const name: NameElement = { entry, element, shown: false, at: null, cleared: false, through: false };
     this.writeText(name);
     this.styleTier(name);
     this.styleColors(name);
@@ -286,7 +329,7 @@ export class TerritoryNameOverlay {
   private styleTier({ entry, element }: NameElement): void {
     element.style.textTransform = entry.tier === "inner" ? "none" : "uppercase";
     element.style.letterSpacing = LETTER_SPACING[entry.tier];
-    this.styleHot({ entry, element, shown: false, at: null, cleared: false });
+    this.styleHot({ entry, element, shown: false, at: null, cleared: false, through: false });
   }
 
   private styleHot({ entry, element }: NameElement): void {

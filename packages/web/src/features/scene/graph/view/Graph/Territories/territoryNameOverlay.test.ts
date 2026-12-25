@@ -69,6 +69,26 @@ describe("TerritoryNameOverlay: the names on the map, a DOM layer over the canva
     expect(epub.getAttribute("aria-label")).toBe("EPUB Bible Import, 12 nodes");
   });
 
+  it("lets clicks through a name that comes up under the pointer, until the pointer has left it", () => {
+    vi.spyOn(HTMLButtonElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 70, 40, 20));
+    const point = (x: number, y: number) => parent.dispatchEvent(new MouseEvent("pointermove", { clientX: x, clientY: y, bubbles: true }));
+    const place = () => overlay.show([{ key: "f:src/services", tier: "family", x: 120, y: 80, fontSize: 16, opacity: 1 }]);
+    point(120, 80);
+    place();
+    expect(nameButton("services").style.pointerEvents).toBe("none");
+    // Placed again, and a small move on it: the click is still for what lies below.
+    place();
+    point(125, 82);
+    expect(nameButton("services").style.pointerEvents).toBe("none");
+    point(200, 80);
+    expect(nameButton("services").style.pointerEvents).toBe("auto");
+    // Back on it, on purpose: now it is the name that is clicked.
+    point(120, 80);
+    place();
+    expect(nameButton("services").style.pointerEvents).toBe("auto");
+    vi.restoreAllMocks();
+  });
+
   it("moves shown names without placing them again", () => {
     overlay.show([{ key: "f:src/services", tier: "family", x: 120, y: 80, fontSize: 16, opacity: 1 }]);
     overlay.move("f:src/services", 200, 90);

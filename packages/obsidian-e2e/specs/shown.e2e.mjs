@@ -99,7 +99,8 @@ const onTheLine = () =>
 
 /**
  * The same words and dots after closing and reopening the pane and after a reload; then the cross.
- * With `message`, one must be up beside the line (Similar starting, on the first search pick).
+ * With `message`, one must be up beside the line (Similar starting, on the first search pick; the store build says
+ * nothing of Similar before a yes).
  */
 const comesBack = async (words, picture, { message = false } = {}) => {
   const drawn = await shows(words, "First shown");
@@ -142,7 +143,7 @@ describe(`Semantra (${pluginId}) brings back what it showed`, function () {
   it("brings back a note picked in Search", async () => {
     await startOver();
     await pickInSearch("Harbour walks", "Travel/Harbour walks.md");
-    await comesBack("Harbour walks and its links", "picked-note", { message: true });
+    await comesBack("Harbour walks and its links", "picked-note", { message: process.env.SEMANTRA_E2E_EDITION !== "public" });
   });
 
   it("brings back a tag picked in Search", async () => {
