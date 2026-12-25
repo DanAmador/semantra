@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { IDockviewHeaderActionsProps } from "dockview-react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { DockviewReact, type DockviewApi, type IDockviewHeaderActionsProps } from "dockview-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DOCK_THEME } from "./dockTheme";
 import { GroupActions } from "./GroupActions";
+import { ensureSceneGroup } from "./loadLayout";
+import { SCENE_PANEL_ID } from "./panelIds";
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -183,5 +186,57 @@ describe("GroupActions menu and keyboard interaction (ui-audit/328)", () => {
     fireEvent.keyDown(trigger, { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitem", { name: "Restore" }));
     expect(exitMaximizedGroup).toHaveBeenCalledOnce();
+  });
+
+  it("in a real DockviewReact, Maximise updates the menu to Restore and Restore exits maximised mode", () => {
+    let dockApi: DockviewApi | null = null;
+    const Stub = () => <div />;
+    const components = { [SCENE_PANEL_ID]: Stub, datasets: Stub };
+
+    render(
+      <div style={{ width: 800, height: 600 }}>
+        <DockviewReact
+          theme={DOCK_THEME}
+          components={components}
+          rightHeaderActionsComponent={GroupActions}
+          onReady={({ api }) => {
+            dockApi = api;
+            ensureSceneGroup(api);
+            api.addPanel({
+              id: "datasets",
+              component: "datasets",
+              title: "Datasets",
+              position: { direction: "left" },
+            });
+          }}
+        />
+      </div>,
+    );
+
+    expect(dockApi).not.toBeNull();
+    const api = dockApi!;
+    expect(api.hasMaximizedGroup()).toBe(false);
+
+    const trigger = screen.getByRole("button", { name: "Panel actions" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(screen.queryByRole("menuitem", { name: "Restore" })).toBeNull();
+
+    act(() => {
+      fireEvent.click(screen.getByRole("menuitem", { name: "Maximise" }));
+    });
+    expect(api.hasMaximizedGroup()).toBe(true);
+
+    // Reopening the menu in the same mounted group now offers Restore and actually restores it.
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(screen.queryByRole("menuitem", { name: "Maximise" })).toBeNull();
+
+    act(() => {
+      fireEvent.click(screen.getByRole("menuitem", { name: "Restore" }));
+    });
+    expect(api.hasMaximizedGroup()).toBe(false);
+
+    // Reopening once more offers Maximise again.
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "Maximise" })).toBeTruthy();
   });
 });

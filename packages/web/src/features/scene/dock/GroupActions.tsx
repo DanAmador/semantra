@@ -61,6 +61,17 @@ export const GroupActions = ({
     return () => subscription.dispose();
   }, [group]);
 
+  const [maximized, setMaximized] = useState(
+    () => containerApi.hasMaximizedGroup?.() ?? false,
+  );
+  useEffect(() => {
+    setMaximized(containerApi.hasMaximizedGroup?.() ?? false);
+    const subscription = containerApi.onDidMaximizedGroupChange?.(() =>
+      setMaximized(containerApi.hasMaximizedGroup?.() ?? false),
+    );
+    return () => subscription?.dispose();
+  }, [containerApi]);
+
   /** Dock returns the group to the side its first Panel belongs to by the registry, as opening a Panel does. */
   const dockPosition = () => {
     const side = panelById(group.panels[0]?.id ?? "")?.side ?? "right";
@@ -69,11 +80,14 @@ export const GroupActions = ({
 
   if (location === "edge") return null;
   const floating = location === "floating";
-  const maximized = containerApi.hasMaximizedGroup?.() ?? false;
 
   return (
     <div className="flex h-full items-center gap-0.5 px-1">
-      <DropdownMenu>
+      <DropdownMenu
+        onOpenChange={(open) => {
+          if (open) setMaximized(containerApi.hasMaximizedGroup?.() ?? false);
+        }}
+      >
         <DropdownMenuTrigger asChild>
           <button
             type="button"
@@ -114,7 +128,7 @@ export const GroupActions = ({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={() =>
-                  maximized
+                  (containerApi.hasMaximizedGroup?.() ?? false)
                     ? containerApi.exitMaximizedGroup()
                     : group.api.maximize()
                 }
