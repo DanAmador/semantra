@@ -99,15 +99,53 @@ describe("PhonePanelSheet (spec §10)", () => {
     expect(region).not.toBeNull();
     expect(region?.getAttribute("aria-modal")).toBe("false");
     const tabs = within(region!).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Inspector", "Physics"]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Inspector", "Physics"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["", "Physics"]);
     expect(document.querySelector('[data-semantra-panel="physics"]')).not.toBeNull();
     expect(document.querySelector('[data-semantra-panel="node-details"]')).toBeNull();
 
     // Radix Tabs pick on mouseDown.
     fireEvent.mouseDown(within(region!).getByRole("tab", { name: "Inspector" }));
     expect(sheet().active).toBe("node-details");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Inspector", ""]);
     expect(document.querySelector('[data-semantra-panel="node-details"]')).not.toBeNull();
     expect(screen.getByText("Inspector body")).toBeTruthy();
+  });
+
+  it("with five Panels open, names only the active pill, keeps every tab named, and opens the Panels list from plus", () => {
+    render(<PhonePanelSheet />);
+    act(() => {
+      openPanel("datasets");
+      openPanel("connector-library");
+      openPanel("physics");
+      openPanel("hierarchy-explorer");
+      openPanel("node-details");
+    });
+
+    const region = dialog()!;
+    const tabs = within(region).getAllByRole("tab");
+    expect(tabs).toHaveLength(5);
+
+    const expectedNames = ["Datasets", "Connector library", "Physics", "Scene Queries", "Inspector"];
+    for (const name of expectedNames) {
+      const tab = within(region).getByRole("tab", { name });
+      expect(tab.className).toContain("min-h-[44px]");
+    }
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["", "", "", "", "Inspector"]);
+
+    // Switching to Scene Queries moves the visible short word ("Queries") to it and leaves the rest icon-only.
+    fireEvent.mouseDown(within(region).getByRole("tab", { name: "Scene Queries" }));
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["", "", "", "Queries", ""]);
+
+    // Plus button is an icon-only 44 px target that opens the Panels list.
+    const plus = within(region).getByRole("button", { name: "Panels" });
+    expect(plus.textContent).toBe("");
+    expect(plus.className).toContain("min-h-[44px]");
+    expect(plus.className).toContain("min-w-[44px]");
+    expect(within(region).getByRole("button", { name: "Close" }).className).toContain("min-h-[44px]");
+
+    fireEvent.click(plus);
+    expect(screen.getByRole("list", { name: "Panels to open" })).toBeTruthy();
   });
 
   it("lists the offered Panels under the Panels button, and picking one opens it", () => {
