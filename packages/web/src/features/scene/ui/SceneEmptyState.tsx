@@ -8,6 +8,7 @@ import { useCommandPaletteStore } from "@/features/command-palette/commandPalett
 import { ContinueSavedSceneOffer } from "@/features/scene/persistence/ContinueSavedSceneOffer";
 import { useRestoreProgressStore } from "@/features/scene/query-explorer/restoreProgressStore";
 import { useEmptySceneOfferSlot } from "@/features/scene/ui/emptySceneOfferSlot";
+import { useSceneObstructionsStore } from "@/features/shell/obstructions/sceneObstructions";
 import { useActiveJobs } from "@/features/workspace/hooks/useActiveJobs";
 import { usePointerCapability } from "@/shared/hooks/usePointerCapability";
 import { cn } from "@/shared/lib/utils";
@@ -18,6 +19,8 @@ import { cn } from "@/shared/lib/utils";
  * pop-up closes, and a card that flashes back in that gap is the bug (ticket 083).
  */
 const RUN_RELEASE_GRACE_MS = 300;
+const DEFAULT_BAR_CLEARANCE_PX = 64;
+const EMPTY_SCENE_PLACEHOLDER = "Search Wikidata, or type a command";
 
 interface SceneEmptyStateProps {
   sourceId: string;
@@ -110,24 +113,34 @@ export const SceneEmptyState = ({ sourceId }: SceneEmptyStateProps) => {
   if (heldForRun && !hadRun) setHadRun(true);
 
   const restoring = useRestoreProgressStore((s) => s.active);
+  const obstructions = useSceneObstructionsStore((s) => s.obstructions);
   const layout = resolveEmptyStateLayout(hasMaterializedNodes, restoring);
 
   if (layout === null || paletteOpen || dismissed || heldForRun) return null;
 
+  const hasMeasuredBars =
+    obstructions !== null && obstructions.height > 0 && obstructions.bottom > obstructions.top;
+  const topInset = hasMeasuredBars ? obstructions.top : DEFAULT_BAR_CLEARANCE_PX;
+  const bottomInset = hasMeasuredBars
+    ? Math.max(0, obstructions.height - obstructions.bottom)
+    : DEFAULT_BAR_CLEARANCE_PX;
+
   return (
-    // A short Scene scrolls the card inside itself (scene-ux R22).
+    // Stays between the top and bottom chrome bars at every width and scrolls inside itself when
+    // short (scene-ux R22, ui-audit/325).
     <div
+      style={{ top: topInset, bottom: bottomInset }}
       className={cn(
         // z-20: over the scene chrome (the zones root is z-10) but under every
         // portal (z-50: menus, Share, the cheatsheet) and the tour.
-        "pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4 py-4 transition-all duration-300"
+        "pointer-events-none absolute inset-x-0 z-20 flex items-center justify-center px-4 py-3 transition-all duration-300"
       )}
     >
       <section
         aria-live="polite"
         data-empty-state-layout={layout}
         className={cn(
-          "pointer-events-auto max-h-full w-full max-w-2xl overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-slate-950/40 p-6 text-slate-100 shadow-2xl shadow-black/50 backdrop-blur-xl transition-all duration-300",
+          "pointer-events-auto max-h-full w-full max-w-[34rem] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl shadow-black/15 backdrop-blur-xl transition-all duration-300",
           isActive ? "scale-100" : "scale-[0.99]"
         )}
       >
@@ -137,6 +150,7 @@ export const SceneEmptyState = ({ sourceId }: SceneEmptyStateProps) => {
             sourceId={activeSourceId}
             query={query}
             setQuery={setQuery}
+            placeholder={EMPTY_SCENE_PLACEHOLDER}
             // A finger's focus opens the keyboard over half the Scene: on a touch screen the
             // person taps the field when they want to type.
             autoFocus={!hadNodes && !hadRun && pointerCapability === "fine"}
@@ -146,8 +160,8 @@ export const SceneEmptyState = ({ sourceId }: SceneEmptyStateProps) => {
             onClose={() => setDismissed(true)}
           />
         </div>
-        {/* The two buttons `SceneDatasetDropTarget` portals in: the sample and the file picker. */}
-        <div ref={setOfferSlot} data-empty-scene-offer-slot="" className="mt-4 empty:hidden" />
+        {/* The examples, Import and tour link `SceneDatasetDropTarget` portals in. */}
+        <div ref={setOfferSlot} data-empty-scene-offer-slot="" className="mt-3 empty:hidden" />
       </section>
     </div>
   );

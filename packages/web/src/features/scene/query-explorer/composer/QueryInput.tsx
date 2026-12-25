@@ -136,6 +136,8 @@ export interface QueryInputProps {
   /** Hand the text to the query planner; with it, an Ask button sits at the input's end. */
   onAsk?: () => void;
   isAsking?: boolean;
+  /** Signal focus ring for the empty Scene's card; the pop-up palette keeps its default look. */
+  focusTone?: "default" | "signal";
 }
 
 export const QueryInput = ({
@@ -147,6 +149,7 @@ export const QueryInput = ({
   ghost,
   onAsk,
   isAsking = false,
+  focusTone = "default",
 }: QueryInputProps) => {
   const renderNode = (node: RenderNode): ReactNode => {
     if (node.kind === "group") {
@@ -228,11 +231,22 @@ export const QueryInput = ({
 
   return (
     <div
+      data-focus-tone={focusTone}
       className={cn(
-        "rounded-xl border bg-slate-900/60 transition-colors",
-        state.focused
-          ? "border-violet-500/60 shadow-[0_0_0_1px_rgba(139,92,246,0.25)]"
-          : "border-slate-800"
+        "rounded-xl border transition-colors",
+        focusTone === "signal"
+          ? cn(
+              "bg-background/60",
+              state.focused
+                ? "border-ring ring-2 ring-ring/20"
+                : "border-border"
+            )
+          : cn(
+              "bg-slate-900/60",
+              state.focused
+                ? "border-violet-500/60 shadow-[0_0_0_1px_rgba(139,92,246,0.25)]"
+                : "border-slate-800"
+            )
       )}
     >
       <div
@@ -246,26 +260,31 @@ export const QueryInput = ({
         <Search
           className={cn(
             "mt-1 h-3.5 w-3.5 shrink-0 transition-colors",
-            state.focused ? "text-violet-300" : "text-slate-500"
+            focusTone === "signal"
+              ? "text-muted-foreground"
+              : state.focused
+                ? "text-violet-300"
+                : "text-slate-500"
           )}
         />
         <div className="relative min-w-0 flex-1">
           <div
             aria-hidden
             className={cn(
-              "pointer-events-none absolute inset-0 overflow-hidden text-slate-200",
+              "pointer-events-none absolute inset-0 overflow-hidden",
+              focusTone === "signal" ? "text-foreground" : "text-slate-200",
               FLOW
             )}
           >
             {state.value === "" ? (
-              <span className="text-slate-600">
+              <span className={focusTone === "signal" ? "text-muted-foreground" : "text-slate-600"}>
                 {placeholder ??
                   "Build a query: type or pick parts (kind:Person, +1 neighbor, not (selected))"}
               </span>
             ) : (
               state.renderTree.map(renderNode)
             )}
-            {ghost && <span className="text-slate-600">{ghost}</span>}
+            {ghost && <span className={focusTone === "signal" ? "text-muted-foreground" : "text-slate-600"}>{ghost}</span>}
             {"\u200B"}
           </div>
           <textarea
@@ -280,7 +299,8 @@ export const QueryInput = ({
             onFocus={() => state.setFocused(true)}
             onBlur={() => state.setFocused(false)}
             className={cn(
-              "relative block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-transparent caret-violet-300 focus:outline-none focus:ring-0",
+              "relative block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-transparent focus:outline-none focus:ring-0",
+              focusTone === "signal" ? "caret-foreground" : "caret-violet-300",
               FLOW
             )}
           />
