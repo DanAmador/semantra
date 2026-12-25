@@ -1,6 +1,7 @@
 // packages/obsidian-e2e/scripts/browserServer.mjs
 // Serves the stand-in for Obsidian (../browser) on this computer only: its page, a build of the plugin, and a vault's notes.
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { basename, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,34 +37,44 @@ const obsidianFiles = (cache) => {
   };
 };
 
-const vaultJson = (vault) => {
-  const files = readdirSync(vault, { recursive: true })
-    .map((path) => path.replaceAll("\\", "/"))
-    .filter((path) => /\.(md|canvas)$/.test(path) && !path.startsWith("."))
-    .map((path) => {
-      const { mtimeMs, birthtimeMs } = statSync(join(vault, path));
-      return { path, text: readFileSync(join(vault, path), "utf8"), mtime: Math.round(mtimeMs), ctime: Math.round(birthtimeMs) };
-    });
-  return Buffer.from(JSON.stringify({ name: basename(vault), files }));
+/**
+ * Answers with the vault's notes as they are on disk. Opening a file can take 5 ms on a computer that scans each one,
+ * which on 5,000 notes is half a minute a page load: notes are read side by side, and again only once their date changes.
+ */
+const vaultReader = (vault) => {
+  const kept = new Map();
+  const readNote = async (path) => {
+    const { mtimeMs, birthtimeMs } = await stat(join(vault, path));
+    const known = kept.get(path);
+    if (known?.mtimeMs !== mtimeMs) kept.set(path, { mtimeMs, text: await readFile(join(vault, path), "utf8") });
+    return { path, text: kept.get(path).text, mtime: Math.round(mtimeMs), ctime: Math.round(birthtimeMs) };
+  };
+  return async () => {
+    const paths = (await readdir(vault, { recursive: true })).map((path) => path.replaceAll("\\", "/")).filter((path) => /\.(md|canvas)$/.test(path) && !path.startsWith("."));
+    return Buffer.from(JSON.stringify({ name: basename(vault), files: await Promise.all(paths.map(readNote)) }));
+  };
 };
 
 /** @returns {Promise<{ url: string, close(): void }>} */
 export const serveStandIn = async ({ vault, edition, cache, port = 0 }) => {
   const fromObsidian = obsidianFiles(cache);
   const plugin = here(`../../obsidian-plugin/dist/${edition}/`);
+  const readVault = vaultReader(vault);
+  // The slow first read, done before any page waits for it.
+  await readVault();
   const own = (name) => readFileSync(here(`../browser/${name}`));
   const answer = (path) => {
     if (path === "/") return own("page.html");
     if (["/page.css", "/standIn.js", "/vaultIndex.js"].includes(path)) return own(path.slice(1));
     if (["/main.js", "/styles.css", "/manifest.json"].includes(path)) return readFileSync(join(plugin, path));
-    if (path === "/vault.json") return vaultJson(vault);
+    if (path === "/vault.json") return readVault();
     if (path === "/app.css") return fromObsidian(path) ?? own("fallback.css");
     return /^\/(public|lib)\//.test(path) ? fromObsidian(path) : null;
   };
-  const server = createServer((request, response) => {
+  const server = createServer(async (request, response) => {
     const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     try {
-      const body = answer(path);
+      const body = await answer(path);
       response.writeHead(body ? 200 : 404, { "content-type": TYPES[extname(path) || ".html"] ?? "application/octet-stream", "cache-control": "no-store" });
       response.end(body ?? "");
     } catch (error) {

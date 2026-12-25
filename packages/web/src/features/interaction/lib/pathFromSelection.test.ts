@@ -4,6 +4,7 @@ import {
   canMakePath,
   createPathFromParts,
   createPathFromSelection,
+  finishPathAtGroup,
   runPathFromSelection,
 } from "./pathFromSelection";
 
@@ -13,10 +14,13 @@ import { setLiveGrouping } from "@/entities/query/command/groupingCommands";
 import { byId, inGroup } from "@/entities/query/model/derivedQuery";
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { collapseGroup } from "@/features/interaction/lib/groupFold";
 import { useInteractivePathStore } from "@/features/interaction/state/interactivePathStore";
 import { clearSelection, selectNode } from "@/features/interaction/state/selectionActions";
 import { evaluateTraversal } from "@/features/scene/derivation/evaluateTraversal";
 import { groupingMembershipFor } from "@/features/scene/derivation/groupings/activeGroupings";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 
 vi.mock("sonner", () => ({ toast: vi.fn() }));
 
@@ -143,5 +147,50 @@ describe("a path made from the selection", () => {
     runPathFromSelection(brain);
     expect(useInteractivePathStore.getState().isActive).toBe(false);
     expect(pathQueries().map((query) => query.label)).toEqual(["Path: Frame → Wheel"]);
+  });
+});
+
+describe("a path and collapsed Groups (semantra/obsidian-launch/320)", () => {
+  afterEach(() => setHost(browserHost));
+
+  const collapsedFront = () => {
+    const spec = { keys: [{ kind: "field" as const, field: "side" }] };
+    const line = setLiveGrouping(spec);
+    const front = groupingMembershipFor(brain, spec).membership.groups.find((group) => group.label === "front")!;
+    expect(collapseGroup(line.id, front.id)).not.toBeNull();
+    const fold = () => useNamedQueryStore.getState().queries.find((query) => query.id === line.id)!.producer;
+    return { line, front, fold };
+  };
+  const frameToWheel = () =>
+    createPathFromParts(brain, [
+      { kind: "node", nodeIds: ["frame"] },
+      { kind: "node", nodeIds: ["wheel"] },
+    ]);
+
+  it("opens a collapsed Group the path runs through, in Obsidian's pane", async () => {
+    setHost({ ...browserHost, preferredLayout: "thin" });
+    const { fold } = collapsedFront();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    frameToWheel();
+    await vi.waitFor(() => expect((fold() as { fold?: unknown }).fold ?? null).toBeNull());
+  });
+
+  it("leaves the Group collapsed in the web app, which draws a path's notes anyway", async () => {
+    const { front, fold } = collapsedFront();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    frameToWheel();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect((fold() as { fold?: { shut?: string[] } }).fold?.shut).toEqual([front.id]);
+  });
+
+  it("ends a waiting path at a Group, leaving it open", async () => {
+    setHost({ ...browserHost, preferredLayout: "thin" });
+    useInteractivePathStore.getState().activate("wheel");
+    const spec = { keys: [{ kind: "field" as const, field: "side" }] };
+    const line = setLiveGrouping(spec);
+    const front = groupingMembershipFor(brain, spec).membership.groups.find((group) => group.label === "front")!;
+    finishPathAtGroup(brain, { name: "Front", memberIds: ["frame", "fork", "saddle"], groupingQueryId: line.id, groupId: front.id });
+    expect(pathQueries().map((query) => query.label)).toEqual(["Path: Wheel → Front"]);
+    expect(useInteractivePathStore.getState().isActive).toBe(false);
   });
 });

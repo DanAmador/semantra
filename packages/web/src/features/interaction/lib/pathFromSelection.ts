@@ -6,6 +6,7 @@ import { queryHandleSet } from "@/entities/query/lib/queryHelpers";
 import { byId, inGroup, pathThrough, type Source } from "@/entities/query/model/derivedQuery";
 import { slugifyHandle, uniqueHandle } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { openGroupsHolding } from "@/features/interaction/lib/groupFold";
 import { useInteractivePathStore } from "@/features/interaction/state/interactivePathStore";
 import { getActiveSelectedIds } from "@/features/interaction/state/selectedIds";
 import { selectNode } from "@/features/interaction/state/selectionActions";
@@ -95,6 +96,7 @@ export const createPathFromParts = (
     labelsEnabled: true,
     producer: { kind: "pipeline", source: pathThrough(stops, avoid), effectors: [] },
   });
+  openGroupsHolding(resolvePathRoute(brain, pathThrough(stops, avoid)).nodes);
   return id;
 };
 
@@ -110,6 +112,27 @@ export const finishPathAt = (brain: GraphologyBrain, targetId: string): void => 
   createPathFromParts(brain, [
     { kind: "node", nodeIds: [startNodeId] },
     { kind: "node", nodeIds: [targetId] },
+  ]);
+  deactivate();
+};
+
+/** The waiting path's end is this Group, by a click on its ground or, in Obsidian, on its name. */
+export const finishPathAtGroup = (
+  brain: GraphologyBrain,
+  group: { name: string; memberIds: readonly string[]; groupingQueryId?: string; groupId?: string },
+): void => {
+  const { startNodeId, deactivate } = useInteractivePathStore.getState();
+  if (!startNodeId) return;
+  createPathFromParts(brain, [
+    { kind: "node", nodeIds: [startNodeId] },
+    {
+      kind: "group",
+      label: group.name,
+      nodeIds: [...group.memberIds],
+      ...(group.groupingQueryId !== undefined && group.groupId !== undefined
+        ? { groupingQueryId: group.groupingQueryId, groupId: group.groupId }
+        : {}),
+    },
   ]);
   deactivate();
 };

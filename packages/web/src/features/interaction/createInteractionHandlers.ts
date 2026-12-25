@@ -10,6 +10,7 @@ import { createPathLabelController } from "@/features/interaction/domains/pathLa
 import { CameraFocusHandler } from "@/features/interaction/handlers/CameraFocusHandler";
 import { ContextMenuHandler } from "@/features/interaction/handlers/ContextMenuHandler";
 import { ExploreHandler } from "@/features/interaction/handlers/ExploreHandler";
+import { FoldEchoHandler } from "@/features/interaction/handlers/FoldEchoHandler";
 import { GraphReorderHandler } from "@/features/interaction/handlers/GraphReorderHandler";
 import { GroupSelectHandler } from "@/features/interaction/handlers/GroupSelectHandler";
 import { HoverHandler } from "@/features/interaction/handlers/HoverHandler";
@@ -154,6 +155,9 @@ export const createInteractionHandlers = (deps: HandlerDependencies) => {
     // that while armed it hard-consumes canvas drags before node-drag / camera;
     // not armed it no-ops in canHandle and the drag falls through untouched.
     marquee: createMarqueeSelectHandler(deps),
+
+    // Ahead of every click handler: the second half of a double click that folded a Group does nothing.
+    foldEcho: new FoldEchoHandler(),
 
     // Registered FIRST so it intercepts node/background clicks while a path
     // gesture is live, before SelectionHandler / SelectionClearHandler.

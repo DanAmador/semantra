@@ -42,6 +42,8 @@ import { useHoverStore } from "@/entities/brain/store/hoverStore";
 import { useQueryProjection } from "@/entities/query/lib/useQueryProjection";
 import { activeSequenceOf, useSequenceStore } from "@/entities/query/store/sequenceStore";
 import { clickCollects, collapseGroup, toggleGroupByClick } from "@/features/interaction/lib/groupFold";
+import { isPathEndFieldUp } from "@/features/interaction/lib/pathEndWait";
+import { finishPathAtGroup } from "@/features/interaction/lib/pathFromSelection";
 import { getHost } from "@/shared/host/currentHost";
 import { selectGroup } from "@/features/interaction/lib/selectGroup";
 import { useInteractionHubStore } from "@/features/interaction/state/interactionHubStore";
@@ -518,6 +520,11 @@ const TerritoriesRenderer = ({ reach, outline, hidden, groupColors }: Territorie
       // the Group as the next part of the selection, for a path to it) and frames them.
       const group = territoryGroupFor(model, entry.target);
       const known = group ? { groupingQueryId: group.groupingQueryId, groupId: group.groupId } : {};
+      // While Obsidian's path waits for its end, a name is an end like its ground, and folds nothing.
+      if (isPathEndFieldUp()) {
+        finishPathAtGroup(brain, { name: group?.name ?? entry.text, memberIds: ids, ...known });
+        return;
+      }
       const collect = clickCollects(event);
       if (!collect && group && toggleGroupByClick(group.groupingQueryId, group.groupId, event.detail)) return;
       selectGroup(brain, { name: group?.name ?? entry.text, memberIds: ids, ...known }, { collect });

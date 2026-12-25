@@ -27,6 +27,8 @@ let server;
 export const config = {
   ...obsidian,
   services: [],
+  // On 5,000 notes a click that draws the whole vault can hold the page for minutes: asked twice, it misses.
+  connectionRetryTimeout: 300_000,
   capabilities: [
     {
       browserName: "chrome",
@@ -47,7 +49,7 @@ export const config = {
       if (!(await browser.execute((one) => window.app.commands.executeCommandById(one), id))) throw new Error(`The command ${id} did not run.`);
     });
     await browser.url(process.env.SEMANTRA_E2E_URL);
-    await browser.$("body[data-stand-in-ready]").waitForExist({ timeoutMsg: "The stand-in for Obsidian did not start the plugin." });
+    await browser.$("body[data-stand-in-ready]").waitForExist({ timeout: 100_000, timeoutMsg: "The stand-in for Obsidian did not start the plugin." });
   },
   // A part of Obsidian the stand-in lacks breaks the plugin quietly: named here, next to the failure it caused.
   afterTest: async (test, context, result) => {

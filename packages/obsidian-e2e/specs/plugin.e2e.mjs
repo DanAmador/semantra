@@ -750,7 +750,11 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     return names;
   };
 
-  const click = ({ x, y }) => browser.action("pointer").move({ x, y, origin: "viewport" }).pause(200).down({ button: 0 }).up({ button: 0 }).perform();
+  const click = ({ x, y }, times = 1) => {
+    let pointer = browser.action("pointer").move({ x, y, origin: "viewport" }).pause(200);
+    for (let n = 0; n < times; n++) pointer = pointer.down({ button: 0 }).up({ button: 0 }).pause(50);
+    return pointer.perform();
+  };
 
   /** The middle of a Group's name, once it is in the window and has stopped moving with the graph. */
   const restingName = async (name) => {
@@ -795,13 +799,13 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
   /**
    * Clicks the collapsed Group's written name, "Name · count", above its hub. The name is drawn on the
    * graph's canvas, so it has no element: the points tried are well to either side of the hub, where only
-   * the name, much wider than the hub, can answer.
+   * the name, much wider than the hub, can answer. `times` 2 is a double click.
    */
-  const clickHubName = async (expanded) => {
+  const clickHubName = async (expanded, times = 1) => {
     const hub = await findHub();
     for (const up of [22, 28, 16, 34]) {
       for (const aside of [28, -28]) {
-        await click({ x: hub.x + aside, y: hub.y - up });
+        await click({ x: hub.x + aside, y: hub.y - up }, times);
         const done = await browser
           .waitUntil(async () => expanded(await browser.execute(groupNames)), { timeout: BIG ? 10_000 : 3_000 })
           .then(() => true, () => false);
@@ -851,6 +855,18 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     // A click on a name selects nothing, so no selection bar comes up.
     assert.equal(await $(".semantra-root").$("button*=Inspect").isDisplayed(), false, "A click on a Group's name selected a note.");
     await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "group-expanded.png"));
+
+    // A double click on the collapsed name opens the Group once, and its second click selects nothing. On 28
+    // notes only: the driver presses again after the page has handled the first click, which on 5,000 is too late
+    // to be a double click. A mouse's second press is stamped when it is made.
+    if (!BIG) {
+      await click(await restingName(name));
+      await namesBecome(others, `${name} did not collapse again.`);
+      await clickHubName(shows, 2);
+      await namesBecome(shows, `A double click did not expand ${name}.`);
+      await browser.pause(1_000);
+      assert.equal(await $(".semantra-root").$("button*=Inspect").isDisplayed(), false, "A double click on a collapsed Group's name selected a note.");
+    }
 
     await fromGraphMenu("Collapse all");
     await namesBecome((names) => names.length === 0, "Collapse all left Groups open.");

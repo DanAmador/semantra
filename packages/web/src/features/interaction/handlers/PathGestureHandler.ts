@@ -3,10 +3,9 @@ import { useCommandPaletteStore } from "@/features/command-palette/commandPalett
 import type { AllIntents } from "@/features/interaction/intents";
 import type { InteractionHandler } from "@/features/interaction/InteractionRegistry";
 import { isPathEndFieldUp } from "@/features/interaction/lib/pathEndWait";
-import { createPathFromParts, finishPathAt } from "@/features/interaction/lib/pathFromSelection";
+import { finishPathAt, finishPathAtGroup } from "@/features/interaction/lib/pathFromSelection";
 import { useInteractivePathStore } from "@/features/interaction/state/interactivePathStore";
 import { selectNode } from "@/features/interaction/state/selectionActions";
-import type { SelectionPart } from "@/features/interaction/state/selectionParts";
 import { useTerritoryHoverStore } from "@/features/scene/graph/view/Graph/Territories/territoryHoverStore";
 
 /**
@@ -58,20 +57,7 @@ export class PathGestureHandler implements InteractionHandler {
 
       const territoryGroup = useTerritoryHoverStore.getState().hover?.group;
       if (territoryGroup) {
-        const brain = useGraphStore.getState().brain;
-        const groupPart: SelectionPart = {
-          kind: "group",
-          label: territoryGroup.name,
-          nodeIds: territoryGroup.memberIds,
-          ...(territoryGroup.groupingQueryId !== undefined && territoryGroup.groupId !== undefined
-            ? { groupingQueryId: territoryGroup.groupingQueryId, groupId: territoryGroup.groupId }
-            : {}),
-        };
-        createPathFromParts(brain, [
-          { kind: "node", nodeIds: [startNodeId] },
-          groupPart,
-        ]);
-        deactivate();
+        finishPathAtGroup(useGraphStore.getState().brain, territoryGroup);
         return true;
       }
 

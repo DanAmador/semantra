@@ -6,6 +6,7 @@ import { liveGroupingLine } from "@/entities/query/command/groupingCommands";
 import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
 import { foldWithGroup } from "@/entities/query/model/grouping";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { isFoldEcho, markFoldClick } from "@/features/interaction/lib/foldEcho";
 import { useSelectionToolStore } from "@/features/interaction/state/selectionToolStore";
 import { foldPlan } from "@/features/scene/derivation/fold/foldPlan";
 import { foldSourceOf } from "@/features/scene/derivation/fold/foldSource";
@@ -109,12 +110,42 @@ export const expandGroup = (groupingQueryId: string, groupId: string): boolean =
 };
 
 /**
+ * In a host's pane, where a folded member is not drawn: opens every folded Group holding one of
+ * `nodeIds`, in one step, so a new path shows and names each note it runs through.
+ */
+export const openGroupsHolding = (nodeIds: Iterable<string>): void => {
+  if (getHost().preferredLayout !== "thin") return;
+  const { brain } = useGraphStore.getState();
+  const queries = useNamedQueryStore.getState().queries;
+  const line = liveGroupingLine(queries);
+  const fold = line?.producer.fold;
+  if (!line || line.enabled === false || !fold) return;
+  const { keys, scope } = line.producer;
+  const { hierarchy } = foldHierarchyOf(brain, { keys, ...(scope ? { scope } : {}) }, queries);
+  let next: ReturnType<typeof foldWithGroup> = fold;
+  for (const nodeId of nodeIds) {
+    for (const groupId of hierarchy.chainOf(nodeId)) {
+      const byLayer = fold.layer >= hierarchy.rungOf(groupId);
+      const folded = next?.shut?.includes(groupId) || (byLayer && !next?.open?.includes(groupId));
+      if (folded) next = foldWithGroup(next, groupId, byLayer ? "open" : "clear");
+    }
+  }
+  if (next !== fold) void writeFold(line.id, next);
+};
+
+/**
  * Whether a click on a Group's name or legend row collects it: Shift, Ctrl or ⌘, or the armed
  * Select tool, which SelectionHandler also reads as a modifier. Such a click adds the Group as the
  * next part of the selection, and its double click folds nothing.
  */
 export const clickCollects = (event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): boolean =>
   event.shiftKey || event.ctrlKey || event.metaKey || useSelectionToolStore.getState().tool === "select";
+
+/** Marks a click that folded or opened a Group, so the rest of its double click does nothing. */
+const marked = (took: boolean): boolean => {
+  if (took) markFoldClick();
+  return took;
+};
 
 /**
  * In a host's pane (Obsidian) a plain click on a Group's name or legend row collapses that Group or
@@ -124,7 +155,9 @@ export const clickCollects = (event: { shiftKey: boolean; ctrlKey: boolean; meta
  */
 export const toggleGroupByClick = (groupingQueryId: string, groupId: string, clicks: number): boolean =>
   getHost().preferredLayout === "thin" &&
-  (clicks > 1 || collapseGroup(groupingQueryId, groupId) !== null || expandGroup(groupingQueryId, groupId));
+  (clicks > 1 ||
+    isFoldEcho() ||
+    marked(collapseGroup(groupingQueryId, groupId) !== null || expandGroup(groupingQueryId, groupId)));
 
 /**
  * A collapsed Group's name in a host's pane is its hub's label, so a plain click on a hub or its name
@@ -137,4 +170,4 @@ export const expandHubByClick = (
 ): boolean =>
   getHost().preferredLayout === "thin" &&
   !clickCollects({ shiftKey: modifiers.shift, ctrlKey: modifiers.ctrl, metaKey: modifiers.meta }) &&
-  expandHub(brain, nodeId);
+  marked(expandHub(brain, nodeId));
