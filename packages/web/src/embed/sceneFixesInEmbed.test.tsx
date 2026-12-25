@@ -208,7 +208,7 @@ describe("the host vault's Dataset in the embed (093)", () => {
     await waitFor(() => expect(presentHostVaultDatasetId()).not.toBeNull());
     expect(useGraphStore.getState().brain.graph.order).toBe(0);
 
-    const whole = await screen.findByRole("button", { name: VAULT_START_COPY.wholeVault(2) });
+    const whole = await screen.findByRole("button", { name: VAULT_START_COPY.allNotes(2) });
     await waitFor(() => expect(whole.hasAttribute("disabled")).toBe(false));
     fireEvent.click(whole);
     await waitFor(() => expect(useGraphStore.getState().brain.graph.order).toBeGreaterThan(0));

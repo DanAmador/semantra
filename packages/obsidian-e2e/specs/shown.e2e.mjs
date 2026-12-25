@@ -62,7 +62,7 @@ const startOver = async () => {
   await browser.executeObsidian(({ app }, type) => app.saveLocalStorage(`${type}:shown`, null), viewType);
   await reload();
   await openPane();
-  await browser.waitUntil(() => browser.execute(() => /· \d+ notes/.test(document.querySelector("[data-vault-start-card]")?.textContent ?? "")), {
+  await browser.waitUntil(() => browser.execute(() => /\d+ notes/.test(document.querySelector("[data-vault-start-card]")?.textContent ?? "")), {
     timeout: 60_000,
     timeoutMsg: "The start card never counted the notes.",
   });
