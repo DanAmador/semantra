@@ -77,3 +77,33 @@
   outline: 2px solid hsl(var(--ring));
   outline-offset: -2px;
 }
+
+/* Thin Layout's side rail: 40 px square icon-only tabs with no close mark (ui-audit/326). */
+.dockview-theme-semantra .dv-tabs-and-actions-container:has([data-thin-rail-tab]) {
+  --dv-tabs-and-actions-container-height: 40px;
+}
+
+.dockview-theme-semantra .dv-tabs-and-actions-container.dv-groupview-header-vertical:has([data-thin-rail-tab]) {
+  width: 40px;
+}
+
+.dockview-theme-semantra .dv-tab:has([data-thin-rail-tab]) {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.dockview-theme-semantra .dv-tab .dv-default-tab[data-thin-rail-tab] {
+  writing-mode: horizontal-tb;
+  justify-content: center;
+}
+
+.dockview-theme-semantra .dv-tab .dv-default-tab[data-thin-rail-tab] .dv-default-tab-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-grow: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
