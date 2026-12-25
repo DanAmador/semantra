@@ -15,6 +15,7 @@ import { HOST_DROP_COPY, useHostDrop } from "@/features/host-vault/useHostDrop";
 import { usePanelVisible } from "@/features/scene/dock/panelCommands";
 import { useSceneSessionStore } from "@/features/scene/state/sceneSessionStore";
 import { useEmptySceneOfferSlot } from "@/features/scene/ui/emptySceneOfferSlot";
+import { startDemoTour, useTourOffered } from "@/features/tour/TourInvitation";
 import { useIsPhone } from "@/shared/hooks/useIsPhone";
 
 /** Does this box overlap the Scene's frame? */
@@ -73,6 +74,7 @@ export const SceneDatasetDropTarget = () => {
   // The empty Scene's card holds the offer: it hands over its slot only while it shows, so the offer
   // goes with it once anything is loaded, and while the palette's pop-up (ticket 071) is open.
   const offerSlot = useEmptySceneOfferSlot((s) => s.slot);
+  const tourOffered = useTourOffered();
 
   const importer = useGraphImport();
   const [dragging, setDragging] = useState(false);
@@ -123,11 +125,25 @@ export const SceneDatasetDropTarget = () => {
 
       {offerSlot
         ? createPortal(
-            <section aria-label="Bring your own graph" className="flex flex-col gap-3 text-foreground">
+            <div role="region" aria-label="Bring your own graph" className="flex flex-col gap-3 text-foreground">
               {/* The map of math first: one press, no file, the demo's way in (lean-math map). */}
               <MapOfMathCard importer={importer} onOpened={announceImported} />
-              <ImportGraphActions importer={importer} onImported={announceImported} />
-            </section>,
+              <ImportGraphActions
+                importer={importer}
+                onImported={announceImported}
+                trailing={
+                  tourOffered ? (
+                    <button
+                      type="button"
+                      onClick={() => startDemoTour()}
+                      className="ml-auto rounded-sm text-caption text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Take the tour
+                    </button>
+                  ) : null
+                }
+              />
+            </div>,
             offerSlot,
           )
         : null}
