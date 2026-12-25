@@ -151,6 +151,9 @@ export const mostUsedDeclarations = (graph: CompactGraph, count: number = LEAN_P
 export const LEAN_READY_MAPPING: ReadyMapping = {
   id: "lean",
   name: "Lean",
+  // An area of the Map of math is drawn by its theorems, its sub-areas' included (#276): "Analysis"
+  // itself holds none. All of Mathlib (a proof map) has no such nodes and sizes by links.
+  nodeSize: { property: "theorems", over: MAP_OF_MATH_PART_OF },
   // Proof maps (.ndjson) are indexed directly (`isProofMapFileName`); this shape matches the
   // bundled Map of math JSON (`tools/lean-proofmap/scripts/map_of_math.py`) so both the Lean
   // entry's sample button and a plain drop or reload restore read it with Lean.

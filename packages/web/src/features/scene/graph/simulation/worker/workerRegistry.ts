@@ -32,7 +32,7 @@ import { createLocalQueryTugForce } from "@/features/scene/graph/simulation/forc
 import { createOriginAlignmentForce } from "@/features/scene/graph/simulation/forces/originAlignmentForce";
 import { createSemanticShellFieldForce } from "@/features/scene/graph/simulation/forces/semanticShellFieldForce";
 import type { SimulationLink, SimulationNode } from "@/features/scene/graph/simulation/state/simulationStore";
-import { nodeDotRadius } from "@/features/scene/graph/view/Graph/Nodes/nodeConstants";
+import { NODE_GEOMETRY_RADIUS, nodeDotRadius } from "@/features/scene/graph/view/Graph/Nodes/nodeConstants";
 import type { GravitySinkDescriptor , SemanticShellSinkDescriptor } from "@/shared/types/forces";
 
 /** Resolve gravity sinks from params (same logic as defaultRegistry, Worker-safe). */
@@ -188,13 +188,21 @@ const createLinkForce = (params: LinkForceParams, ctx: ForceRuntimeContext) => {
   });
 };
 
-/** A node's collide radius: the base times its scale, and with `dotFloor` never less than that many times its dot. */
+/** Room kept around a dot sized by a count (#276), beyond its own radius. */
+const COUNTED_DOT_GAP = 3;
+
+/**
+ * A node's collide radius: the base times its scale, and with `dotFloor` never less than that many times its dot.
+ * A dot drawn by a count (`counted`, its scale; #276) keeps its own radius and a gap: salience never boosts it.
+ */
 export const collideRadiusOf = (
   params: Pick<CollideForceParams, "radiusBase" | "dotFloor">,
   nodeScale: number,
   links: number,
+  counted = 0,
 ): number => {
   const base = nodeScale * params.radiusBase;
+  if (counted > 0) return Math.max(base, NODE_GEOMETRY_RADIUS * counted + COUNTED_DOT_GAP);
   return params.dotFloor ? Math.max(base, params.dotFloor * nodeDotRadius(links)) : base;
 };
 
@@ -219,7 +227,10 @@ export const createWorkerForceRegistry = (): ForceRegistry => {
   registry.set(D3_FORCE_TYPES.COLLIDE, {
     createForce: (params: CollideForceParams, ctx) =>
       createGridCollideForce<SimulationNode>()
-        .radius((node) => collideRadiusOf(params, ctx.getNodeScale?.(node) ?? 1, (node as { edgeCount?: number }).edgeCount ?? 0))
+        .radius((node) => {
+          const { edgeCount, countScale } = node as { edgeCount?: number; countScale?: number };
+          return collideRadiusOf(params, ctx.getNodeScale?.(node) ?? 1, edgeCount ?? 0, countScale);
+        })
         .strength(params.strength)
         .iterations(params.iterations),
   } as ForceDefinition);

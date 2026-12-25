@@ -1,6 +1,7 @@
 import { RECORDS_COPY } from "./recordsCopy";
 
 import { IMPORTED_DATASET_PROPERTY } from "@/entities/query/lib/importedConnector/datasetGraph";
+import { NODE_SIZE_SHARE_PROPERTY } from "@/entities/query/lib/importedConnector/nodeSizes";
 import { VIEW_WORDS } from "@/features/datasets/mapping/mappingView";
 
 /**
@@ -160,6 +161,7 @@ const STAMPED_NODE_FIELDS: ReadonlySet<string> = new Set([
   "externalId",
   "wikidataUrl",
   "extractedAttributes",
+  NODE_SIZE_SHARE_PROPERTY,
 ]);
 
 /**
