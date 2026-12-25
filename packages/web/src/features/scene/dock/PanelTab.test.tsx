@@ -9,7 +9,7 @@ import { buildPreset } from "./namedLayouts";
 import { SCENE_PANEL_ID, THIN_GROUP_ID } from "./panelIds";
 import type { PanelDefinition } from "./panelRegistry";
 import { PanelTab } from "./PanelTab";
-import { tabsFit, tabIcon, TAB_TITLES } from "./tabTitles";
+import { GROUP_ACTIONS_PX, tabsFit, tabIcon, TAB_TITLES } from "./tabTitles";
 
 beforeAll(() => {
   if (typeof globalThis.ResizeObserver === "undefined") {
@@ -23,33 +23,71 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-const makeHeaderProps = (overrides?: { id?: string; title?: string; groupId?: string; width?: number }) => {
+const makeHeaderProps = (overrides?: {
+  id?: string;
+  title?: string;
+  groupId?: string;
+  width?: number;
+  panels?: Array<{ id: string; title: string }>;
+  activePanelId?: string;
+}) => {
   const close = vi.fn();
   const dispose = vi.fn();
   const id = overrides?.id ?? "node-details";
   const title = overrides?.title ?? "Inspector";
   const groupId = overrides?.groupId ?? "desktop-group";
   const width = overrides?.width ?? 420;
+  const panels = overrides?.panels ?? [{ id, title }];
+  let activeId = overrides?.activePanelId ?? id;
+  const activeListeners: Array<() => void> = [];
+  const group = {
+    id: groupId,
+    width,
+    panels,
+    get activePanel() {
+      return panels.find((panel) => panel.id === activeId);
+    },
+    api: {
+      onDidActivePanelChange: (listener: () => void) => {
+        activeListeners.push(listener);
+        return { dispose };
+      },
+    },
+  };
   const props = {
     api: {
       id,
       title,
-      group: { id: groupId, width, panels: [{ id, title }] },
+      get isActive() {
+        return activeId === id;
+      },
+      group,
       close,
       onDidTitleChange: () => ({ dispose }),
       onDidDimensionsChange: () => ({ dispose }),
       onDidGroupChange: () => ({ dispose }),
+      onDidActiveChange: (listener: () => void) => {
+        activeListeners.push(listener);
+        return { dispose };
+      },
     },
     containerApi: {
       onDidLayoutChange: () => ({ dispose }),
     },
     params: {},
   } as unknown as IDockviewPanelHeaderProps;
-  return { props, close };
+  const setActivePanel = (nextId: string) => {
+    activeId = nextId;
+    activeListeners.forEach((listener) => listener());
+  };
+  return { props, close, setActivePanel };
 };
 
-describe("a Panel's tab is never cut mid-word (237)", () => {
-  it("at 240 px with three tabs the words give way to icons", () => {
+describe("a Panel's tab is never cut mid-word (237, ui-audit/328)", () => {
+  it("counts the real width of the two 32 px group action buttons", () => {
+    expect(GROUP_ACTIONS_PX).toBe(74);
+  });
+  it("at 240 px with three tabs the other words give way to icons", () => {
     expect(tabsFit(240, ["Inspector", "Queries", "Datasets"])).toBe(false);
   });
   it("a wide enough group keeps the words", () => {
@@ -59,6 +97,101 @@ describe("a Panel's tab is never cut mid-word (237)", () => {
     expect(tabIcon("datasets")).toBeDefined();
     expect(tabIcon("some-private-pack")).toBeDefined();
     expect(TAB_TITLES["connector-library"]).toBe("Library");
+  });
+
+  it("in a 240 px group of three Panels the front tab shows icon and word and the others their icon", () => {
+    const panels = [
+      { id: "datasets", title: "Datasets" },
+      { id: "connector-library", title: "Library" },
+      { id: "hierarchy-explorer", title: "Queries" },
+    ];
+    const tabs = panels.map((panel) =>
+      makeHeaderProps({
+        id: panel.id,
+        title: panel.title,
+        groupId: "narrow-group",
+        width: 240,
+        panels,
+        activePanelId: "hierarchy-explorer",
+      }),
+    );
+
+    const { container } = render(
+      <div>
+        {tabs.map((tab, index) => (
+          <div key={panels[index].id} data-testid={`tab-${panels[index].id}`}>
+            <PanelTab {...tab.props} />
+          </div>
+        ))}
+      </div>,
+    );
+
+    // Front tab ("Queries") shows icon + word.
+    const frontTab = container.querySelector<HTMLElement>('[data-testid="tab-hierarchy-explorer"]')!;
+    const frontContent = frontTab.querySelector<HTMLElement>(".dv-default-tab-content")!;
+    expect(frontContent.textContent).toBe("Queries");
+    expect(frontContent.querySelector("svg")).not.toBeNull();
+    expect(frontTab.querySelector("[data-icon-only-tab]")).toBeNull();
+
+    // Inactive tabs ("Datasets" and "Library") drop to icons only, with their name as tooltip and aria-label.
+    for (const [id, label] of [
+      ["datasets", "Datasets"],
+      ["connector-library", "Library"],
+    ]) {
+      const inactiveTab = container.querySelector<HTMLElement>(`[data-testid="tab-${id}"]`)!;
+      const content = inactiveTab.querySelector<HTMLElement>(".dv-default-tab-content")!;
+      expect(content.textContent).toBe("");
+      expect(content.querySelector("svg")).not.toBeNull();
+      expect(content.getAttribute("aria-label")).toBe(label);
+      expect(content.getAttribute("title")).toBe(label);
+      expect(inactiveTab.querySelector("[data-icon-only-tab]")).not.toBeNull();
+    }
+
+    // Switching the front Panel moves the word to the newly active tab.
+    act(() => {
+      tabs.forEach((tab) => tab.setActivePanel("datasets"));
+    });
+    expect(
+      container.querySelector('[data-testid="tab-datasets"] .dv-default-tab-content')?.textContent,
+    ).toBe("Datasets");
+    expect(
+      container.querySelector('[data-testid="tab-hierarchy-explorer"] .dv-default-tab-content')?.textContent,
+    ).toBe("");
+  });
+
+  it("in a real DockviewReact group of three Panels at 240 px, the front tab keeps icon and word", () => {
+    let dockApi: DockviewApi | null = null;
+    const Stub = () => <div />;
+    const components = {
+      datasets: Stub,
+      "connector-library": Stub,
+      "hierarchy-explorer": Stub,
+    };
+    const { container } = render(
+      <div style={{ width: 240, height: 400 }}>
+        <DockviewReact
+          theme={DOCK_THEME}
+          components={components}
+          defaultTabComponent={PanelTab}
+          onReady={({ api }) => {
+            dockApi = api;
+            api.layout(240, 400);
+            api.addPanel({ id: "datasets", component: "datasets", title: "Datasets" });
+            api.addPanel({ id: "connector-library", component: "connector-library", title: "Library" });
+            api.addPanel({ id: "hierarchy-explorer", component: "hierarchy-explorer", title: "Queries" });
+            api.layout(240, 400);
+          }}
+        />
+      </div>,
+    );
+
+    expect(dockApi).not.toBeNull();
+    const tabContents = [...container.querySelectorAll<HTMLElement>(".dv-default-tab-content")];
+    expect(tabContents).toHaveLength(3);
+    expect(tabContents.map((el) => el.textContent)).toEqual(["", "", "Queries"]);
+    expect(tabContents[0].getAttribute("aria-label")).toBe("Datasets");
+    expect(tabContents[1].getAttribute("aria-label")).toBe("Library");
+    expect(tabContents[2].querySelector("svg")).not.toBeNull();
   });
 });
 

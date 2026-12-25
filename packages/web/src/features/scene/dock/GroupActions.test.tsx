@@ -1,100 +1,187 @@
 // @vitest-environment jsdom
-import type { IDockviewHeaderActionsProps } from "dockview-react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { IDockviewHeaderActionsProps } from "dockview-react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GroupActions } from "./GroupActions";
 
-afterEach(cleanup);
-
-const props = (close: () => void) =>
-  ({
-    api: { location: { type: "grid" }, onDidLocationChange: () => ({ dispose() {} }) },
-    containerApi: {},
-    group: {
-      activePanel: { api: { close } },
-      api: { onDidActivePanelChange: () => ({ dispose() {} }) },
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
     },
-  }) as unknown as IDockviewHeaderActionsProps;
+  );
+});
 
-describe("GroupActions Close Panel", () => {
-  it("is a real focusable button that closes the active Panel", () => {
-    const close = vi.fn();
-    render(<GroupActions {...props(close)} />);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const makeProps = (overrides?: {
+  close?: () => void;
+  moveTo?: (opts: { position: string }) => void;
+  addFloatingGroup?: (group: unknown) => void;
+  maximize?: () => void;
+  exitMaximizedGroup?: () => void;
+  maximized?: boolean;
+  locationType?: string;
+  panels?: Array<{ id: string }>;
+}) => {
+  let location = overrides?.locationType ?? "grid";
+  const locationListeners: Array<() => void> = [];
+  const close = overrides?.close ?? vi.fn();
+  const moveTo = overrides?.moveTo ?? vi.fn();
+  const maximize = overrides?.maximize ?? vi.fn();
+  const exitMaximizedGroup = overrides?.exitMaximizedGroup ?? vi.fn();
+  const group = {
+    panels: overrides?.panels ?? [{ id: "hierarchy-explorer" }],
+    activePanel: { api: { close } },
+    api: {
+      onDidActivePanelChange: () => ({ dispose() {} }),
+      moveTo,
+      maximize,
+    },
+  };
+  const addFloatingGroup =
+    overrides?.addFloatingGroup ??
+    vi.fn(() => {
+      location = "floating";
+      locationListeners.forEach((listener) => listener());
+    });
+  const props = {
+    api: {
+      get location() {
+        return { type: location };
+      },
+      onDidLocationChange: (listener: () => void) => {
+        locationListeners.push(listener);
+        return { dispose() {} };
+      },
+    },
+    containerApi: {
+      addFloatingGroup,
+      hasMaximizedGroup: () => overrides?.maximized ?? false,
+      exitMaximizedGroup,
+    },
+    group,
+  } as unknown as IDockviewHeaderActionsProps;
+  return { props, group, close, moveTo, addFloatingGroup, maximize, exitMaximizedGroup };
+};
+
+describe("GroupActions bar (ui-audit/328)", () => {
+  it("renders only the 32 px Panel actions menu button and Close Panel button on the bar", () => {
+    const { props } = makeProps();
+    render(<GroupActions {...props} />);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Panel actions",
+      "Close Panel",
+    ]);
+    for (const button of buttons) {
+      expect(button.className).toContain("h-8");
+      expect(button.className).toContain("w-8");
+    }
+    expect(buttons[0].getAttribute("aria-haspopup")).toBe("menu");
+  });
+
+  it("renders nothing on an edge group", () => {
+    const { props } = makeProps({ locationType: "edge" });
+    const { container } = render(<GroupActions {...props} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("closes the active Panel from the keyboard-focusable Close Panel button", () => {
+    const { props, close } = makeProps();
+    render(<GroupActions {...props} />);
     const button = screen.getByRole("button", { name: "Close Panel" });
     expect(button.tagName).toBe("BUTTON");
     expect(button.getAttribute("type")).toBe("button");
     expect(button.tabIndex).toBe(0);
     button.focus();
     expect(document.activeElement).toBe(button);
-    fireEvent.click(button); // a native button turns Enter into this click
+    fireEvent.click(button);
     expect(close).toHaveBeenCalledOnce();
   });
 });
 
-describe("GroupActions Dock", () => {
-  it("floats Scene Queries, then docks it on the left, its own side", () => {
-    let location = "grid";
-    const listeners: Array<() => void> = [];
-    const moveTo = vi.fn();
-    const group = {
+describe("GroupActions menu and keyboard interaction (ui-audit/328)", () => {
+  it("opens from the keyboard, lists Float, the three moves and Maximise (no pop-out), and closes on Escape", () => {
+    const { props } = makeProps();
+    render(<GroupActions {...props} />);
+    const trigger = screen.getByRole("button", { name: "Panel actions" });
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Float",
+      "Move left",
+      "Move right",
+      "Move down",
+      "Maximise",
+    ]);
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("floats Scene Queries via the menu, then docks it on the left, its own side", () => {
+    const { props, group, addFloatingGroup, moveTo } = makeProps({
       panels: [{ id: "hierarchy-explorer" }],
-      activePanel: undefined,
-      api: { onDidActivePanelChange: () => ({ dispose() {} }), moveTo },
-    };
-    const addFloatingGroup = vi.fn(() => {
-      location = "floating";
-      listeners.forEach((l) => l());
     });
-    render(
-      <GroupActions
-        {...({
-          api: {
-            get location() {
-              return { type: location };
-            },
-            onDidLocationChange: (l: () => void) => {
-              listeners.push(l);
-              return { dispose() {} };
-            },
-          },
-          containerApi: { addFloatingGroup },
-          group,
-        } as unknown as IDockviewHeaderActionsProps)}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Float" }));
+    render(<GroupActions {...props} />);
+    const trigger = screen.getByRole("button", { name: "Panel actions" });
+
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Float" }));
     expect(addFloatingGroup).toHaveBeenCalledWith(group);
-    fireEvent.click(screen.getByRole("button", { name: "Dock" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    // Once floating, the menu offers Dock instead of Float and omits Maximise.
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Dock",
+      "Move left",
+      "Move right",
+      "Move down",
+    ]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Dock" }));
     expect(moveTo).toHaveBeenCalledWith({ position: "left" });
   });
-});
 
-describe("GroupActions buttons", () => {
-  it("offers Float, the three moves, Close Panel and Maximise, and no way to open a new window", () => {
-    render(<GroupActions {...props(vi.fn())} />);
-    const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
-    expect(names).toEqual(["Float", "Move left", "Move right", "Move down", "Close Panel", "Maximise"]);
-  });
-});
+  it("moves the group left, right and down, and maximises/restores from the keyboard-opened menu", () => {
+    const { props, moveTo, maximize } = makeProps();
+    render(<GroupActions {...props} />);
+    const trigger = screen.getByRole("button", { name: "Panel actions" });
 
-describe("GroupActions moves", () => {
-  it("moves the group left, right and down from real focusable buttons", () => {
-    const moveTo = vi.fn();
-    const p = props(vi.fn());
-    (p.group as unknown as { api: Record<string, unknown> }).api.moveTo = moveTo;
-    render(<GroupActions {...p} />);
-    for (const [name, position] of [
+    for (const [label, position] of [
       ["Move left", "left"],
       ["Move right", "right"],
       ["Move down", "bottom"],
     ]) {
-      const button = screen.getByRole("button", { name });
-      button.focus();
-      expect(document.activeElement).toBe(button);
-      fireEvent.click(button);
+      fireEvent.keyDown(trigger, { key: "ArrowDown" });
+      fireEvent.click(screen.getByRole("menuitem", { name: label }));
       expect(moveTo).toHaveBeenLastCalledWith({ position });
     }
     expect(moveTo).toHaveBeenCalledTimes(3);
+
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Maximise" }));
+    expect(maximize).toHaveBeenCalledOnce();
+  });
+
+  it("offers Restore when the group is already maximised", () => {
+    const { props, exitMaximizedGroup } = makeProps({ maximized: true });
+    render(<GroupActions {...props} />);
+    const trigger = screen.getByRole("button", { name: "Panel actions" });
+
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Restore" }));
+    expect(exitMaximizedGroup).toHaveBeenCalledOnce();
   });
 });
