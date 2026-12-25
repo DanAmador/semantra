@@ -4,7 +4,7 @@ import type { NodeUpdateBatch } from "../../Coordinator/types";
 import { NODE_SALIENCE_SCALE_BOOST as SALIENCE_SCALE_BOOST } from "../nodeConstants";
 import type { NodeGpuPool } from "../NodeGpuPool";
 
-import { computeDegreeScale, foldHubScale, visualEdgeCount } from "./computeDegreeScale";
+import { computeDegreeScale, countScale, foldHubScale, visualEdgeCount } from "./computeDegreeScale";
 import type { NodePositionReader } from "./nodePositionReader";
 
 import type { BrainNodeAttributes } from "@/entities/brain/model/graphologyBrain";
@@ -67,11 +67,13 @@ export function writeNodeInstance({
   const edgeCount = visualEdgeCount(node);
   const batchScale = batch.scales.get(nodeId);
   const sizeMultiplier = batchScale ?? style.sizeMultiplier ?? 1;
-  const degreeScale = computeDegreeScale(edgeCount);
+  const counted = countScale(node);
   // Bounded hub boost layered onto the degree scale; pure buffer write, no React state.
   const salience = node.salience ?? 0;
   const salienceScale = 1 + SALIENCE_SCALE_BOOST * salience;
-  let scale = degreeScale * sizeMultiplier * salienceScale * foldHubScale(node.foldMemberCount);
+  let scale =
+    sizeMultiplier *
+    (counted ?? computeDegreeScale(edgeCount) * salienceScale * foldHubScale(node.foldMemberCount));
 
   const offset = gpuSlot * 4;
   const bufferIdx = pool.gpuSlotToSimulationIndex[gpuSlot];

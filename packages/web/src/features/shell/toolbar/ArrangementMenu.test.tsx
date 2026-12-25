@@ -70,10 +70,10 @@ describe("The corner's Arrangement and Panels button (ui-audit/228)", () => {
     render(<Corner />);
     let menu = openCorner();
     for (const name of ["Inspector", "Timeline", "Datasets", "Connector library", "Physics", "Scene Queries"]) {
-      expect(within(menu).getByRole("button", { name })).toBeTruthy();
+      expect(within(menu).getByRole("checkbox", { name })).toBeTruthy();
     }
     for (const name of ["Graph Changes", "Seed"]) {
-      expect(within(menu).queryByRole("button", { name })).toBeNull();
+      expect(within(menu).queryByRole("checkbox", { name })).toBeNull();
     }
     cleanup();
 
@@ -81,11 +81,11 @@ describe("The corner's Arrangement and Panels button (ui-audit/228)", () => {
     render(<Corner />);
     menu = openCorner();
     for (const name of ["Graph Changes", "Seed"]) {
-      expect(within(menu).getByRole("button", { name })).toBeTruthy();
+      expect(within(menu).getByRole("checkbox", { name })).toBeTruthy();
     }
   });
 
-  it("opens a panel from its row and shows it pressed, and stays open on a desktop", () => {
+  it("opens a panel from its row and ticks it, and stays open on a desktop", () => {
     // The Inspector row needs something to inspect (#86).
     useSelectionStore.getState().applyNodes(new Set(["ada"]), "replace");
     // The phone sheet is the seam's route that needs no dockview: its tabs are the open Panels.
@@ -93,9 +93,9 @@ describe("The corner's Arrangement and Panels button (ui-audit/228)", () => {
     try {
       render(<Corner />);
       const menu = openCorner();
-      fireEvent.click(within(menu).getByRole("button", { name: "Inspector" }));
+      fireEvent.click(within(menu).getByRole("checkbox", { name: "Inspector" }));
       expect(usePhoneSheetStore.getState().tabs).toContain("node-details");
-      expect(within(menu).getByRole("button", { name: "Inspector" }).getAttribute("aria-pressed")).toBe("true");
+      expect(within(menu).getByRole("checkbox", { name: "Inspector" }).getAttribute("aria-checked")).toBe("true");
       expect(screen.getByRole("dialog", { name: "Arrangement and Panels" })).toBeTruthy();
     } finally {
       useSelectionStore.getState().clear("all");
@@ -110,7 +110,7 @@ describe("The corner's Arrangement and Panels button (ui-audit/228)", () => {
     const menu = openCorner("Panels");
     expect(within(menu).queryByRole("radiogroup", { name: "Arrangement" })).toBeNull();
     expect(within(menu).queryByRole("button", { name: "Reset this arrangement" })).toBeNull();
-    fireEvent.click(within(menu).getByRole("button", { name: "Physics" }));
+    fireEvent.click(within(menu).getByRole("checkbox", { name: "Physics" }));
     expect(screen.queryByRole("dialog", { name: "Arrangement and Panels" })).toBeNull();
     expect(usePhoneSheetStore.getState().tabs).toContain("physics");
   });

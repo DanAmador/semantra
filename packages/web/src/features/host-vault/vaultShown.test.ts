@@ -15,13 +15,15 @@ vi.mock("@/features/scene/query-explorer/structuralQueryControls", () => ({
     useNamedQueryStore.setState((state) => ({ queries: state.queries.filter((query) => query.id !== id) })),
   ),
 }));
-vi.mock("@/entities/query/lib/importedConnector/datasetStore", () => ({ getImportedDataset: () => ({ name: "Vault" }) }));
+vi.mock("@/entities/query/lib/importedConnector/datasetStore", () => ({
+  getImportedDataset: () => ({ name: "Vault", index: { nodes: new Map([["imported-vault-abc:tag:travel", {}]]) } }),
+}));
 vi.mock("@/entities/source/sceneDataSourceStore", () => ({
-  useSceneDataSourceStore: { getState: () => ({ attachedSources: new Map([["imported-vault-abc", { connectorId: "imported" }]]) }) },
+  useSceneDataSourceStore: { getState: () => ({ attachedSources: new Map([["imported-vault-abc", { connectorId: "imported", sourceName: "Vault" }]]) }) },
 }));
 
 import { showOnlyVaultItems } from "./vaultDrop";
-import { cancelShownRestore, shownLine, startShownMemory, toRemembered, vaultShown } from "./vaultShown";
+import { cancelShownRestore, isVaultFolder, shownLine, startShownMemory, toRemembered, vaultShown } from "./vaultShown";
 
 import { runNamedQuery } from "@/entities/query/lib/runNamedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
@@ -77,7 +79,7 @@ describe("what the pane shows, and keeps across a reload (ticket 318)", () => {
   it("keeps what was shown, names it, and asks for it again after a reload", async () => {
     const stop = start();
     await showOnlyVaultItems(ID, { notes: ["Travel/Lisbon.md"], folders: [] }, { hops: 2 });
-    expect(kept).toEqual({ kind: "items", notes: ["Travel/Lisbon.md"], folders: [], hops: 2 });
+    expect(kept).toEqual({ kind: "items", notes: ["Travel/Lisbon.md"], folders: [], hops: 2, picks: [] });
     expect(useHostShownStore.getState().nodeIds).toEqual([expect.stringContaining("Travel/Lisbon.md")]);
     stop();
     // A reload: the queries are gone, the host's store is not.
@@ -87,6 +89,25 @@ describe("what the pane shows, and keeps across a reload (ticket 318)", () => {
     await vi.waitFor(() => expect(runNamedQuery).toHaveBeenCalledOnce());
     expect(line()).toBe("Lisbon and its links");
     again();
+  });
+
+  it("says and keeps a pick, and asks the same lookup again after a reload", async () => {
+    kept = { kind: "items", notes: [], folders: [], hops: 1, picks: [{ path: "tag:travel", label: "travel", depth: 1 }] };
+    const stop = start();
+    await vi.waitFor(() => expect(useHostShownStore.getState().restoring).toBe(false));
+    expect(line()).toBe("#travel and its links");
+    expect(queries()[0]?.producer).toMatchObject({ plan: { operation: { kind: "lookup", depth: 1, direction: "both" } } });
+    expect(kept).toMatchObject({ picks: [{ path: "tag:travel", depth: 1 }] });
+    stop();
+  });
+
+  it("names a note brought alone without links, and a folder that holds only canvases as a folder", () => {
+    const only = { path: "Travel/Lisbon.md", label: "Lisbon", depth: 0 as const };
+    expect(shownLine({ kind: "items", roots: [], hops: 1, picks: [only] }, isFolder)).toBe("Lisbon");
+    host = { ...host, vault: createHostValue({ name: "V", notes: [], canvases: [{ path: "Boards/Trip.canvas", text: "", modified: 1, size: 0 }] }) };
+    const boards = { kind: "items" as const, roots: [{ path: "Boards", label: "Boards" }], hops: 1 as const, picks: [] };
+    expect(shownLine(boards, isVaultFolder(host))).toBe("The Boards folder");
+    expect(toRemembered(boards, isVaultFolder(host))).toMatchObject({ folders: ["Boards"] });
   });
 
   it("asks for nothing on a reopen in the same session: the queries are still there", async () => {

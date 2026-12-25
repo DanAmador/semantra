@@ -1,14 +1,32 @@
 import type { IDockviewHeaderActionsProps } from "dockview-react";
-import { ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, Maximize2, X, PanelRightClose, SquareStack } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  Maximize2,
+  Minimize2,
+  MoreHorizontal,
+  PanelRightClose,
+  SquareStack,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { panelById } from "./panelRegistry";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/primitives/dropdown-menu";
 
 /** The blank same-origin page pop-outs open, under the build's base path (the static build lives under /semantic-graph/). */
 export const POPOUT_URL = `${import.meta.env.BASE_URL}popout.html`;
 
 const BUTTON =
-  "inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+  "inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
 /** Move the group to a side with the keyboard: the same `moveTo` call the Dock button makes. */
 const MOVES = [
@@ -18,8 +36,8 @@ const MOVES = [
 ] as const;
 
 /**
- * A group header's buttons (spec §5): Float or Dock, Close Panel (the active Panel, the keyboard route), Maximise. None on an edge
- * group.
+ * A group header's buttons (ui-audit/328): one 32 px menu button (Float/Dock, Move left/right/down,
+ * Maximise) beside a 32 px Close Panel button. None on an edge group.
  */
 export const GroupActions = ({
   api,
@@ -43,6 +61,17 @@ export const GroupActions = ({
     return () => subscription.dispose();
   }, [group]);
 
+  const [maximized, setMaximized] = useState(
+    () => containerApi.hasMaximizedGroup?.() ?? false,
+  );
+  useEffect(() => {
+    setMaximized(containerApi.hasMaximizedGroup?.() ?? false);
+    const subscription = containerApi.onDidMaximizedGroupChange?.(() =>
+      setMaximized(containerApi.hasMaximizedGroup?.() ?? false),
+    );
+    return () => subscription?.dispose();
+  }, [containerApi]);
+
   /** Dock returns the group to the side its first Panel belongs to by the registry, as opening a Panel does. */
   const dockPosition = () => {
     const side = panelById(group.panels[0]?.id ?? "")?.side ?? "right";
@@ -54,35 +83,67 @@ export const GroupActions = ({
 
   return (
     <div className="flex h-full items-center gap-0.5 px-1">
-      <button
-        type="button"
-        className={BUTTON}
-        aria-label={floating ? "Dock" : "Float"}
-        title={floating ? "Dock" : "Float"}
-        onClick={() =>
-          floating
-            ? group.api.moveTo({ position: dockPosition() })
-            : containerApi.addFloatingGroup(group)
-        }
+      <DropdownMenu
+        onOpenChange={(open) => {
+          if (open) setMaximized(containerApi.hasMaximizedGroup?.() ?? false);
+        }}
       >
-        {floating ? (
-          <PanelRightClose className="h-3.5 w-3.5" />
-        ) : (
-          <SquareStack className="h-3.5 w-3.5" />
-        )}
-      </button>
-      {MOVES.map(({ position, label, Icon }) => (
-        <button
-          key={position}
-          type="button"
-          className={BUTTON}
-          aria-label={label}
-          title={label}
-          onClick={() => group.api.moveTo({ position })}
-        >
-          <Icon className="h-3.5 w-3.5" />
-        </button>
-      ))}
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className={BUTTON}
+            aria-label="Panel actions"
+            title="Panel actions"
+          >
+            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onSelect={() =>
+              floating
+                ? group.api.moveTo({ position: dockPosition() })
+                : containerApi.addFloatingGroup(group)
+            }
+          >
+            {floating ? (
+              <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <SquareStack className="h-4 w-4" aria-hidden="true" />
+            )}
+            {floating ? "Dock" : "Float"}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {MOVES.map(({ position, label, Icon }) => (
+            <DropdownMenuItem
+              key={position}
+              onSelect={() => group.api.moveTo({ position })}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {label}
+            </DropdownMenuItem>
+          ))}
+          {floating ? null : (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() =>
+                  (containerApi.hasMaximizedGroup?.() ?? false)
+                    ? containerApi.exitMaximizedGroup()
+                    : group.api.maximize()
+                }
+              >
+                {maximized ? (
+                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                {maximized ? "Restore" : "Maximise"}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {active ? (
         <button
           type="button"
@@ -91,24 +152,9 @@ export const GroupActions = ({
           title="Close Panel"
           onClick={() => active.api.close()}
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       ) : null}
-      {floating ? null : (
-        <button
-          type="button"
-          className={BUTTON}
-          aria-label="Maximise"
-          title="Maximise"
-          onClick={() =>
-            containerApi.hasMaximizedGroup()
-              ? containerApi.exitMaximizedGroup()
-              : group.api.maximize()
-          }
-        >
-          <Maximize2 className="h-3.5 w-3.5" />
-        </button>
-      )}
     </div>
   );
 };

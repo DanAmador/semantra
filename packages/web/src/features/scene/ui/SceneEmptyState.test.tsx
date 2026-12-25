@@ -1,20 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-// UX5-M3: SceneEmptyState's job is purely container geometry, it must not
-// re-implement `CommandPaletteContent`'s engine. Stub it so this file tests
-// ONLY the "hide once the scene has nodes" gate.
-// The stub records the props the embed hands the composer (autofocus, text).
-const paletteProps = vi.hoisted(() => ({
-  current: undefined as undefined | { autoFocus?: boolean; query: string; setQuery: (q: string) => void },
-}));
-vi.mock("@/features/command-palette/CommandPalette", () => ({
-  CommandPaletteContent: (props: { autoFocus?: boolean; query: string; setQuery: (q: string) => void }) => {
-    paletteProps.current = props;
-    return <div data-testid="palette-stub" />;
-  },
-}));
 
 // The jobs the pill reads, held by the test (a run's job starting, failing or finishing).
 const jobsNow = vi.hoisted(() => ({ current: [] as Array<{ id: string; state: string }> }));
@@ -30,17 +16,24 @@ import {
 import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { useCommandPaletteStore } from "@/features/command-palette/commandPaletteStore";
+import { SceneDatasetDropTarget } from "@/features/datasets/ui/SceneDatasetDropTarget";
 import { useEmptySceneOfferSlot } from "@/features/scene/ui/emptySceneOfferSlot";
+import { useSceneObstructionsStore } from "@/features/shell/obstructions/sceneObstructions";
+import { DEMO_TOUR_SEQUENCE_ID } from "@/features/tour/demo/demoTour";
 import { useTourStore } from "@/features/tour/tourStore";
+import { installCommandPaletteDom } from "@/shared/test/commandPaletteDom";
+
+installCommandPaletteDom();
+
+const composer = () => screen.getByRole("textbox", { name: "Query composer" });
+const queryComposer = () => screen.queryByRole("textbox", { name: "Query composer" });
+const cardElement = () => composer().closest("section")!;
+const list = () => document.querySelector("[cmdk-list]")!;
 
 /**
  * Part 1, the pure layout helper (§3.2/EL-R3). Unit-tested directly per the
  * brief's "prefer a testable seam" guidance, so the decision doesn't depend on
  * mounting the graph store.
- *
- * The old busy→`"docked"` collapse is gone with the multi-stage run it existed
- * for: a command now runs to completion on dispatch, so there is no in-between
- * state and the only input left is whether the scene has nodes.
  */
 describe("resolveEmptyStateLayout (UX5-M3, pure)", () => {
   it("returns null once nodes have materialized", () => {
@@ -52,40 +45,144 @@ describe("resolveEmptyStateLayout (UX5-M3, pure)", () => {
   });
 });
 
-describe("SceneEmptyState container (UX5-M3)", () => {
+describe("SceneEmptyState first screen (ui-audit/325)", () => {
   beforeEach(() => {
     useGraphStore.setState({ brain: createGraphologyBrain() });
-    // Pin the tour store rather than relying on its persisted defaults surviving.
+    useCommandPaletteStore.getState().close();
+    useSceneObstructionsStore.setState({ obstructions: null });
     useTourStore.setState({ status: "idle", completedTourIds: [] });
   });
 
   afterEach(() => {
     cleanup();
+    useEmptySceneOfferSlot.setState({ slot: null });
+    useSceneObstructionsStore.setState({ obstructions: null });
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the suggestion list closed on first open and opens it once something is typed", () => {
+    render(
+      <>
+        <SceneEmptyState sourceId="src-1" />
+        <SceneDatasetDropTarget />
+      </>,
+    );
+
+    const input = composer();
+    act(() => input.focus());
+
+    // Closed on first open even when focused.
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(list().closest("[inert]")).not.toBeNull();
+    expect(list().closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(list().closest(".max-h-0")).not.toBeNull();
+
+    // Opens once something is typed.
+    fireEvent.change(input, { target: { value: "ada" } });
+    expect(screen.getByRole("listbox", { name: "Suggestions" })).toBeTruthy();
+    expect(list().closest("[inert]")).toBeNull();
+    expect(list().closest("[aria-hidden]")).toBeNull();
+    expect(list().closest(".max-h-0")).toBeNull();
+  });
+
+  it("lets Escape leave the empty search field while the suggestion list is closed", () => {
+    render(
+      <>
+        <SceneEmptyState sourceId="src-1" />
+        <SceneDatasetDropTarget />
+      </>,
+    );
+
+    const input = composer();
+    act(() => input.focus());
+    expect(document.activeElement).toBe(input);
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it("shows one field, two examples, Import and the tour link and nothing else to press", () => {
+    render(
+      <>
+        <SceneEmptyState sourceId="src-1" />
+        <SceneDatasetDropTarget />
+      </>,
+    );
+
+    const card = cardElement();
+    expect(card.classList.contains("max-w-[34rem]")).toBe(true);
+
+    // One field with the Wikidata placeholder and signal focus tone.
+    const fields = within(card).getAllByRole("textbox");
+    expect(fields).toHaveLength(1);
+    expect(card.textContent).toContain("Search Wikidata, or type a command");
+    expect(card.querySelector('[data-focus-tone="signal"]')).not.toBeNull();
+
+    // Exactly two examples, Import, and the tour link — nothing else to press.
+    const buttons = within(card).getAllByRole("button");
+    expect(buttons).toHaveLength(4);
+    expect(within(card).queryAllByRole("link")).toHaveLength(0);
+    expect(within(card).getByRole("button", { name: /Map of math/ })).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "Try a code graph" })).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "Import a graph file" })).toBeTruthy();
+    const tour = within(card).getByRole("button", { name: "Take the tour" });
+    expect(tour).toBeTruthy();
+
+    // Pressing the tour link starts the demo tour.
+    fireEvent.click(tour);
+    expect(useTourStore.getState().status).toBe("running");
+    expect(useTourStore.getState().activeSequenceId).toBe(DEMO_TOUR_SEQUENCE_ID);
+  });
+
+  it("stays between the measured top and bottom chrome bars and scrolls inside itself", () => {
+    useSceneObstructionsStore.setState({
+      obstructions: { width: 1024, height: 768, top: 108, bottom: 712, rightDock: null },
+    });
+    render(<SceneEmptyState sourceId="src-1" />);
+
+    const card = cardElement();
+    const overlay = card.parentElement!;
+    expect(overlay.style.top).toBe("108px");
+    expect(overlay.style.bottom).toBe("56px");
+    expect(card.classList.contains("max-h-full")).toBe(true);
+    expect(card.classList.contains("overflow-y-auto")).toBe(true);
+  });
+});
+
+describe("SceneEmptyState container (UX5-M3)", () => {
+  beforeEach(() => {
+    useGraphStore.setState({ brain: createGraphologyBrain() });
+    useCommandPaletteStore.getState().close();
+    useTourStore.setState({ status: "idle", completedTourIds: [] });
+  });
+
+  afterEach(() => {
+    cleanup();
+    useEmptySceneOfferSlot.setState({ slot: null });
     vi.restoreAllMocks();
   });
 
   it("renders the full centered overlay when the scene is empty", () => {
     render(<SceneEmptyState sourceId="src-1" />);
-
-    const section = screen.getByTestId("palette-stub").closest("section");
-    expect(section?.getAttribute("data-empty-state-layout")).toBe("centered");
+    expect(cardElement().getAttribute("data-empty-state-layout")).toBe("centered");
   });
 
-  // One card (ticket semantra/quiet-scene/133): the field, then the sample and the file picker in
-  // the slot `SceneDatasetDropTarget` fills. The tour is the palette's first row, not a button here.
-  it("is one card: the field, then the import offer's slot, with no tour button or nested box", () => {
-    render(<SceneEmptyState sourceId="src-1" />);
+  it("is one card: the field, then the import offer's slot, with no nested section", () => {
+    render(
+      <>
+        <SceneEmptyState sourceId="src-1" />
+        <SceneDatasetDropTarget />
+      </>,
+    );
 
-    const card = screen.getByTestId("palette-stub").closest("section")!;
+    const card = cardElement();
     const slot = useEmptySceneOfferSlot.getState().slot;
     expect(slot?.hasAttribute("data-empty-scene-offer-slot")).toBe(true);
     expect(card.contains(slot)).toBe(true);
-    // The slot follows the field.
     expect(
-      screen.getByTestId("palette-stub").compareDocumentPosition(slot!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      composer().compareDocumentPosition(slot!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /show me how this works/i })).toBeNull();
-    expect(card.textContent).not.toMatch(/new here|two minute/i);
     expect(card.querySelectorAll("section")).toHaveLength(0);
     expect(card.querySelector(".border-amber-500\\/25")).toBeNull();
   });
@@ -108,14 +205,6 @@ describe("SceneEmptyState container (UX5-M3)", () => {
     expect(useEmptySceneOfferSlot.getState().slot).toBeNull();
   });
 
-  // scene-ux R22: a short Scene scrolls the card inside itself, never past its edges.
-  it("scrolls the card inside a short Scene (scene-ux R22)", () => {
-    render(<SceneEmptyState sourceId="src-1" />);
-    const card = screen.getByTestId("palette-stub").closest("section")!;
-    expect(card.classList.contains("max-h-full")).toBe(true);
-    expect(card.classList.contains("overflow-y-auto")).toBe(true);
-  });
-
   it("returns null (unmounts) once the scene has materialized nodes", () => {
     const brain = createGraphologyBrain();
     brain.mutate.addNode("n1", {
@@ -128,19 +217,21 @@ describe("SceneEmptyState container (UX5-M3)", () => {
 
     render(<SceneEmptyState sourceId="src-1" />);
 
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
   });
 });
 
 describe("SceneEmptyState layering and focus (#83, undo)", () => {
   beforeEach(() => {
-    paletteProps.current = undefined;
+    vi.useFakeTimers();
     useGraphStore.setState({ brain: createGraphologyBrain() });
+    useCommandPaletteStore.getState().close();
     useTourStore.setState({ status: "idle", completedTourIds: [] });
   });
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
   });
 
   // Share, the cheatsheet and the toolbar menus portal at z-50; the card must
@@ -148,7 +239,7 @@ describe("SceneEmptyState layering and focus (#83, undo)", () => {
   // covering the scene chrome's zones root (z-10).
   it("sits over the scene chrome but under every portal", () => {
     render(<SceneEmptyState sourceId="src-1" />);
-    const overlay = screen.getByTestId("palette-stub").closest("section")!.parentElement!;
+    const overlay = cardElement().parentElement!;
     const z = Number(/(?:^|\s)z-(\d+)(?:\s|$)/.exec(overlay.className)?.[1]);
     expect(z).toBeGreaterThan(10);
     expect(z).toBeLessThan(50);
@@ -156,29 +247,31 @@ describe("SceneEmptyState layering and focus (#83, undo)", () => {
 
   it("autofocuses its prompt on a real first visit", () => {
     render(<SceneEmptyState sourceId="src-1" />);
-    expect(paletteProps.current?.autoFocus).toBe(true);
+    act(() => void vi.advanceTimersByTime(60));
+    expect(document.activeElement).toBe(composer());
   });
 
   it("comes back without focus or old text after the scene empties again", () => {
     const brain = useGraphStore.getState().brain;
     render(<SceneEmptyState sourceId="src-1" />);
-    act(() => paletteProps.current?.setQuery("find Ada Lovelace"));
-    expect(paletteProps.current?.query).toBe("find Ada Lovelace");
+    fireEvent.change(composer(), { target: { value: "find Ada Lovelace" } });
+    expect((composer() as HTMLTextAreaElement).value).toBe("find Ada Lovelace");
 
     // The command fills the scene, and the card yields.
     act(() => {
       brain.mutate.addNode("n1", { id: "n1", label: "N1", type: "Entity", active: true });
     });
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
 
     // An undo empties it again: the card returns, but must not grab the
     // keyboard (Shift+Cmd+Z would type into it instead of redoing).
     act(() => {
       brain.mutate.dropNode("n1");
     });
-    expect(screen.getByTestId("palette-stub")).toBeTruthy();
-    expect(paletteProps.current?.autoFocus).toBe(false);
-    expect(paletteProps.current?.query).toBe("");
+    act(() => void vi.advanceTimersByTime(100));
+    expect(composer()).toBeTruthy();
+    expect(document.activeElement).not.toBe(composer());
+    expect((composer() as HTMLTextAreaElement).value).toBe("");
   });
 
   // Ticket 071: the box hosts the palette's own content, so it runs the pop-up's commands; it
@@ -186,15 +279,13 @@ describe("SceneEmptyState layering and focus (#83, undo)", () => {
   // never show at once, and comes back holding what was typed.
   it("yields while the pop-up is open, and keeps its text", () => {
     render(<SceneEmptyState sourceId="src-1" />);
-    act(() => paletteProps.current?.setQuery("group by folder"));
+    fireEvent.change(composer(), { target: { value: "group by folder" } });
 
     act(() => useCommandPaletteStore.getState().open());
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
     act(() => useCommandPaletteStore.getState().close());
-    expect(screen.getByTestId("palette-stub")).toBeTruthy();
-    expect(paletteProps.current?.query).toBe("group by folder");
+    expect((composer() as HTMLTextAreaElement).value).toBe("group by folder");
   });
-
 });
 
 // Ticket 083: a command run from the pop-up on an empty Scene leaves no card behind while it runs
@@ -209,6 +300,7 @@ describe("SceneEmptyState after a pop-up run (#83)", () => {
     vi.useFakeTimers();
     jobsNow.current = [];
     useGraphStore.setState({ brain: createGraphologyBrain() });
+    useCommandPaletteStore.getState().close();
     useTourStore.setState({ status: "idle", completedTourIds: [] });
   });
 
@@ -223,7 +315,7 @@ describe("SceneEmptyState after a pop-up run (#83)", () => {
     runFromPopup();
     act(() => void vi.advanceTimersByTime(5000));
     view.rerender(<SceneEmptyState sourceId="src-1" />);
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
   });
 
   it("comes back when the run's job fails and the Scene is still empty", () => {
@@ -231,22 +323,22 @@ describe("SceneEmptyState after a pop-up run (#83)", () => {
     jobsNow.current = [{ id: "j1", state: "running" }];
     runFromPopup();
     view.rerender(<SceneEmptyState sourceId="src-1" />);
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
 
     jobsNow.current = [{ id: "j1", state: "error" }];
     view.rerender(<SceneEmptyState sourceId="src-1" />);
     // Not at once: nodes may land a frame after "done".
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
     act(() => void vi.advanceTimersByTime(400));
-    expect(screen.getByTestId("palette-stub")).toBeTruthy();
+    expect(composer()).toBeTruthy();
   });
 
   it("comes back after the grace when the run started no job at all", () => {
     render(<SceneEmptyState sourceId="src-1" />);
     runFromPopup();
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
     act(() => void vi.advanceTimersByTime(400));
-    expect(screen.getByTestId("palette-stub")).toBeTruthy();
+    expect(composer()).toBeTruthy();
   });
 
   it("stays hidden when the job ends with nodes on the Scene", () => {
@@ -260,7 +352,7 @@ describe("SceneEmptyState after a pop-up run (#83)", () => {
     jobsNow.current = [{ id: "j1", state: "done" }];
     view.rerender(<SceneEmptyState sourceId="src-1" />);
     act(() => void vi.advanceTimersByTime(1000));
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
   });
 
   it("returns on an empty Scene after an undo, once the nodes had landed", () => {
@@ -273,7 +365,7 @@ describe("SceneEmptyState after a pop-up run (#83)", () => {
     act(() => {
       brain.mutate.dropNode("n1");
     });
-    expect(screen.getByTestId("palette-stub")).toBeTruthy();
+    expect(composer()).toBeTruthy();
   });
 
   it("does not hold the card for a run that closes the pop-up over a filled Scene", () => {
@@ -284,31 +376,33 @@ describe("SceneEmptyState after a pop-up run (#83)", () => {
     act(() => {
       brain.mutate.dropNode("n1");
     });
-    expect(screen.getByTestId("palette-stub")).toBeTruthy();
+    expect(composer()).toBeTruthy();
   });
 
   it("autofocuses on a fresh mount, not on the card that returns after a held run (ticket 087)", () => {
     const view = render(<SceneEmptyState sourceId="src-1" />);
-    expect(paletteProps.current?.autoFocus).toBe(true);
+    act(() => void vi.advanceTimersByTime(60));
+    expect(document.activeElement).toBe(composer());
     runFromPopup();
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
     act(() => void vi.advanceTimersByTime(400));
-    expect(screen.getByTestId("palette-stub")).toBeTruthy();
-    expect(paletteProps.current?.autoFocus).toBe(false);
+    expect(composer()).toBeTruthy();
+    expect(document.activeElement).not.toBe(composer());
 
     // A fresh load (a new mount) still focuses the composer.
     view.unmount();
     render(<SceneEmptyState sourceId="src-1" />);
-    expect(paletteProps.current?.autoFocus).toBe(true);
+    act(() => void vi.advanceTimersByTime(60));
+    expect(document.activeElement).toBe(composer());
   });
 
   it("opening the palette again ends the hold", () => {
     jobsNow.current = [{ id: "j1", state: "running" }];
     render(<SceneEmptyState sourceId="src-1" />);
     runFromPopup();
-    expect(screen.queryByTestId("palette-stub")).toBeNull();
+    expect(queryComposer()).toBeNull();
     act(() => useCommandPaletteStore.getState().open());
     act(() => useCommandPaletteStore.getState().close());
-    expect(screen.getByTestId("palette-stub")).toBeTruthy();
+    expect(composer()).toBeTruthy();
   });
 });

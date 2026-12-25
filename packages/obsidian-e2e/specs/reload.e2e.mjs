@@ -24,7 +24,7 @@ const PATIENCE = 45_000;
 const readCard = () =>
   browser.execute(() => {
     const card = document.querySelector("[data-vault-start-card]");
-    const whole = [...(card?.querySelectorAll("button") ?? [])].find((button) => button.textContent.startsWith("Show the whole vault"));
+    const whole = [...(card?.querySelectorAll("button") ?? [])].find((button) => /^(?:Show all |Show the whole vault)/.test(button.textContent ?? ""));
     return { text: card?.textContent ?? "", ready: Boolean(whole) && !whole.disabled, whole: whole?.textContent ?? "" };
   });
 
@@ -35,7 +35,7 @@ const cardCounts = async (when) => {
     .waitUntil(
       async () => {
         card = await readCard();
-        return card.ready && /· 5.000 notes$/.test(card.whole);
+        return card.ready && /5.000 notes$/.test(card.whole);
       },
       { timeout: PATIENCE, interval: 250 },
     )

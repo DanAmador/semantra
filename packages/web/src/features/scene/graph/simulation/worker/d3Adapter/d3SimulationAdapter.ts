@@ -67,6 +67,7 @@ const createNodesFromLayout = (layout: TransferableSimulationLayout) =>
       fz: Number.isNaN(fz) ? undefined : fz,
       scale: layout.nodeMeta[offset],
       edgeCount: layout.nodeMeta[offset + 1],
+      countScale: layout.nodeMeta[offset + 3],
     } as unknown as SimulationNode;
   });
 

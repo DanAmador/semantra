@@ -35,6 +35,12 @@ export interface ReadyMapping {
    * summaries were kept has none until it next reads a drop.
    */
   summary?: BlueprintSummary;
+  /**
+   * Draws a node by a number its file holds, not by its links (#276): the node's `property`, plus
+   * that of everything under it along the `over` links (child to parent). Nodes without the
+   * property keep sizing by links.
+   */
+  nodeSize?: { property: string; over: string };
 }
 
 /**

@@ -1,6 +1,7 @@
 import { resolveEndpointId } from "@/entities/brain/lib/forceGraph";
 import type { SimulationLink, SimulationNode } from "@/entities/brain/model/graphologyBrain.types";
 import { hash01 } from "@/features/scene/graph/simulation/lib/deterministicSeed";
+import { countScale } from "@/features/scene/graph/view/Graph/Nodes/runtime/computeDegreeScale";
 
 export const NODE_STRIDE = 4;
 const LINK_STRIDE = 2;
@@ -136,8 +137,8 @@ export const createSimulationBufferLayout = ({
         (node as { kind?: string | null }).kind ??
         null,
     );
-    // nodeMeta[offset + 3] is unused (0); NODE_STRIDE stays 4 to keep
-    // positions/velocities/fixed/nodeMeta strides aligned.
+    // The size of a node drawn by a count (#276), else 0: collide keeps that dot clear.
+    nodeMeta[offset + 3] = countScale(node as Parameters<typeof countScale>[0]) ?? 0;
   });
 
   const linkPairs: number[] = [];

@@ -1,5 +1,7 @@
 // Degree -> node-scale curve: scale = min(max, log2(edgeCount + 1) * SLOPE + BASE).
 
+import { NODE_SIZE_SHARE_PROPERTY } from "@/entities/query/lib/importedConnector/nodeSizes";
+
 /** Multiplier applied to the log2 term. */
 export const DEGREE_SCALE_SLOPE = 1.5;
 /** Constant offset added after the log2 term. */
@@ -64,4 +66,20 @@ export const FOLD_HUB_SCALE_MAX = 4;
 export function foldHubScale(foldMemberCount: number | undefined): number {
   if (foldMemberCount === undefined || foldMemberCount < 2) return 1;
   return Math.min(FOLD_HUB_SCALE_MAX, 1 + FOLD_HUB_SCALE_SLOPE * Math.log2(foldMemberCount));
+}
+
+/** The scale of a node whose Dataset sizes it by a count: the least and the most it draws at. */
+export const COUNT_SCALE_MIN = 3;
+export const COUNT_SCALE_MAX = 24;
+
+/**
+ * The scale a node draws at for the count its Dataset sizes it by (#276), from its share of the
+ * largest count; undefined for every other node, which sizes by links. The square root, so a
+ * dot's area follows the count and the small ones stay visible. It stands for all of the node's
+ * size: no link count, fold factor or salience boost on top.
+ */
+export function countScale(node: { properties?: Readonly<Record<string, unknown>> | null }): number | undefined {
+  const share = node.properties?.[NODE_SIZE_SHARE_PROPERTY];
+  if (typeof share !== "number") return undefined;
+  return COUNT_SCALE_MIN + (COUNT_SCALE_MAX - COUNT_SCALE_MIN) * Math.sqrt(Math.min(1, Math.max(0, share)));
 }

@@ -28,17 +28,20 @@ export const TAB_ICONS: Partial<Record<PanelId, LucideIcon>> = {
 };
 export const tabIcon = (id: string): LucideIcon => TAB_ICONS[id as PanelId] ?? PanelTop;
 
-/** Width a tab's text takes, guessed at 13 px, plus its padding and close mark. */
-const tabPx = (title: string): number => title.length * 7 + 36;
-/** The group header's own buttons (Float, Open in a new window, Close, Maximise). */
-const ACTIONS_PX = 100;
+/** Width a tab's icon, text (at 13 px), padding, and close mark take when all tabs show words. */
+const tabPx = (title: string): number => title.length * 7 + 54;
+/**
+ * Real width of the group header's right actions bar (`GroupActions.tsx`):
+ * two 32 px buttons (`w-8`), 2 px gap (`gap-0.5`), and 8 px horizontal padding (`px-1`).
+ */
+export const GROUP_ACTIONS_PX = 32 * 2 + 2 + 8;
 
 /**
- * Whether every tab of a group can show its whole word in `groupWidth`. All or none: a strip that is
- * half words and half icons reads as broken, and a word is dropped whole, never cut (scene-ux 237).
+ * Whether every tab of a group can show its whole word in `groupWidth`. When false, the front tab
+ * still shows its icon and word while the other tabs drop to icons only (ui-audit/328).
  */
 export const tabsFit = (groupWidth: number, titles: readonly string[]): boolean =>
-  titles.reduce((sum, title) => sum + tabPx(title), 0) <= groupWidth - ACTIONS_PX;
+  titles.reduce((sum, title) => sum + tabPx(title), 0) <= groupWidth - GROUP_ACTIONS_PX;
 
 /** Give every Panel its short tab title, including one a kept Layout saved with the long name. */
 export const holdTabTitles = (api: DockviewApi): void => {

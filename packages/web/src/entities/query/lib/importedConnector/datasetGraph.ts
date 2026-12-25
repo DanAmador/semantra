@@ -23,6 +23,7 @@ import {
 
 import { nodeLinkIndex, proofMapIndex, type DatasetIndex } from "./datasetIndex";
 import { importedSceneId, parseImportedSceneId, type ImportedDatasetId } from "./identity";
+import { NODE_SIZE_SHARE_PROPERTY, nodeSizeShares } from "./nodeSizes";
 import { declaredBlueprintOf, type SizedGraphFile } from "./readTasks";
 
 import type { RawGraphPayload } from "@/entities/brain/model/graphologyBrain";
@@ -177,6 +178,8 @@ export const buildImportedDataset = (input: {
     }
   }
   const hasLocation = propertyKeys.has("source_file");
+  const sizing = input.readWith?.id === LEAN_READY_MAPPING.id ? LEAN_READY_MAPPING.nodeSize : undefined;
+  const sizeShares = sizing ? nodeSizeShares(parsed.payload, sizing) : undefined;
   // The match fields every node carries: its label and kind, then each property it is stamped with.
   const fieldNames =
     parsed.payload.nodes.length === 0
@@ -211,6 +214,8 @@ export const buildImportedDataset = (input: {
             ...padded,
             [IMPORTED_DATASET_PROPERTY]: id,
             externalId: node.id,
+            // Only on the nodes drawn by it, and never a match field: it is how big, not what.
+            ...(sizeShares?.has(node.id) ? { [NODE_SIZE_SHARE_PROPERTY]: sizeShares.get(node.id) } : {}),
             ...(hasLocation ? { location: locationOf(node.properties) } : {}),
           },
         });

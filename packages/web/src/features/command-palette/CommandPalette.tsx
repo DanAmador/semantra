@@ -752,8 +752,14 @@ export const CommandPaletteContent = ({
     ? getComposerDescriptor(descriptorId)
     : undefined;
 
+  const hasTyped = query.trim().length > 0;
+  // On the empty Scene's card (`inline`), the suggestion list stays closed until something is
+  // typed (ticket semantra/ui-audit/325); the ⌘K pop-up keeps its list always open.
+  const suggestionsOpen =
+    !inline || hasTyped || mode !== null || descriptorId !== null || planHere !== null;
+
   const isInputActive =
-    query.trim().length > 0 ||
+    hasTyped ||
     mode !== null ||
     descriptorId !== null ||
     composerState.focused;
@@ -836,6 +842,12 @@ export const CommandPaletteContent = ({
             return;
           }
         }
+        // While the inline suggestion list is closed, keep Enter/Tab/arrows from acting on hidden
+        // rows, but let Escape reach `handlePaletteKeyDown` so it still clears and leaves the field.
+        if (!suggestionsOpen && event.key !== "Escape") {
+          if (event.key === "Enter") event.preventDefault();
+          return;
+        }
         if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Tab") {
           flushAutocomplete();
         }
@@ -883,7 +895,8 @@ export const CommandPaletteContent = ({
         });
       }}
       placeholder={placeholder}
-      onAsk={askEnabled ? () => ask(query) : undefined}
+      focusTone={inline ? "signal" : "default"}
+      onAsk={askEnabled && (!inline || hasTyped) ? () => ask(query) : undefined}
       isAsking={planHere?.phase === "planning"}
     />
   );
@@ -943,7 +956,7 @@ export const CommandPaletteContent = ({
         />
       ) : (
         <>
-          <div data-palette-composer className={cn("p-3", reserveCloseSpace && "pr-7")}>
+          <div data-palette-composer className={cn(inline ? "p-0" : "p-3", reserveCloseSpace && "pr-7")}>
             {queryInput}
             {commandDiagnostic && (
               <p
@@ -955,8 +968,8 @@ export const CommandPaletteContent = ({
               </p>
             )}
           </div>
-          {/* Collapsed (an inline palette whose input is idle), it is out of the accessibility tree (#187). */}
-          <CollapsibleSuggestions open={isInputActive || !inline || planHere !== null}>
+          {/* Collapsed (an inline palette before anything is typed), it is out of the accessibility tree (#187, ui-audit/325). */}
+          <CollapsibleSuggestions open={suggestionsOpen} className={inline && suggestionsOpen ? "mt-3" : undefined}>
             {planHere ? (
               <PlanCard
                 state={planHere}
@@ -974,7 +987,7 @@ export const CommandPaletteContent = ({
               />
             ) : (
               <>
-            {emptyQuery && showQuickStart ? (
+            {!inline && emptyQuery && showQuickStart ? (
               <QuickStartSuggestions
                 sourceId={sourceId}
                 onDispatched={onClose}

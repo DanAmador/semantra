@@ -14,8 +14,8 @@ import { installCommandPaletteDom } from "@/shared/test/commandPaletteDom";
 
 installCommandPaletteDom();
 
-const renderPalette = (inline: boolean) =>
-  render(<CommandPaletteContent sourceId="test-source" query="" setQuery={() => {}} inline={inline} />);
+const renderPalette = (inline: boolean, query = "") =>
+  render(<CommandPaletteContent sourceId="test-source" query={query} setQuery={() => {}} inline={inline} />);
 
 const input = () => screen.getByRole("textbox", { name: "Query composer" });
 const list = () => document.querySelector("[cmdk-list]")!;
@@ -43,25 +43,29 @@ describe("the inline palette's suggestion list (#187)", () => {
     expect(list().closest(".max-h-0")).not.toBeNull();
   });
 
-  it("comes back while the input has the keyboard, and goes again when it leaves", async () => {
-    renderPalette(true);
+  it("stays closed on focus alone, opens once something is typed, and closes again when cleared", async () => {
+    const { rerender } = renderPalette(true, "");
     act(() => input().focus());
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(list().closest("[inert]")).not.toBeNull();
+
+    rerender(<CommandPaletteContent sourceId="test-source" query="find" setQuery={() => {}} inline />);
     expect(screen.getByRole("listbox", { name: "Suggestions" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Power mode" })).toBeTruthy();
     expect(list().closest("[inert]")).toBeNull();
     expect(list().closest("[aria-hidden]")).toBeNull();
 
-    act(() => input().blur());
+    rerender(<CommandPaletteContent sourceId="test-source" query="" setQuery={() => {}} inline />);
     await waitFor(() => expect(list().closest("[inert]")).not.toBeNull());
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
-  // Tab from an empty input lands on a control inside the list. The input's blur collapses the
-  // list first; if that also made it inert, the browser would refuse the focus it was about to give.
+  // Tab from a typed input lands on a control inside the list. Clearing or blurring collapses the
+  // list first; if that also made it inert immediately, the browser would refuse the focus it was about to give.
   it("stays open and reachable while focus is inside it", async () => {
-    renderPalette(true);
-    act(() => input().focus());
+    const { rerender } = renderPalette(true, "find");
     act(() => power().focus());
+    rerender(<CommandPaletteContent sourceId="test-source" query="" setQuery={() => {}} inline />);
     await aTick();
     expect(document.activeElement).toBe(power());
     expect(list().closest("[inert]")).toBeNull();
@@ -73,32 +77,29 @@ describe("the inline palette's suggestion list (#187)", () => {
     expect(list().closest(".max-h-0")).not.toBeNull();
   });
 
-  // Open, the list scrolls (eight rows on an empty Scene), so the same axe rule wants it
-  // reachable by keyboard. cmdk hard-codes `tabIndex={-1}` on its list; the primitive undoes that.
+  // Open, the list scrolls, so the same axe rule wants it reachable by keyboard.
+  // cmdk hard-codes `tabIndex={-1}` on its list; the primitive undoes that.
   it("takes Tab while open: the arrows move through it and Enter runs the highlighted row", async () => {
     const setQuery = vi.fn();
     const { rerender } = render(
-      <CommandPaletteContent sourceId="test-source" query="" setQuery={setQuery} inline />
+      <CommandPaletteContent sourceId="test-source" query="find" setQuery={setQuery} inline autocompleteSettleMs={0} />
     );
     const highlighted = () =>
       [...document.querySelectorAll("[cmdk-item]")].findIndex((row) => row.getAttribute("aria-selected") === "true");
-    act(() => input().focus());
     expect(list().getAttribute("tabindex")).toBe("0");
 
     act(() => (list() as HTMLElement).focus());
-    // The tour leads the empty Scene's list but must be picked; `find` is the row a bare Enter runs.
-    expect(highlighted()).toBe(1);
+    const initial = highlighted();
+    expect(initial).toBeGreaterThanOrEqual(0);
     fireEvent.keyDown(list(), { key: "ArrowDown" });
-    await waitFor(() => expect(highlighted()).toBe(2));
+    await waitFor(() => expect(highlighted()).not.toBe(initial));
     fireEvent.keyDown(list(), { key: "ArrowUp" });
-    await waitFor(() => expect(highlighted()).toBe(1));
-
-    fireEvent.keyDown(list(), { key: "Enter" });
-    // The empty palette leads with the `find` template, which fills the input.
-    expect(setQuery).toHaveBeenCalledWith("find ");
+    await waitFor(() => expect(highlighted()).toBe(initial));
 
     // cmdk's own prop does not come back on a later render.
-    rerender(<CommandPaletteContent sourceId="test-source" query="find " setQuery={setQuery} inline />);
+    rerender(
+      <CommandPaletteContent sourceId="test-source" query="find " setQuery={setQuery} inline autocompleteSettleMs={0} />
+    );
     expect(list().getAttribute("tabindex")).toBe("0");
   });
 

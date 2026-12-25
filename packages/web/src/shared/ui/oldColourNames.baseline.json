@@ -93,7 +93,6 @@
   "features/shell/toolbar/LayoutSection.tsx": 4,
   "features/shell/toolbar/MenuRow.tsx": 2,
   "features/shell/toolbar/OrderControl.tsx": 3,
-  "features/shell/toolbar/PanelsSection.tsx": 7,
   "features/shell/toolbar/SegmentedToggle.tsx": 7,
   "features/shell/toolbar/TerritoryReachRow.tsx": 7,
   "features/shell/toolbar/ToolbarOverflow.tsx": 4,

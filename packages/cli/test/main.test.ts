@@ -7,7 +7,7 @@ import { HELP, VERSION } from "../src/args";
 import { indexPaths } from "../src/indexFile";
 import { run, type Deps } from "../src/main";
 
-import { cleanUp, exists, FakeEmbedder, fixtureVault, tempDir, testEnv } from "./helpers";
+import { cleanUp, exists, FakeEmbedder, fixtureVault, stopOnEmbed, stopOnLoad, tempDir, testEnv } from "./helpers";
 
 afterEach(cleanUp);
 
@@ -109,8 +109,7 @@ describe("run", () => {
   it("exits 130 when it was stopped", async () => {
     const root = await fixtureVault();
     const controller = new AbortController();
-    const fake = new FakeEmbedder({ delayMs: 50 });
-    setTimeout(() => controller.abort(), 70);
+    const fake = stopOnEmbed(new FakeEmbedder({ delayMs: 1 }), controller);
     const result = await drive(["search", MAPS, "--vault", root], { signal: controller.signal, fake });
     expect(result.code).toBe(130);
     expect(await exists(indexPaths(root).marker)).toBe(false);
@@ -137,8 +136,8 @@ describe("run", () => {
     const root = await fixtureVault();
     await drive(["index", "--vault", root]);
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 50);
-    const result = await drive(["search", MAPS, "--vault", root], { signal: controller.signal, fake: new FakeEmbedder({ hangUntilClosed: true }) });
+    const fake = stopOnLoad(new FakeEmbedder({ hangUntilClosed: true }), controller);
+    const result = await drive(["search", MAPS, "--vault", root], { signal: controller.signal, fake });
     expect(result.code).toBe(130);
     expect(result.stdout).toBe("");
   });
@@ -322,8 +321,7 @@ describe("semantra related", () => {
   it("closes its embedder, and exits 130 with nothing on stdout when it is stopped", async () => {
     const root = await fixtureVault("graph");
     const controller = new AbortController();
-    const fake = new FakeEmbedder({ delayMs: 50 });
-    setTimeout(() => controller.abort(), 70);
+    const fake = stopOnEmbed(new FakeEmbedder({ delayMs: 1 }), controller);
     const result = await drive(["related", "Alpha", "--vault", root], { signal: controller.signal, fake });
     expect(result.code).toBe(130);
     expect(fake.closed).toBe(true);

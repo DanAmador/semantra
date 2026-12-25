@@ -8,17 +8,7 @@ import { indexPaths, readIndex } from "../src/indexFile";
 import { IndexUnusableError, refreshIndex, type RefreshOptions } from "../src/refresh";
 import { formatText, searchVault, type SearchOptions } from "../src/search";
 
-import { cleanUp, exists, FakeEmbedder, fixtureVault, testEnv, write } from "./helpers";
-
-/** What `promise` came to within `ms`: "resolved", "rejected: <message>", or "still pending". */
-const outcome = (promise: Promise<unknown>, ms: number): Promise<string> =>
-  Promise.race([
-    promise.then(
-      () => "resolved",
-      (error: unknown) => `rejected: ${error instanceof Error ? error.message : String(error)}`,
-    ),
-    new Promise<string>((done) => setTimeout(() => done("still pending"), ms)),
-  ]);
+import { cleanUp, exists, FakeEmbedder, fixtureVault, testEnv, write, stopOnEmbed, stopOnLoad } from "./helpers";
 
 afterEach(cleanUp);
 
@@ -276,10 +266,15 @@ describe("when another writer is embedding", () => {
     delete index.entries[lastDigest!];
     await fsp.writeFile(paths.vectors, JSON.stringify(index));
     await holdMarker(root);
-    setTimeout(() => {
-      void fsp.writeFile(paths.vectors, saved).then(() => fsp.rm(paths.marker));
-    }, 60);
-    const { output, fake, said } = await search(root, MAPS, { wait: true, waitPollMs: 10 });
+    // The other writer finishes when this run first waits for it, however long the run took to get there.
+    const env = testEnv({
+      now: () => Date.now(),
+      sleep: async () => {
+        await fsp.writeFile(paths.vectors, saved);
+        await fsp.rm(paths.marker, { force: true });
+      },
+    });
+    const { output, fake, said } = await search(root, MAPS, { wait: true, env });
     expect(output.pending).toBe(0);
     expect(output.embedded).toBe(0);
     expect(fake.texts).toEqual([MAPS]);
@@ -319,12 +314,9 @@ describe("a pass that runs", () => {
     const root = await fixtureVault();
     const paths = indexPaths(root);
     const controller = new AbortController();
-    const fake = new FakeEmbedder({ delayMs: 60 });
-    const running = search(root, MAPS, { signal: controller.signal }, fake);
-    // Two notes finish in the first 60 ms; the abort lands while the next two are in flight.
-    await new Promise((done) => setTimeout(done, 90));
-    controller.abort();
-    const { output } = await running;
+    // Two notes are in flight at a time, so the third call comes once a note is done and with more to do.
+    const fake = stopOnEmbed(new FakeEmbedder({ delayMs: 1 }), controller, 3);
+    const { output } = await search(root, MAPS, { signal: controller.signal }, fake);
     expect(output.hits).toEqual([]);
     expect(output.pending).toBeGreaterThan(0);
     expect(output.pending).toBeLessThan(NOTES);
@@ -336,10 +328,8 @@ describe("a pass that runs", () => {
   it("reports every note pending when it is stopped while the model loads, and leaves no marker", async () => {
     const root = await fixtureVault();
     const controller = new AbortController();
-    const running = search(root, MAPS, { signal: controller.signal }, new FakeEmbedder({ loadMs: 200 }));
-    await new Promise((done) => setTimeout(done, 50));
-    controller.abort();
-    const { output } = await running;
+    const fake = stopOnLoad(new FakeEmbedder({ loadMs: 1 }), controller);
+    const { output } = await search(root, MAPS, { signal: controller.signal }, fake);
     expect(output).toMatchObject({ hits: [], pending: NOTES, embedded: 0 });
     expect(await exists(indexPaths(root).marker)).toBe(false);
     expect(await entriesIn(root)).toEqual([]);
@@ -349,11 +339,8 @@ describe("a pass that runs", () => {
     const root = await fixtureVault();
     await search(root, MAPS);
     const controller = new AbortController();
-    const fake = new FakeEmbedder({ hangUntilClosed: true });
-    const running = search(root, MAPS, { signal: controller.signal }, fake);
-    await new Promise((done) => setTimeout(done, 50));
-    controller.abort();
-    expect(await outcome(running, 1000)).toMatch(/^rejected: /);
+    const fake = stopOnLoad(new FakeEmbedder({ hangUntilClosed: true }), controller);
+    await expect(search(root, MAPS, { signal: controller.signal }, fake)).rejects.toThrow();
     expect(fake.closed).toBe(true);
   });
 
@@ -374,9 +361,9 @@ describe("a pass that runs", () => {
       },
     };
     const fake = new FakeEmbedder({ hangUntilClosed: true });
-    const running = search(root, MAPS, { signal: controller.signal, env }, fake);
-    expect(await outcome(running, 1000)).toBe("resolved");
-    expect((await running).output).toMatchObject({ hits: [], pending: NOTES, embedded: 0 });
+    // A stop that is not heard leaves the load hanging, and the test times out.
+    const { output } = await search(root, MAPS, { signal: controller.signal, env }, fake);
+    expect(output).toMatchObject({ hits: [], pending: NOTES, embedded: 0 });
     expect(fake.closed).toBe(true);
     expect(await exists(paths.marker)).toBe(false);
   });
@@ -384,10 +371,8 @@ describe("a pass that runs", () => {
   it("carries on from the notes already saved after a stop", async () => {
     const root = await fixtureVault();
     const controller = new AbortController();
-    const running = search(root, MAPS, { signal: controller.signal }, new FakeEmbedder({ delayMs: 60 }));
-    await new Promise((done) => setTimeout(done, 90));
-    controller.abort();
-    const { output: stopped } = await running;
+    const fake = stopOnEmbed(new FakeEmbedder({ delayMs: 1 }), controller, 3);
+    const { output: stopped } = await search(root, MAPS, { signal: controller.signal }, fake);
     const next = await search(root, MAPS);
     expect(next.output.embedded).toBe(stopped.pending);
     expect(next.output.pending).toBe(0);
