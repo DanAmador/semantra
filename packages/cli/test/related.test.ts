@@ -8,7 +8,7 @@ import { NoteNameError } from "../src/notes";
 import { formatRelated, relatedNotes, type RelatedOptions } from "../src/related";
 import { readSnapshot } from "../src/vault";
 
-import { cleanUp, exists, FakeEmbedder, fixtureVault, testEnv, write } from "./helpers";
+import { cleanUp, exists, FakeEmbedder, fixtureVault, testEnv, write, stopOnEmbed } from "./helpers";
 
 afterEach(cleanUp);
 
@@ -208,8 +208,7 @@ describe("a run that fails", () => {
   it("returns an empty answer, not an error, when it is stopped", async () => {
     const root = await fixtureVault("graph");
     const controller = new AbortController();
-    const fake = new FakeEmbedder({ delayMs: 50 });
-    setTimeout(() => controller.abort(), 70);
+    const fake = stopOnEmbed(new FakeEmbedder({ delayMs: 1 }), controller);
     const { output } = await related(root, "Projects/Alpha.md", { signal: controller.signal }, fake);
     expect(output.hits).toEqual([]);
     expect(output.pending).toBeGreaterThan(0);
