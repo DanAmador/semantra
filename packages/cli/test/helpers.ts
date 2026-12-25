@@ -116,3 +116,28 @@ export class FakeEmbedder implements Embedder {
     this.wake?.();
   }
 }
+
+// A test that stops a run part way aborts from inside the embedder: a timer can fire before a slow run has got there.
+
+/** Stops the run from its `call`th `embed`, with that call's texts in flight. */
+export const stopOnEmbed = (fake: FakeEmbedder, controller: AbortController, call = 1): FakeEmbedder => {
+  const embed = fake.embed.bind(fake);
+  let calls = 0;
+  fake.embed = (texts) => {
+    const vectors = embed(texts);
+    if ((calls += 1) === call) controller.abort();
+    return vectors;
+  };
+  return fake;
+};
+
+/** Stops the run while the model loads. */
+export const stopOnLoad = (fake: FakeEmbedder, controller: AbortController): FakeEmbedder => {
+  const ready = fake.ready.bind(fake);
+  fake.ready = () => {
+    const loading = ready();
+    controller.abort();
+    return loading;
+  };
+  return fake;
+};

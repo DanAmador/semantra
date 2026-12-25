@@ -1,7 +1,7 @@
 import { promises as fsp } from "node:fs";
 import { join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createEmbedPool, EmbedPoolError, type Embedder } from "../src/embedPool";
 import { indexPaths } from "../src/indexFile";
@@ -18,28 +18,32 @@ const poolOver = (worker: string, cacheRoot: string, size = 1): Embedder =>
   createEmbedPool({ size, cacheRoot, model: MODEL, workerUrl: new URL(`./workers/${worker}`, import.meta.url) });
 
 /** What `promise` came to within `ms`: its value or its error's message, or "still pending". */
-const outcome = (promise: Promise<unknown>, ms: number): Promise<string> =>
-  Promise.race([
+const outcome = (promise: Promise<unknown>, ms: number): Promise<string> => {
+  // Cleared once settled: the index pass test counts the timers left alive, and this one must not be among them.
+  let timer: NodeJS.Timeout | undefined;
+  return Promise.race([
     promise.then(
       () => "resolved",
       (error: unknown) => `rejected: ${error instanceof Error ? error.message : String(error)}`,
     ),
-    new Promise<string>((done) => setTimeout(() => done("still pending"), ms)),
-  ]);
+    new Promise<string>((done) => (timer = setTimeout(() => done("still pending"), ms))),
+  ]).finally(() => clearTimeout(timer));
+};
 
 const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const heartbeats = async (dir: string): Promise<string[]> => (await fsp.readdir(dir)).filter((name) => name.startsWith("beat-")).sort();
 const beatTimes = async (dir: string): Promise<string[]> => Promise.all((await heartbeats(dir)).map((name) => fsp.readFile(join(dir, name), "utf8")));
+/** Waits for the one stub worker to be up: its thread takes as long to start as the machine lets it. */
+const running = (dir: string): Promise<void> => vi.waitFor(async () => expect(await heartbeats(dir)).toHaveLength(1), { timeout: 10_000, interval: 5 });
 
 describe("closing the real pool while the model loads", () => {
   it("rejects ready() and ends the worker, instead of waiting for a model that will never say it is ready", async () => {
     const dir = await tempDir();
     const pool = poolOver("never-ready.mjs", dir);
     const ready = pool.ready();
-    await pause(150);
-    expect(await heartbeats(dir)).toHaveLength(1);
+    await running(dir);
     await pool.close();
-    expect(await outcome(ready, 1500)).toBe("rejected: The embedder was closed.");
+    expect(await outcome(ready, 10_000)).toBe("rejected: The embedder was closed.");
     // The worker is gone: its heartbeat does not move any more.
     const stopped = await beatTimes(dir);
     await pause(150);
@@ -51,7 +55,7 @@ describe("closing the real pool while the model loads", () => {
     const pool = poolOver("never-ready.mjs", dir, 4);
     const ready = pool.ready();
     await pool.close();
-    expect(await outcome(ready, 1500)).toBe("rejected: The embedder was closed.");
+    expect(await outcome(ready, 10_000)).toBe("rejected: The embedder was closed.");
     await pause(150);
     expect(await heartbeats(dir)).toEqual([]);
   });
@@ -60,10 +64,9 @@ describe("closing the real pool while the model loads", () => {
     const dir = await tempDir();
     const pool = poolOver("never-ready.mjs", dir, 4);
     const ready = pool.ready();
-    await pause(150);
-    expect(await heartbeats(dir)).toHaveLength(1);
+    await running(dir);
     await pool.close();
-    expect(await outcome(ready, 1500)).toBe("rejected: The embedder was closed.");
+    expect(await outcome(ready, 10_000)).toBe("rejected: The embedder was closed.");
     await pause(150);
     expect(await heartbeats(dir)).toHaveLength(1);
   });
@@ -90,12 +93,11 @@ describe("closing the real pool while the model loads", () => {
       saveEveryMs: 20,
       sayEveryMs: 20,
     });
-    await pause(200);
     // The pass is in the model load, beating.
+    await running(dir);
     expect(await exists(paths.marker)).toBe(true);
-    expect(await heartbeats(dir)).toHaveLength(1);
     controller.abort();
-    const result = await outcome(pass.then((done) => `aborted ${done.aborted}, pending ${done.pending}`), 1500);
+    const result = await outcome(pass.then((done) => `aborted ${done.aborted}, pending ${done.pending}`), 10_000);
     expect(result).toBe("resolved");
     expect(await pass).toMatchObject({ aborted: true, pending: 6, embedded: 0 });
     expect(await exists(paths.marker)).toBe(false);
@@ -113,7 +115,7 @@ describe("a worker that dies", () => {
   it("fails the passage and every later call with the pool's own error", async () => {
     const pool = poolOver("dies-when-asked.mjs", await tempDir());
     await pool.ready();
-    const first = await outcome(pool.embed(["a passage"]), 2000);
+    const first = await outcome(pool.embed(["a passage"]), 10_000);
     expect(first).toBe("rejected: An embedding worker stopped (exit 3).");
     const error = await pool.embed(["another"]).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(EmbedPoolError);
