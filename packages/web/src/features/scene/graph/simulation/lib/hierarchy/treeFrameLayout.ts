@@ -5,7 +5,7 @@ import { layoutTree, scaleTreeLayout, TREE_LAYOUT_GAP, type TreeLayout } from ".
 import { resolveEndpointId } from "@/entities/brain/lib/forceGraph";
 import { D3_FORCE_TYPES } from "@/features/scene/graph/simulation/domain/forceEngine/forceTypes";
 import { nodeDotRadius } from "@/features/scene/graph/view/Graph/Nodes/nodeConstants";
-import { foldHubScale } from "@/features/scene/graph/view/Graph/Nodes/runtime/computeDegreeScale";
+import { computeDegreeScale, countScale, foldHubScale } from "@/features/scene/graph/view/Graph/Nodes/runtime/computeDegreeScale";
 
 /**
  * Tree mode's bridge from the scene graph to the pure hierarchy + layout: scene-shaped nodes
@@ -139,6 +139,9 @@ export const buildTreeFrameLayout = ({
     }
     // The hub of a folded Group draws larger by the members it holds (`foldHubScale`).
     if (folded.foldMemberCount! > 1) hubScale.set(node.id, foldHubScale(folded.foldMemberCount));
+    // A node sized by a count keeps that room instead, whatever it links to (#276).
+    const counted = countScale(node);
+    if (counted !== undefined) hubScale.set(node.id, counted / computeDegreeScale(Math.max(1, linkCount.get(node.id) ?? 0)));
   }
   const hierarchy = deriveHierarchy(nodes, hierarchyLinks, config);
   const layout = layoutTree(hierarchy, (nodeId) => treeNodeRoom(linkCount.get(nodeId) ?? 0, meta, hubScale.get(nodeId) ?? 1), {

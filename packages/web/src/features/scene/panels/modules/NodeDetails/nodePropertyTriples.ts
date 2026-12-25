@@ -1,6 +1,7 @@
 import { LEAN_HIDDEN_PROPERTIES, type OntologyDatatypeProperty } from "@semantra/core";
 
 import type { useOntologySchemaStore } from "@/entities/ontology/store/ontologySchemaStore";
+import { NODE_SIZE_SHARE_PROPERTY } from "@/entities/query/lib/importedConnector/nodeSizes";
 import { humanizePredicate, type Triple, type TripleNodeRef } from "@/entities/query/lib/tripleView";
 import { getHost } from "@/shared/host/currentHost";
 
@@ -132,6 +133,8 @@ const getExtractedDataProperties = (
       "extractedAttributes",
       // A Lean node's Wikidata id, docs page and statements: its actions and list show them (#280).
       ...LEAN_HIDDEN_PROPERTIES,
+      // How big the dot draws (#276): the count it comes from is its own row.
+      NODE_SIZE_SHARE_PROPERTY,
     ]);
     return Object.entries(properties)
       .filter(([name, value]) => !hidden.has(name) && value !== undefined && value !== "")

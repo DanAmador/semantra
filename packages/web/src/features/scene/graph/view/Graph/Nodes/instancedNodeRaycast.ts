@@ -4,7 +4,7 @@ import { Vector3 } from "three";
 import type { SimulationNode } from "@/features/scene/graph/simulation/state";
 import { NODE_HOVER_TARGET_RADIUS } from "@/features/scene/graph/view/Graph/Nodes/nodeConstants";
 import type { NodeGpuPool } from "@/features/scene/graph/view/Graph/Nodes/NodeGpuPool";
-import { computeDegreeScale, foldHubScale, visualEdgeCount } from "@/features/scene/graph/view/Graph/Nodes/runtime/computeDegreeScale";
+import { computeDegreeScale, countScale, foldHubScale, visualEdgeCount } from "@/features/scene/graph/view/Graph/Nodes/runtime/computeDegreeScale";
 import { worldUnitsPerPixel } from "@/features/scene/graph/view/Graph/Nodes/screenRadiusFloor";
 import { getHost } from "@/shared/host/currentHost";
 import { useProjectionFocusStore } from "@/shared/store/projectionFocusStore";
@@ -40,11 +40,11 @@ const HIT_RADIUS_PADDING = 1.4;
 const MIN_PICK_RADIUS = 8;
 
 export const getNodePickRadius = (
-  node: Pick<SimulationNode, "edgeCount" | "frozenVisualEdgeCount" | "isCollapsed" | "foldMemberCount">
+  node: Pick<SimulationNode, "edgeCount" | "frozenVisualEdgeCount" | "isCollapsed" | "foldMemberCount" | "properties">
 ) => {
   const edgeCount = visualEdgeCount(node);
-  const degreeScale = computeDegreeScale(edgeCount);
-  return Math.max(MIN_PICK_RADIUS, degreeScale * foldHubScale(node.foldMemberCount) * HIT_RADIUS_BASE * HIT_RADIUS_PADDING);
+  const scale = countScale(node) ?? computeDegreeScale(edgeCount) * foldHubScale(node.foldMemberCount);
+  return Math.max(MIN_PICK_RADIUS, scale * HIT_RADIUS_BASE * HIT_RADIUS_PADDING);
 };
 
 /**
