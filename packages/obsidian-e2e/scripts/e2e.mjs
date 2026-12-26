@@ -33,6 +33,8 @@ const run = (command, args, options = {}) => {
 /** One Obsidian or browser, on a new vault of its own, for one spec file. */
 const check = ({ spec, big, edition, browser, temp, cache, shots }) => {
   const vault = mkdtempSync(join(temp, "semantra-e2e-vault-"));
+  // Chrome's profile, up to 400 MB: the driver deletes the one it makes itself, but WebdriverIO kills it before it can.
+  const profile = browser ? mkdtempSync(join(temp, "semantra-e2e-profile-")) : undefined;
   try {
     (big ? makeBigVault : makeVault)(vault, PLUGIN_ID[edition]);
     if (!browser) {
@@ -50,12 +52,13 @@ const check = ({ spec, big, edition, browser, temp, cache, shots }) => {
         SEMANTRA_E2E_EDITION: edition,
         SEMANTRA_E2E_BIG: big ? "1" : "",
         SEMANTRA_E2E_BROWSER: browser ? "1" : "",
+        SEMANTRA_E2E_PROFILE: profile,
         SEMANTRA_E2E_SHOTS: shots,
         SEMANTRA_E2E_CACHE: cache,
       },
     });
   } finally {
-    rmSync(vault, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    for (const folder of [vault, profile]) if (folder) rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 };
 

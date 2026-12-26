@@ -11,7 +11,7 @@ import { serveStandIn } from "./scripts/browserServer.mjs";
 import { cacheFolder } from "./scripts/plan.mjs";
 import { config as obsidian } from "./wdio.conf.mjs";
 
-const { SEMANTRA_E2E_CHROME: binary } = process.env;
+const { SEMANTRA_E2E_CHROME: binary, SEMANTRA_E2E_PROFILE: profile } = process.env;
 
 const keptDriver = () => {
   const folder = join(cacheFolder(process.env), "electron-chromedriver");
@@ -32,7 +32,7 @@ export const config = {
   capabilities: [
     {
       browserName: "chrome",
-      "goog:chromeOptions": { ...(binary ? { binary } : {}), args: ["--headless=new", "--window-size=1440,900", "--force-device-scale-factor=2", "--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] },
+      "goog:chromeOptions": { ...(binary ? { binary } : {}), args: [`--user-data-dir=${profile}`, "--headless=new", "--window-size=1440,900", "--force-device-scale-factor=2", "--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] },
       ...(driver ? { "wdio:chromedriverOptions": { binary: driver, disableBuildCheck: true } } : {}),
     },
   ],
