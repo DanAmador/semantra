@@ -44,7 +44,7 @@ const shownGraph = () => {
   const { graph } = useGraphStore.getState().brain;
   const ids: string[] = [];
   graph.forEachNode((id, attributes) => {
-    if (isEntityActive(attributes as unknown as Record<string, unknown>)) ids.push(id);
+    if (isEntityActive(attributes)) ids.push(id);
   });
   return { ids, neighbours: (id: string) => graph.neighbors(id) };
 };

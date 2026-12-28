@@ -169,7 +169,7 @@ const groupsLeftOfScene = (node: GridNode, horizontal: boolean): { id?: string; 
 /** The group a Panel joins as a tab when the Scene already has a column on its left: Datasets', else the nearest. */
 const leftGroupId = (api: DockviewApi): string | undefined => {
   const { grid } = api.toJSON();
-  const left = groupsLeftOfScene(grid.root as unknown as GridNode, String(grid.orientation) === "HORIZONTAL") ?? [];
+  const left = groupsLeftOfScene(grid.root, String(grid.orientation) === "HORIZONTAL") ?? [];
   return (left.find((leaf) => leaf.views?.includes("datasets")) ?? left.at(-1))?.id;
 };
 

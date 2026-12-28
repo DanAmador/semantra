@@ -50,7 +50,7 @@ export const CollapsibleSuggestions = ({
       {...inertWhen(outOfReach)}
       onFocus={() => setHasFocus(true)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHasFocus(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
       }}
       className={cn(
         "transition-all duration-300 ease-in-out overflow-hidden flex flex-col",

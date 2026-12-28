@@ -54,7 +54,7 @@ export const usePoolStore = create<PoolStoreState>((set, get) => {
     ) => {
       set((state) => {
         const newRegistry = new Map(state.registry);
-        newRegistry.set(key, { key, factory, maxSize } as PoolRegistryEntry<unknown>);
+        newRegistry.set(key, { key, factory, maxSize });
 
         if (!state.pools.has(key)) {
           const newPools = new Map(state.pools);
@@ -63,7 +63,7 @@ export const usePoolStore = create<PoolStoreState>((set, get) => {
             available: [],
             maxSize,
             factory,
-          } as Pool<unknown>);
+          });
           return {
             registry: newRegistry,
             pools: newPools,
@@ -134,7 +134,7 @@ export const usePoolStore = create<PoolStoreState>((set, get) => {
 
       set((s) => {
         const newPools = new Map(s.pools);
-        newPools.set(poolKey, pool as Pool<unknown>);
+        newPools.set(poolKey, pool);
         return { pools: newPools };
       });
       

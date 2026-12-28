@@ -316,8 +316,9 @@ export const buildSeedPayload = async (
   fallback?: { label?: string; description?: string },
   signal?: AbortSignal
 ): Promise<RawGraphPayload> => {
+  if (!wdk.isEntityId(entityId)) throw new Error(`"${entityId}" is not a Wikidata id`);
   const url = wdk.getEntities({
-    ids: [entityId as never],
+    ids: [entityId],
     languages: ["en", "mul"],
     props: ["labels", "descriptions", "sitelinks", "claims"],
   });

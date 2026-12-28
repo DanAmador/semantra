@@ -109,7 +109,7 @@ export const ForceParamsEditor = ({
     return wrap(
       <>
         {renderConfiguredFields({
-          params: params as SliderParamRecord,
+          params: params,
           setParam: (key, value) => setParam(key, value),
           groups: config.groups,
           hintFor: (fieldKey) => forceFieldHint(spec.id, fieldKey, layoutMode),

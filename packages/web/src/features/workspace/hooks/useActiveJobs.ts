@@ -122,7 +122,7 @@ const projectLegacyJob = (
           message: job.progress.message,
         }
       : undefined,
-    ...(job.result ? { result: job.result as LocalJobResult } : {}),
+    ...(job.result ? { result: job.result } : {}),
     ...(note !== undefined ? { note } : {}),
     error: job.error ? { message: job.error.message, retriable: job.error.retriable } : undefined,
     startedAt: job.startedAt,

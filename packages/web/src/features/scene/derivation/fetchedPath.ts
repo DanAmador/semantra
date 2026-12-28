@@ -32,5 +32,5 @@ export const fetchedPathQuery = (route: FetchedRoute, { id, label }: { id: strin
       source: pathThrough(route.nodeIds.map((id) => [id]), [], { maxHops: 1 }),
       effectors: [],
     },
-  } as NamedQuery;
+  };
 };

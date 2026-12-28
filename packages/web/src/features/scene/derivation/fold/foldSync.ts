@@ -108,7 +108,7 @@ const writeFoldMarks = (brain: GraphologyBrain, plan: FoldPlan): void => {
         return attrs;
       }
       const { foldedInto: _into, foldMemberCount: _count, foldGroupId: _group, foldRung: _rung, ...rest } = attrs;
-      return rest as typeof attrs;
+      return rest;
     },
     { attributes: [...FOLD_MARKS] }
   );

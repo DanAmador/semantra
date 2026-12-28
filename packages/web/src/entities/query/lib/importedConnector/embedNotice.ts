@@ -275,5 +275,5 @@ export const noticed =
 /** A runner whose `run` is `noticed`. */
 export const noticedRunner = <R extends { run: unknown }>(runner: R, notice: EmbedNotice = embedNotice): R => {
   const run = runner.run as (...args: unknown[]) => Promise<unknown>;
-  return { ...runner, run: noticed(run, notice) } as R;
+  return { ...runner, run: noticed(run, notice) };
 };

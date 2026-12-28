@@ -9,9 +9,6 @@ import {
 import type { GraphProjectionContext } from "./projectionTypes";
 
 import type {
-  BrainNodeAttributes,
-} from "@/entities/brain/model/graphologyBrain";
-import type {
   NodeAddedPayload,
   NodeAttributesUpdatedPayload,
   NodeDroppedPayload,
@@ -41,7 +38,7 @@ export const handleNodeAdded = (
     const nextNode = {
       ...(payload.attributes),
       id: nodeId,
-    } as BrainNodeAttributes;
+    };
     projectionRef.current.nodes.push(nextNode);
     nodeById.set(nodeId, nextNode);
     structureChanged = true;

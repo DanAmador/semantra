@@ -13,39 +13,39 @@ describe("detectWebGL2", () => {
   });
 
   it("returns true when getContext('webgl2') yields a context", () => {
-    vi.spyOn(document, "createElement").mockImplementation(
-      ((tag: string) => {
+    vi.spyOn(document, "createElementNS").mockImplementation(
+      ((ns: string, tag: string) => {
         if (tag === "canvas") {
           return {
             getContext: (kind: string) =>
               kind === "webgl2" ? ({} as unknown) : null,
           } as unknown as HTMLCanvasElement;
         }
-        return document.createElement(tag);
-      }) as typeof document.createElement,
+        return document.createElementNS(ns, tag);
+      }) as typeof document.createElementNS,
     );
 
     expect(detectWebGL2()).toBe(true);
   });
 
   it("returns false when getContext('webgl2') returns null", () => {
-    vi.spyOn(document, "createElement").mockImplementation(
-      ((tag: string) => {
+    vi.spyOn(document, "createElementNS").mockImplementation(
+      ((ns: string, tag: string) => {
         if (tag === "canvas") {
           return {
             getContext: () => null,
           } as unknown as HTMLCanvasElement;
         }
-        return document.createElement(tag);
-      }) as typeof document.createElement,
+        return document.createElementNS(ns, tag);
+      }) as typeof document.createElementNS,
     );
 
     expect(detectWebGL2()).toBe(false);
   });
 
   it("returns false when getContext throws", () => {
-    vi.spyOn(document, "createElement").mockImplementation(
-      ((tag: string) => {
+    vi.spyOn(document, "createElementNS").mockImplementation(
+      ((ns: string, tag: string) => {
         if (tag === "canvas") {
           return {
             getContext: () => {
@@ -53,24 +53,24 @@ describe("detectWebGL2", () => {
             },
           } as unknown as HTMLCanvasElement;
         }
-        return document.createElement(tag);
-      }) as typeof document.createElement,
+        return document.createElementNS(ns, tag);
+      }) as typeof document.createElementNS,
     );
 
     expect(detectWebGL2()).toBe(false);
   });
 
-  it("memoizes the result across calls (createElement only invoked once)", () => {
-    const spy = vi.spyOn(document, "createElement").mockImplementation(
-      ((tag: string) => {
+  it("memoizes the result across calls (createElementNS only invoked once)", () => {
+    const spy = vi.spyOn(document, "createElementNS").mockImplementation(
+      ((ns: string, tag: string) => {
         if (tag === "canvas") {
           return {
             getContext: (kind: string) =>
               kind === "webgl2" ? ({} as unknown) : null,
           } as unknown as HTMLCanvasElement;
         }
-        return document.createElement(tag);
-      }) as typeof document.createElement,
+        return document.createElementNS(ns, tag);
+      }) as typeof document.createElementNS,
     );
 
     detectWebGL2();

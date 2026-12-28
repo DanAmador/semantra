@@ -7,6 +7,8 @@ import { pathToFileURL } from "node:url";
 // The plugin package installs it; resolve it from there.
 const require = createRequire(new URL("../packages/obsidian-plugin/package.json", import.meta.url));
 const { default: obsidianmd } = await import(pathToFileURL(require.resolve("eslint-plugin-obsidianmd")));
+// The store still ran these two rules of an older release on 0.1.2, and they find more than the newest does.
+const { default: older } = await import(pathToFileURL(require.resolve("eslint-plugin-obsidianmd-store")));
 
 /** The store's own list of what it does not read: tests, scripts, tool configs. */
 const NOT_REVIEWED = [
@@ -36,6 +38,11 @@ export function obsidianConfig(packageDir) {
       files: ["**/*.{ts,tsx,mts,cts}"],
       languageOptions: { parserOptions: { project: "./tsconfig.json", tsconfigRootDir: packageDir } },
       rules: NOT_REPORTED,
+    },
+    {
+      files: ["**/*.{ts,tsx,mts,cts}"],
+      plugins: { store: older },
+      rules: { "store/no-static-styles-assignment": "error", "store/prefer-create-el": "warn" },
     },
   ];
 }

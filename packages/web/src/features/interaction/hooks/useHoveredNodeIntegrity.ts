@@ -58,10 +58,7 @@ export const useHoveredNodeIntegrity = () => {
         !shouldClearHoveredNode(payload, hoveredNodeIds, (nodeId) =>
           isHoveredNodeRenderable(nodeId, (targetNodeId) =>
             graph.hasNode(targetNodeId)
-              ? (graph.getNodeAttributes(targetNodeId) as {
-                  active?: boolean;
-                  isCollapsed?: boolean;
-                })
+              ? graph.getNodeAttributes(targetNodeId)
               : undefined
           )
         )

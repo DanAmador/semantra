@@ -304,7 +304,7 @@ export class TerritoryField {
     const keeps = new Uint8Array(capacity);
     keeps.set(this.slotKeeps);
     const seeds = makeSeedAttribute(capacity);
-    (seeds.array as Float32Array).set(this.seedAttribute.array as Float32Array);
+    (seeds.array as Float32Array).set(this.seedAttribute.array);
     this.slotGroups = groups;
     this.slotKeeps = keeps;
     this.seedAttribute = seeds;

@@ -211,16 +211,16 @@ export const createWorkerForceRegistry = (): ForceRegistry => {
 
   registry.set(D3_FORCE_TYPES.LINK, {
     createForce: (params: LinkForceParams, ctx) => createLinkForce(params, ctx),
-  } as ForceDefinition);
+  });
 
   registry.set(D3_FORCE_TYPES.CHARGE, {
     createForce: (params: BoundedChargeForceParams) => createBoundedCharge(params),
-  } as ForceDefinition);
+  });
 
   registry.set(D3_FORCE_TYPES.CENTER, {
     createForce: (params: AxisForceParams) =>
       forceCenter<SimulationNode>().strength(params.strength),
-  } as ForceDefinition);
+  });
 
   // d3's collide on a uniform grid (`gridCollideForce.ts`): d3-force-3d's octree walk allocated
   // per visited cell and held a 35k-node Tree tick at 160 ms.
@@ -233,27 +233,27 @@ export const createWorkerForceRegistry = (): ForceRegistry => {
         })
         .strength(params.strength)
         .iterations(params.iterations),
-  } as ForceDefinition);
+  });
 
   registry.set(D3_FORCE_TYPES.RADIAL, {
     createForce: (params: RadialForceParams) =>
       forceRadial<SimulationNode>(params.radius, 0, 0, 0).strength(params.strength),
-  } as ForceDefinition);
+  });
 
   registry.set(D3_FORCE_TYPES.X, {
     createForce: (params: AxisForceParams, ctx) =>
       forceX<SimulationNode>((node) => ctx.getClusterTarget?.("x", node) ?? 0).strength(params.strength),
-  } as ForceDefinition);
+  });
 
   registry.set(D3_FORCE_TYPES.Y, {
     createForce: (params: AxisForceParams, ctx) =>
       forceY<SimulationNode>((node) => ctx.getClusterTarget?.("y", node) ?? 0).strength(params.strength),
-  } as ForceDefinition);
+  });
 
   registry.set(D3_FORCE_TYPES.Z, {
     createForce: (params: AxisForceParams, ctx) =>
       forceZ<SimulationNode>((node) => ctx.getClusterTarget?.("z", node) ?? 0).strength(params.strength),
-  } as ForceDefinition);
+  });
 
   registry.set(FORCE_TYPES.GRAVITY_SINKS, {
     createForce: (params: GravitySinksParams, ctx) =>
@@ -263,7 +263,7 @@ export const createWorkerForceRegistry = (): ForceRegistry => {
         getNodeInfluence01: ctx.gravity?.getNodeInfluence01 ?? (() => 1),
         getNodeId: ctx.getNodeId ?? ((node: SimulationNode) => String(node.id)),
       }),
-  } as ForceDefinition);
+  });
 
   registry.set(FORCE_TYPES.SEMANTIC_SHELL_FIELD, {
     createForce: (params: SemanticShellFieldParams, ctx) =>
@@ -275,7 +275,7 @@ export const createWorkerForceRegistry = (): ForceRegistry => {
         getNodeId: ctx.getNodeId ?? ((node: SimulationNode) => String(node.id)),
         frame: ctx.frame ?? null,
       }),
-  } as ForceDefinition);
+  });
 
   // originAlign: camera snapshot is baked into params by the main-thread plan
   // controller before the spec is forwarded to the worker. The origin lies on
@@ -285,7 +285,7 @@ export const createWorkerForceRegistry = (): ForceRegistry => {
       createOriginAlignmentForce({
         ...(params as Parameters<typeof createOriginAlignmentForce>[0] ?? {}),
       }),
-  } as ForceDefinition);
+  });
 
   registry.set(FORCE_TYPES.LOCAL_QUERY_TUGS, {
     createForce: (params, ctx) =>
@@ -298,7 +298,7 @@ export const createWorkerForceRegistry = (): ForceRegistry => {
               )
             : String(node.id ?? ""),
       }),
-  } as ForceDefinition);
+  });
 
   return registry;
 };

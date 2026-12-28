@@ -40,7 +40,7 @@ export const createProjectionLink = (
     source: sourceId,
     target: targetId,
     id: edgeKey,
-  }) as BrainLinkAttributes;
+  });
 
 export const canProjectEdge = ({
   nodeById,

@@ -1,3 +1,5 @@
+import { newElement } from "@/shared/lib/dom";
+
 /**
  * WebGL2 capability detection for the R3F canvas, so callers can swap in a guidance card
  * instead of letting the canvas crash or render black. Memoized: support can't change mid-session.
@@ -7,7 +9,7 @@ let cachedResult: boolean | undefined;
 
 const probeWebGL2 = (): boolean => {
   try {
-    const canvas = document.createElement("canvas");
+    const canvas = newElement("canvas");
     const gl = canvas.getContext("webgl2");
     return gl != null;
   } catch {

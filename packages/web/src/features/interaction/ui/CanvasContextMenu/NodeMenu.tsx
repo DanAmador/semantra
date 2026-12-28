@@ -34,7 +34,7 @@ const PlainNodeMenu = ({ targetId, onClose }: NodeMenuProps) => {
   const headerLabel = useMemo(() => {
     if (!targetId) return "";
     const attrs = brain.graph.hasNode(targetId) ? brain.graph.getNodeAttributes(targetId) : {};
-    return getDisplayLabel((attrs ?? {}) as Record<string, unknown>, targetId);
+    return getDisplayLabel(attrs ?? {}, targetId);
   }, [brain, targetId]);
 
   return (

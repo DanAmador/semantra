@@ -46,6 +46,14 @@ test("a finding fails until it is kept, then it is named with its reason", (t) =
   assert.match(passing.out, new RegExp(`kept: ${RULE} ${FILE} \\(1\\): the colour is the user's own`));
 });
 
+test("a rule of the older release the store runs counts too: clearing a style by assigning it nothing", (t) => {
+  const { run, root } = checkout(t, 0);
+  writeFileSync(join(root, FILE), `export function clear(el: HTMLElement): void {\n  el.style.color = "";\n}\n`);
+  const { status, out } = run("--rule", RULE);
+  assert.equal(status, 1, out);
+  assert.match(out, new RegExp(`${FILE}:2  ${RULE}`));
+});
+
 test("--rule runs only the named rules, and refuses a name that is no rule", (t) => {
   const { run } = checkout(t, 1);
   const other = run("--rule", "obsidianmd/no-global-this");

@@ -11,7 +11,6 @@ import type { TraversalCommand } from "./queryCommand";
 import { useOntologyQueryStore } from "@/entities/ontology/store/ontologyQueryStore";
 import { queryHandleSet } from "@/entities/query/lib/queryHelpers";
 import { slugifyHandle, uniqueHandle } from "@/entities/query/model/namedQuery";
-import type { BindingAction } from "@/entities/query/model/unifiedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { editAndRerunNamedQuery } from "@/features/scene/query-explorer/restoreScene";
@@ -46,7 +45,7 @@ export const handleTraversalCommand = async (cmd: TraversalCommand): Promise<voi
 
       upsertQueryAction({
         queryId: id,
-        action: cmd.action as BindingAction,
+        action: cmd.action,
         enabled: true,
         origin: "user",
       });

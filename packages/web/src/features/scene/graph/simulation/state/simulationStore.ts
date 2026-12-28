@@ -123,7 +123,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => ({
   enabled: true,
   presetsById: Object.fromEntries(
     BUILT_IN_PRESETS.map((p) => [p.id, p])
-  ) as Record<SimulationPresetId, SimulationPreset>,
+  ),
   presetIds: BUILT_IN_PRESETS.map((p) => p.id),
   activePresetId: DEFAULT_SIMULATION_PRESET_ID,
   layoutMode: "force",

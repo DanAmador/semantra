@@ -138,7 +138,7 @@ export const createSimulationBufferLayout = ({
         null,
     );
     // The size of a node drawn by a count (#276), else 0: collide keeps that dot clear.
-    nodeMeta[offset + 3] = countScale(node as Parameters<typeof countScale>[0]) ?? 0;
+    nodeMeta[offset + 3] = countScale(node) ?? 0;
   });
 
   const linkPairs: number[] = [];

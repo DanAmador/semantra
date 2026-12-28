@@ -116,7 +116,7 @@ export const useNodeGeometryApi = ({
         applyNodeGeometryUpdates({
           mesh,
           pool: nodeGpuPoolRef.current,
-          nodes: projectionRef.current.nodes as NodeObject<BrainNodeAttributes>[],
+          nodes: projectionRef.current.nodes,
           batch,
           getNodeStyle,
           getNodeTypeColor,

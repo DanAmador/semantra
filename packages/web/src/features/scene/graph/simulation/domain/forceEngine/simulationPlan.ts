@@ -87,7 +87,7 @@ export const buildSimulationPlan = ({
         type: spec.type,
         enabled: spec.enabled,
         priority: spec.priority,
-        params: (spec.params ?? {}) as Record<string, unknown>,
+        params: spec.params ?? {},
         executionTarget: target,
       });
     }

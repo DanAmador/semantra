@@ -118,7 +118,7 @@ export const createHostEmbedRunner = (
       // Stopped as `runtime` answered: `stop` already ended this Worker.
       if (mine !== generation) throw new Error(STOPPED);
       // The same Worker, seen through the two tasks callers send it once `runtime` has run.
-      return runner as unknown as TaskRunner<EmbedTasks>;
+      return runner;
     } finally {
       // The Worker has its script once it answered (or will never have it): the URL is not needed.
       URL.revokeObjectURL(url);

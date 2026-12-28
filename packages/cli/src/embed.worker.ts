@@ -24,7 +24,7 @@ const tasks = embedTasksWith(async () => transformers, say);
 
 const start = async (): Promise<void> => {
   configureRuntime(transformers, await readFile(new URL("./ort-wasm-simd-threaded.asyncify.wasm", import.meta.url)));
-  useFileCache(transformers.env as unknown as Parameters<typeof useFileCache>[0], init.cacheRoot);
+  useFileCache(transformers.env, init.cacheRoot);
   await tasks.load(init.model);
   port.postMessage({ ready: true });
 };

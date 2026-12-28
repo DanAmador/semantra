@@ -8,7 +8,6 @@ import { attachCameraDragMenuGuard } from "@/features/scene/camera/cameraDragMen
 import {
   attachCameraPivotRules,
   type GraphSphere,
-  type PivotRuleControls,
 } from "@/features/scene/camera/cameraPivotRules";
 import { liveSimulationPositions } from "@/features/scene/camera/framingScale";
 import { NODE_STRIDE } from "@/features/scene/graph/simulation/buffers/simulationBuffers";
@@ -116,7 +115,7 @@ export const useCameraPivotRules = (
     if (!controls) return;
     const scratch = new Vector3();
     const detachMenuGuard = attachCameraDragMenuGuard(controls, setCameraDragMenuSuppression);
-    const detachPivotRules = attachCameraPivotRules(controls as unknown as PivotRuleControls, {
+    const detachPivotRules = attachCameraPivotRules(controls, {
       getSelectionCentroid: selectionCentroid,
       getGraphSphere: graphSphere,
       getNearestNodePosition: nearestNodePosition,

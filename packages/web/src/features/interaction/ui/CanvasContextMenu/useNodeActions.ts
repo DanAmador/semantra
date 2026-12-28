@@ -173,7 +173,7 @@ export const useNodeActions = (targetId: string | null, onDone: () => void): Nod
     if (!alreadySelectedNodeId) return "";
     const graph = brain.graph;
     const attrs = graph.hasNode(alreadySelectedNodeId) ? graph.getNodeAttributes(alreadySelectedNodeId) : {};
-    return getDisplayLabel((attrs ?? {}) as Record<string, unknown>, alreadySelectedNodeId);
+    return getDisplayLabel(attrs ?? {}, alreadySelectedNodeId);
   }, [brain, alreadySelectedNodeId]);
 
   // A selection collected in parts (Shift-click, Groups, boxes) that this node is in: its path

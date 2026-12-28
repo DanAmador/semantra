@@ -200,7 +200,7 @@ export class AttributeAccumulator {
     const toStyle = {
       ...currentStyle,
       [attributeName]: to,
-    } as NodeStyleSnapshot;
+    };
     const fallbackFrom = handler.getFromTo({
       fromStyle: currentStyle,
       toStyle,

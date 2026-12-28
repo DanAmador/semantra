@@ -97,7 +97,7 @@ const SemanticSinkHitTarget = ({
   handlers: Record<string, (e: ThreeEvent<PointerEvent>) => void>;
 }) => (
   <mesh
-    {...(handlers as unknown as Record<string, (e: ThreeEvent<PointerEvent>) => void>)}
+    {...handlers}
     geometry={hitTargetGeometry}
   >
     <meshBasicMaterial transparent opacity={0.05} depthWrite={false} />
@@ -216,12 +216,9 @@ const SemanticSink = ({
       <SemanticSinkHitTarget
         handlers={
           {
-            ...(handlers as unknown as Record<
-              string,
-              (e: ThreeEvent<PointerEvent>) => void
-            >),
+            ...handlers,
             ...hoverHandlers,
-          } as Record<string, (e: ThreeEvent<PointerEvent>) => void>
+          }
         }
       />
       <SemanticSinkHandle color={sinkColor} />
@@ -288,7 +285,7 @@ export const SemanticSinksLayer = () => {
   const resolvedMapping = useMemo(
     () =>
       resolveSemanticShellRadiusMapping(
-        mapping as SemanticShellFieldParams["mapping"],
+        mapping,
       ),
     [mapping],
   );

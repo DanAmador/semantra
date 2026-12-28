@@ -114,7 +114,7 @@ const nodeStatus = (nodeId: string, sourceId: string, scene: SceneState): RowSce
     const load = loadQueryOf(scene.queries, sourceId);
     return load && load.enabled === false ? { kind: "datasetHidden", loadQueryId: load.id } : { kind: "notDrawn" };
   }
-  if (isEntityActive(attributes as unknown as Record<string, unknown>)) return { kind: "shown" };
+  if (isEntityActive(attributes)) return { kind: "shown" };
   const fold = foldHolding(nodeId, attributes.type ?? "", scene);
   if (fold) return { kind: "folded", groups: [fold] };
   const hide = hideQueryHolding(nodeId, scene);

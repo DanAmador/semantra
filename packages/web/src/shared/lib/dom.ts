@@ -1,18 +1,20 @@
 import { setTimeout } from "@/shared/lib/timers";
 
+const HTML = "http://www.w3.org/1999/xhtml";
+
 /**
  * A new element, made in the document of the node it will sit `beside`, so one for a popped-out window
  * belongs to that window. The website has no Obsidian, so Obsidian's own `createEl` is not there to call.
  */
 export const newElement = <K extends keyof HTMLElementTagNameMap>(tag: K, beside: Node = document): HTMLElementTagNameMap[K] =>
-  (beside.ownerDocument ?? document).createElement(tag);
+  (beside.ownerDocument ?? document).createElementNS(HTML, tag) as HTMLElementTagNameMap[K];
 
 /** An element or a node of any window: `instanceof` is false for one of a popped-out window. */
 export const isElement = (target: unknown): target is Element =>
   typeof target === "object" && target !== null && (target as Node).nodeType === 1;
 
 export const isHtmlElement = (target: unknown): target is HTMLElement =>
-  isElement(target) && target.namespaceURI === "http://www.w3.org/1999/xhtml";
+  isElement(target) && target.namespaceURI === HTML;
 
 /**
  * True when `target` is an editable surface, used to keep global shortcuts from hijacking

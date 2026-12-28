@@ -17,7 +17,7 @@ export const createForceParamSetter = <TParams>(
         params: {
           ...(params as Record<string, ForceParamValue>),
           [key]: value,
-        } as ForceSpec["params"],
+        },
       });
     },
   };

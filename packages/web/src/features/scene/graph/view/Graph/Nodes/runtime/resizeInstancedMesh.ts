@@ -2,7 +2,7 @@ import { InstancedBufferAttribute, type InstancedMesh } from "three";
 
 const grown = (old: InstancedBufferAttribute, capacity: number): InstancedBufferAttribute => {
   const array = new Float32Array(capacity * old.itemSize);
-  array.set(old.array as Float32Array);
+  array.set(old.array);
   const next = new InstancedBufferAttribute(array, old.itemSize);
   next.setUsage(old.usage);
   next.needsUpdate = true;

@@ -15,6 +15,9 @@ const self = fileURLToPath(import.meta.url);
 /** Comments naming a rule of a plugin the store does not load: not findings. */
 const UNLOADED_RULE = /^Definition for rule '(react-hooks|jsx-a11y)\/.*' was not found/;
 
+/** The older rules the config adds (`store/…`) go by the same names as the newest ones: one line is one finding. */
+const ruleName = (ruleId) => ruleId.replace(/^store\//, "obsidianmd/");
+
 /** One package's findings, in this process. Prints them as JSON for the parent. */
 async function lintPackage(root, name, selected) {
   // Nothing edits the files mid-run: one program per package, as the eslint CLI builds. Without it
@@ -28,7 +31,7 @@ async function lintPackage(root, name, selected) {
     cwd: path.join(root, "packages", name),
     overrideConfigFile: true,
     overrideConfig: config,
-    ruleFilter: selected ? ({ ruleId }) => selected.includes(ruleId) : () => true,
+    ruleFilter: selected ? ({ ruleId }) => selected.includes(ruleName(ruleId)) : () => true,
   });
   const results = await eslint.lintFiles(["src"]);
   const findings = [];
@@ -37,12 +40,16 @@ async function lintPackage(root, name, selected) {
     const file = path.relative(root, filePath).split(path.sep).join("/");
     for (const { ruleId, message, line, fatal } of messages) {
       if (fatal) broken.push(`${file}:${line} ${message}`);
-      else if (!UNLOADED_RULE.test(message)) findings.push({ rule: ruleId ?? "unused-disable-directive", file, line, message });
+      else if (!UNLOADED_RULE.test(message)) {
+        const rule = ruleId ? ruleName(ruleId) : "unused-disable-directive";
+        const twice = ruleId?.startsWith("store/") && messages.some((other) => other.ruleId === rule && other.line === line);
+        if (!twice) findings.push({ rule, file, line, message });
+      }
     }
   }
   // ESLint's own reports (an unused disable comment) carry no rule and pass ruleFilter by.
   const asked = selected ? findings.filter((finding) => selected.includes(finding.rule)) : findings;
-  const rules = [...new Set(config.flatMap((block) => Object.keys(block.rules ?? {})))];
+  const rules = [...new Set(config.flatMap((block) => Object.keys(block.rules ?? {}).map(ruleName)))];
   process.stdout.write(JSON.stringify({ findings: asked, broken, rules }));
 }
 

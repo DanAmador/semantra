@@ -15,6 +15,7 @@ import { setAppScope } from "@/shared/host/appScope";
 import { setHost } from "@/shared/host/currentHost";
 import type { HostPort } from "@/shared/host/hostPort";
 import { applyHostTheme, clearHostTheme } from "@/shared/host/themeFromHost";
+import { newElement } from "@/shared/lib/dom";
 import { LoadingState } from "@/shared/ui/LoadingState";
 
 export interface SemantraMount {
@@ -34,7 +35,7 @@ const EmbeddedRoutes = ({ children }: { children: React.ReactNode }) => (
  */
 export const mountSemantra = (element: HTMLElement, host: HostPort): SemantraMount => {
   const doc = element.ownerDocument;
-  const portals = doc.createElement("div");
+  const portals = newElement("div", element);
   portals.className = "semantra-root semantra-portals";
   doc.body.appendChild(portals);
   element.classList.add("semantra-root");

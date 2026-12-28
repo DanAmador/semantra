@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import type { AllIntents, InteractionTarget } from "@/features/interaction/intents";
+import type { AllIntents } from "@/features/interaction/intents";
 import {
   type InteractionHandler,
 } from "@/features/interaction/InteractionRegistry";
@@ -65,7 +65,7 @@ export const useInteractionHubStore = create<InteractionHubState>((set, get) => 
   const withResolvedTarget = (partialIntent: PartialIntent): PartialIntent => {
     const target =
       "id" in partialIntent.target
-        ? withTargetPayload(partialIntent.target as InteractionTarget) ?? partialIntent.target
+        ? withTargetPayload(partialIntent.target) ?? partialIntent.target
         : partialIntent.target;
     return {
       ...partialIntent,
@@ -85,7 +85,7 @@ export const useInteractionHubStore = create<InteractionHubState>((set, get) => 
       pointer,
       timestamp,
       modifiers,
-    } as AllIntents;
+    };
 
     routeIntent(intent);
   };
@@ -101,7 +101,7 @@ export const useInteractionHubStore = create<InteractionHubState>((set, get) => 
       pointer: meta?.pointer ?? { id: -1, source: "mouse" },
       timestamp: meta?.timestamp ?? now,
       modifiers: meta?.modifiers ?? defaultModifiers,
-    } as AllIntents;
+    };
 
     routeIntent(intent);
   };

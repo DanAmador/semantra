@@ -164,7 +164,7 @@ export const collapseNode = (brain: GraphologyBrain, nodeId: string, fold?: Node
 export const expandNode = (brain: GraphologyBrain, nodeId: string, fold?: NodeFold): void => {
   const graph = brain.graph;
   if (!graph.hasNode(nodeId)) return;
-  const folded = graph.getNodeAttribute(nodeId, "collapsePayload") as CollapsePayload | undefined;
+  const folded: CollapsePayload | undefined = graph.getNodeAttribute(nodeId, "collapsePayload");
   if (folded?.fold) {
     expandFold(brain, nodeId, folded, fold);
     return;
@@ -344,8 +344,7 @@ export const dropFold = (brain: GraphologyBrain, nodeId: string): void => {
 
 /** Whether the node is folded by a connector's fold (067), which Expand on a node that left the Scene lifts first. */
 export const isNodeFolded = (brain: GraphologyBrain, nodeId: string): boolean =>
-  brain.graph.hasNode(nodeId) &&
-  Boolean((brain.graph.getNodeAttribute(nodeId, "collapsePayload") as CollapsePayload | undefined)?.fold);
+  brain.graph.hasNode(nodeId) && Boolean(brain.graph.getNodeAttribute(nodeId, "collapsePayload")?.fold);
 
 export const toggleNodeCollapse = (brain: GraphologyBrain, nodeId: string): void => {
   if (isNodeCollapsed(brain, nodeId)) expandNode(brain, nodeId);

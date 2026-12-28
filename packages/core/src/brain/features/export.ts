@@ -54,7 +54,7 @@ const exportGraphPayload = <
       return;
     }
     visibleIds.add(nodeId);
-    nodes.push({ ...attributes, id: nodeId } as N);
+    nodes.push({ ...attributes, id: nodeId });
   });
 
   const links: L[] = [];
@@ -79,7 +79,7 @@ const exportGraphPayload = <
       id: resolvedId,
       source,
       target,
-    } as L);
+    });
   });
 
   return { nodes, links };

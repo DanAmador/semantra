@@ -70,7 +70,7 @@ export const DEFAULT_SCENE_LOOK: SceneLook = Object.freeze({
   node: Object.freeze({ size: 1, opacity: 1, kinds: Object.freeze({}) }),
   link: Object.freeze({ color: null, width: 1, opacity: 1, relations: DEFAULT_RELATION_LOOKS }),
   territory: Object.freeze({ opacity: 1 }),
-}) as SceneLook;
+});
 
 /** Each setting's range, as the sliders offer it and as a saved look is read. */
 export const SCENE_LOOK_LIMITS = {

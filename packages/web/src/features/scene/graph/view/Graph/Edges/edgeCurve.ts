@@ -55,7 +55,7 @@ export const EDGE_CURVE_GLSL = /* glsl */ `
   }
 `;
 
-type Vec3 = readonly [number, number, number] | readonly number[];
+type Vec3 = readonly number[];
 
 const mix = (a: Vec3, b: Vec3, t: number): number[] => [
   a[0] + (b[0] - a[0]) * t,

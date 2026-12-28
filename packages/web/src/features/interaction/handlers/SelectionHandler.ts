@@ -44,7 +44,7 @@ export class SelectionHandler implements InteractionHandler {
     if (!canInteract) return false;
 
     if (intent.type === "selectEdges") {
-      const mode = (intent.mode ?? "replace") as "add" | "remove" | "replace";
+      const mode = intent.mode ?? "replace";
       const selectionActions = this.getSelectionActions();
       selectionActions.selectEdge(intent.edgeKeys, mode);
       return true;
@@ -73,7 +73,7 @@ export class SelectionHandler implements InteractionHandler {
         const mode = (
           intent.mode ??
           (toggle ? (getSelectedNodeIds().has(nodeId) ? "remove" : "add") : "replace")
-        ) as "add" | "remove" | "replace";
+        );
 
         // Path-gesture clicks are intercepted upstream by PathGestureHandler.
         // `selectNode` single-writes the ephemeral store and the durable selection

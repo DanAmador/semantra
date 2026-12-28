@@ -26,7 +26,7 @@ export function uiExportFeature(
         const isActive = (attributes.active) ?? true;
         if (!includeInactive && !isActive) return;
         visibleIds.add(nodeId);
-        nodes.push({ ...attributes, id: nodeId } as BrainNodeAttributes);
+        nodes.push({ ...attributes, id: nodeId });
       });
 
       core.graph.forEachEdge((edgeKey, attributes, source, target) => {
@@ -45,7 +45,7 @@ export function uiExportFeature(
           id: resolvedId,
           source,
           target,
-        } as BrainLinkAttributes);
+        });
       });
 
       return projection;

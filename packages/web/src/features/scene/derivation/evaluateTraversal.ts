@@ -234,14 +234,14 @@ export function evaluateTraversal(
     if (target === "nodes" || target === "both") {
       for (const nodeId of targets.nodes) {
         if (finalNodes.has(nodeId)) continue;
-        nodeWinner.set(nodeId, binding.action as Action);
+        nodeWinner.set(nodeId, binding.action);
         if (binding.final) finalNodes.add(nodeId);
       }
     }
     if (target === "edges" || target === "both") {
       for (const edgeKey of targets.edges) {
         if (finalEdges.has(edgeKey)) continue;
-        edgeWinner.set(edgeKey, binding.action as Action);
+        edgeWinner.set(edgeKey, binding.action);
         if (binding.final) finalEdges.add(edgeKey);
       }
     }

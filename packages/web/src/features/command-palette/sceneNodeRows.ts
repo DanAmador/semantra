@@ -73,7 +73,7 @@ export const sceneNodeRows = (
 /** Whether the Scene shows the node right now (a hidden one cannot be brought into view by selecting it). */
 export const isSceneNodeShown = (id: string): boolean => {
   const { graph } = useGraphStore.getState().brain;
-  return graph.hasNode(id) && isEntityActive(graph.getNodeAttributes(id) as unknown as Record<string, unknown>);
+  return graph.hasNode(id) && isEntityActive(graph.getNodeAttributes(id));
 };
 
 /** Select the node and frame it, as the Scene's own gestures do. */

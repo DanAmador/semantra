@@ -13,4 +13,4 @@ export const PRESET_ICONS = {
 } as const satisfies Record<string, LucideIcon>;
 
 export const presetIcon = (preset: Pick<SimulationPreset, "iconKey">): LucideIcon =>
-  PRESET_ICONS[(preset.iconKey ?? "custom") as keyof typeof PRESET_ICONS] ?? PRESET_ICONS.custom;
+  PRESET_ICONS[preset.iconKey ?? "custom"] ?? PRESET_ICONS.custom;

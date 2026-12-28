@@ -1,8 +1,4 @@
-import Fuse, {
-  type Expression,
-  type FuseResult,
-  type IFuseOptions,
-} from "fuse.js";
+import Fuse, { type FuseResult } from "fuse.js";
 
 import type {
   CommandSearchDocument,
@@ -324,7 +320,7 @@ export const buildCommandIndex = (context: QueryTextContext): CommandFuse =>
     ignoreLocation: true,
     useExtendedSearch: true,
     useTokenSearch: true,
-  } as IFuseOptions<CommandSearchDocument>);
+  });
 
 export const searchCommandDocuments = (
   fuse: CommandFuse,
@@ -341,7 +337,7 @@ export const searchCommandDocuments = (
         $or: [{ label: text }, { value: text }, { aliases: text }, { terms: text }],
       },
     ],
-  } as Expression);
+  });
 };
 
 export const selectedSource = (context: QueryTextContext) => {

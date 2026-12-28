@@ -92,7 +92,7 @@ export const inferSceneBlueprint = (
     const attributes = graph.getNodeAttributes(id);
     const kind = attributes?.type ?? "";
     nodes.push({ id, kind, fields: NO_FIELDS });
-    vote(kindIds, kind, classIdOf(kind, attributes?.properties as Properties), isQid);
+    vote(kindIds, kind, classIdOf(kind, attributes?.properties), isQid);
   }
 
   const relationIds = new Map<string, Map<string, number>>();
@@ -104,7 +104,7 @@ export const inferSceneBlueprint = (
       const attributes = graph.getEdgeAttributes(key);
       const relation = attributes?.type ?? "";
       links.push({ source, target, relation });
-      const propertyId = (attributes?.properties as Properties)?.wikidataPropertyId;
+      const propertyId = attributes?.properties?.wikidataPropertyId;
       vote(relationIds, relation, typeof propertyId === "string" ? propertyId : undefined, isPid);
     }
   }

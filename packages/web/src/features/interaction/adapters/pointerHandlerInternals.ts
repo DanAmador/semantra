@@ -15,7 +15,7 @@ type PointerCaptureTarget = EventTarget & {
 const resolveEventTarget = (event: PointerInputEvent): PointerCaptureTarget | null => {
   const nativeEvent = getNativeEvent(event);
   if (nativeEvent instanceof Event) {
-    return nativeEvent.target as PointerCaptureTarget | null;
+    return nativeEvent.target;
   }
   return null;
 };

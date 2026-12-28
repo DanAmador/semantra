@@ -117,7 +117,7 @@ export const applyForcePipeline = <Node extends SimulationNodeDatum, Link extend
       } else if (
         updateMutableForceParams(
           cached.force,
-          (spec.params ?? {}) as Record<string, unknown>,
+          spec.params ?? {},
         )
       ) {
         cached.paramsSignature = paramsSignature;

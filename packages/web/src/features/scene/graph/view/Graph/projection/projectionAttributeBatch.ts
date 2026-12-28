@@ -54,7 +54,7 @@ export const reconcileAttributeUpdates = (
     if (current) {
       Object.assign(current, attributes);
     } else {
-      const node = { ...attributes, id: nodeId } as BrainNodeAttributes;
+      const node = { ...attributes, id: nodeId };
       projectionRef.current.nodes.push(node);
       nodeById.set(nodeId, node);
       if (startsArriving({ removalFades }, nodeId)) arriving.push(nodeId);

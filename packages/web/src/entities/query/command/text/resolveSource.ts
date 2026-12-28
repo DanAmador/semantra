@@ -1,4 +1,4 @@
-import Fuse, { type IFuseOptions } from "fuse.js";
+import Fuse from "fuse.js";
 
 import {
   exactEntityDocuments,
@@ -52,7 +52,7 @@ const parseFuses = (docs: CommandSearchDocument[]): ParseFuses => {
     ignoreLocation: true,
     useExtendedSearch: true,
     useTokenSearch: true,
-  } as IFuseOptions<CommandSearchDocument>);
+  });
   const ranked = new Fuse(docs, {
     keys: [
       { name: "label", weight: 0.38 },
@@ -66,7 +66,7 @@ const parseFuses = (docs: CommandSearchDocument[]): ParseFuses => {
     ignoreLocation: true,
     useExtendedSearch: true,
     useTokenSearch: true,
-  } as IFuseOptions<CommandSearchDocument>);
+  });
   const fuses = { best, ranked };
   parseFusesCache.set(docs, fuses);
   return fuses;

@@ -82,7 +82,7 @@ const writeStoredPreference = (env: ThemeEnvironment, preference: ThemePreferenc
 
 const readSchemeQuery = (env: ThemeEnvironment): SchemeQuery | null => {
   try {
-    return (env.matchMedia?.(DARK_SCHEME_QUERY) as SchemeQuery | undefined) ?? null;
+    return env.matchMedia?.(DARK_SCHEME_QUERY) ?? null;
   } catch {
     return null;
   }

@@ -169,7 +169,7 @@ export function countsFeature<
   > = (payload) => {
     const hinted = payload.hints?.attributes;
     const touchesCounts =
-      !hinted || hinted.includes("active" as keyof N) || hinted.includes("type" as keyof N);
+      !hinted || hinted.includes("active") || hinted.includes("type");
     if (!touchesCounts) return;
 
     core.graph.forEachNode((nodeId, attributes) => {
@@ -184,7 +184,7 @@ export function countsFeature<
   > = (payload) => {
     const hinted = payload.hints?.attributes;
     const touchesCounts =
-      !hinted || hinted.includes("active" as keyof L) || hinted.includes("type" as keyof L);
+      !hinted || hinted.includes("active") || hinted.includes("type");
     if (!touchesCounts) return;
 
     core.graph.forEachEdge((edgeKey, attributes) => {

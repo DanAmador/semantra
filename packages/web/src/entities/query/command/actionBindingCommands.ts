@@ -1,7 +1,7 @@
 import { useNamedQueryStore } from "../store/namedQueryStore";
 
 import type { EditableAction } from "@/entities/query/model/derivedQuery";
-import type { ActionBinding, BindingAction } from "@/entities/query/model/unifiedQuery";
+import type { ActionBinding } from "@/entities/query/model/unifiedQuery";
 
 export const upsertQueryAction = (binding: ActionBinding) => {
   const namedStore = useNamedQueryStore.getState();
@@ -44,7 +44,7 @@ export const setQueryActionEnabled = (queryId: string, enabled: boolean) => {
 };
 
 export const setQueryAction = (queryId: string, action: EditableAction) => {
-  useNamedQueryStore.getState().setAction(queryId, action as BindingAction);
+  useNamedQueryStore.getState().setAction(queryId, action);
 };
 
 export const clearQueryActions = () => {

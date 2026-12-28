@@ -95,7 +95,7 @@ const stripStatefulParamsForComparison = (
   if (!STATEFUL_PARAM_SPEC_IDS.has(specId)) return params;
   if (!isPlainObject(params)) return params;
   const { sinks: _sinks, mapping: _mapping, ...rest } = params;
-  return rest as ForceSpec["params"];
+  return rest;
 };
 
 const normalizeParamsForPreset = (
@@ -108,7 +108,7 @@ const normalizeParamsForPreset = (
   if (!isPlainObject(baseParams)) return params;
   const { sinks: _sinks, mapping: _mapping, ...rest } = params;
   // Preserve base sinks/mapping so applying a preset to a fresh state is valid.
-  return { ...baseParams, ...rest } as ForceSpec["params"];
+  return { ...baseParams, ...rest };
 };
 
 /** Minimal preset contribution diffed against `baseSpecs`; stateful specs (sinks/mapping)

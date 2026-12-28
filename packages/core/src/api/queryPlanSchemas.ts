@@ -245,7 +245,7 @@ export const PlanRequestSchema = z
     diagnostics: z.array(StepDiagnosticSchema).max(MAX_PLAN_STEPS).optional(),
   })
   .refine((request) => request.prompt !== undefined || request.continuation !== undefined, {
-    message: "A first turn needs a prompt",
+    error: "A first turn needs a prompt",
   });
 export type PlanRequest = z.infer<typeof PlanRequestSchema>;
 

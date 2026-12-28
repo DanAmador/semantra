@@ -42,6 +42,6 @@ export const keepAboveStatusBar = (pane: HTMLElement): (() => void) => {
     watch.disconnect();
     view.clearTimeout(later);
     pane.ownerDocument.removeEventListener("transitionend", fit);
-    pane.style.borderBottom = "";
+    pane.style.removeProperty("border-bottom");
   };
 };

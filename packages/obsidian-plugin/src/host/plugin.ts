@@ -6,7 +6,7 @@ import type { HostItems } from "../../../web/src/shared/host/hostPort";
 import { addSemantraIcon, SEMANTRA_ICON } from "./icon";
 import { registerEdition } from "./edition";
 import type { ObsidianRuntime } from "./indexSnapshot";
-import { hasItems, itemsOf, type FileLike } from "./items";
+import { hasItems, itemsOf } from "./items";
 import { linkCheckNotice, linkCompleteness } from "./linkCompleteness";
 import { nodeIndexEnv, nodeReadText } from "./nodeIndexEnv";
 import { createObsidianHost, type ObsidianHost } from "./obsidianHost";
@@ -270,7 +270,7 @@ export const installSemantra = async (
   plugin.registerEvent(
     plugin.app.workspace.on("file-menu", (menu, file) => {
       const isRoot = file.path === "/";
-      const items = itemsOf([file as FileLike]);
+      const items = itemsOf([file]);
       if (!isRoot && !hasItems(items)) return;
       menu.addItem((item) =>
         item.setTitle("Show in Semantra").setIcon(SEMANTRA_ICON).onClick(() => fire(isRoot ? showVault() : showItems(items))),
@@ -279,7 +279,7 @@ export const installSemantra = async (
   );
   plugin.registerEvent(
     plugin.app.workspace.on("files-menu", (menu, files) => {
-      const items = itemsOf(files as FileLike[]);
+      const items = itemsOf(files);
       if (!hasItems(items)) return;
       menu.addItem((item) => item.setTitle("Show in Semantra").setIcon(SEMANTRA_ICON).onClick(() => fire(showItems(items))));
     }),

@@ -21,7 +21,7 @@ import {
 export { mulberry32 };
 
 const nodeAttrs = (id: string): BrainNodeAttributes =>
-  ({ id, label: id, type: "Node", active: true } as unknown as BrainNodeAttributes);
+  ({ id, label: id, type: "Node", active: true });
 
 const edgeAttrs = (id: string, source: string, target: string): BrainLinkAttributes =>
   ({
@@ -30,7 +30,7 @@ const edgeAttrs = (id: string, source: string, target: string): BrainLinkAttribu
     target,
     type: "link",
     active: true,
-  } as unknown as BrainLinkAttributes);
+  });
 
 /** Map a raw generated `graphology` graph's nodes/edges into a fresh brain. */
 const brainFromGeneratedGraph = (generated: Graph): GraphologyBrain => {

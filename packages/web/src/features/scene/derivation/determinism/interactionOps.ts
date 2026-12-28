@@ -127,7 +127,7 @@ const applyOp = (op: Op): void => {
   switch (op.k) {
     case "addNode":
       if (!b.graph.hasNode(op.id)) {
-        b.mutate.addNode(op.id, { ...NODE_ATTRS_NEW, label: op.id } as BrainNodeAttributes);
+        b.mutate.addNode(op.id, { ...NODE_ATTRS_NEW, label: op.id });
       }
       return;
     case "dropNode":

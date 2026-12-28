@@ -40,7 +40,7 @@ const projectionLinkFor = (planned: FoldLinkPlan): BrainLinkAttributes =>
     weight: planned.weight,
     types: { ...planned.types },
     edgeKeys: [...planned.edgeKeys],
-  }) as unknown as BrainLinkAttributes;
+  });
 
 const MARKS = ["foldedInto", "foldMemberCount", "foldGroupId", "foldRung"] as const;
 
