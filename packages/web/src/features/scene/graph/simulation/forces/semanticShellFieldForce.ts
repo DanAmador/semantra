@@ -220,10 +220,10 @@ export const createSemanticShellFieldForce = <
       for (const sink of options.sinks) {
         const members = options.getNodesInfluencedBySink!(sink.id) ?? [];
         for (let i = 0; i < members.length; i += 1) {
-          const left = nodeById.get(members[i]!);
+          const left = nodeById.get(members[i]);
           if (!left || left.fx !== undefined || left.fy !== undefined || left.fz !== undefined) continue;
           for (let j = i + 1; j < members.length; j += 1) {
-            const right = nodeById.get(members[j]!);
+            const right = nodeById.get(members[j]);
             if (!right || right.fx !== undefined || right.fy !== undefined || right.fz !== undefined) continue;
             const dx = (right.x ?? 0) - (left.x ?? 0);
             const dy = (right.y ?? 0) - (left.y ?? 0);

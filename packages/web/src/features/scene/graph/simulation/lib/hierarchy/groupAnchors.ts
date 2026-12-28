@@ -104,26 +104,26 @@ const chainNode = (circle: Circle): ChainNode => {
 const packCircles = (circles: Circle[]): number => {
   const n = circles.length;
   if (n === 0) return 0;
-  const first = circles[0]!;
+  const first = circles[0];
   first.x = 0;
   first.y = 0;
   if (n > 1) {
-    const second = circles[1]!;
+    const second = circles[1];
     first.x = -second.r;
     second.x = first.r;
     second.y = 0;
   }
   if (n > 2) {
-    place(circles[1]!, circles[0]!, circles[2]!);
-    let a = chainNode(circles[0]!);
-    let b = chainNode(circles[1]!);
-    const c0 = chainNode(circles[2]!);
+    place(circles[1], circles[0], circles[2]);
+    let a = chainNode(circles[0]);
+    let b = chainNode(circles[1]);
+    const c0 = chainNode(circles[2]);
     a.next = c0.previous = b;
     b.next = a.previous = c0;
     c0.next = b.previous = a;
 
     pack: for (let i = 3; i < n; i += 1) {
-      const circle = circles[i]!;
+      const circle = circles[i];
       place(a.circle, b.circle, circle);
       let c = chainNode(circle);
       // The closest circle on the chain that the new one hits, by distance along the chain.
@@ -269,7 +269,7 @@ export const packGroupAnchors = (
     inner.sort(bySize);
     const members = inner.reduce((sum, leaf) => sum + leaf.nodes.length, 0);
     // One Group, no inner ones: its own circle. Else a circle around its packed inner Groups.
-    const alone = inner.length === 1 && inner[0]!.id === id;
+    const alone = inner.length === 1 && inner[0].id === id;
     const r = alone ? groupRadius(members) : packCircles(inner) + INNER_GAP;
     tops.push({ id, members, inner, x: 0, y: 0, r: r + OUTER_GAP / 2 });
   }
@@ -369,7 +369,7 @@ export const packGroupDiscTargets = (
     for (let k = 0; k < count; k += 1) {
       const radius = reach * Math.sqrt((k + 0.5) / count);
       const angle = k * GOLDEN_ANGLE;
-      targets.set(members[k]!, {
+      targets.set(members[k], {
         x: circle.x + radius * Math.cos(angle),
         y: circle.y + radius * Math.sin(angle),
         z: 0,

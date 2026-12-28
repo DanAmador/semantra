@@ -69,15 +69,15 @@ const simplePairs = (order: number, links: Int32Array): Int32Array => {
   // orders and dedupes them.
   const packed: number[] = [];
   for (let at = 0; at + 1 < links.length; at += 2) {
-    const a = links[at]!;
-    const b = links[at + 1]!;
+    const a = links[at];
+    const b = links[at + 1];
     if (a === b || a < 0 || b < 0 || a >= order || b >= order) continue;
     packed.push(a < b ? a * order + b : b * order + a);
   }
   const sorted = Float64Array.from(packed).sort();
   const pairs: number[] = [];
   for (let at = 0; at < sorted.length; at += 1) {
-    const pair = sorted[at]!;
+    const pair = sorted[at];
     if (at > 0 && pair === sorted[at - 1]) continue;
     pairs.push(Math.floor(pair / order), pair % order);
   }
@@ -87,17 +87,17 @@ const simplePairs = (order: number, links: Int32Array): Int32Array => {
 /** Each node's neighbours: `adjacent[start[i]]` up to, not including, `adjacent[start[i + 1]]`. */
 const neighboursOf = (order: number, pairs: Int32Array): { start: Int32Array; adjacent: Int32Array } => {
   const start = new Int32Array(order + 1);
-  for (const node of pairs) start[node + 1] = start[node + 1]! + 1;
-  for (let node = 0; node < order; node += 1) start[node + 1] = start[node + 1]! + start[node]!;
+  for (const node of pairs) start[node + 1] = start[node + 1] + 1;
+  for (let node = 0; node < order; node += 1) start[node + 1] = start[node + 1] + start[node];
   const next = start.slice(0, order);
   const adjacent = new Int32Array(pairs.length);
   for (let at = 0; at < pairs.length; at += 2) {
-    const a = pairs[at]!;
-    const b = pairs[at + 1]!;
-    adjacent[next[a]!] = b;
-    next[a] = next[a]! + 1;
-    adjacent[next[b]!] = a;
-    next[b] = next[b]! + 1;
+    const a = pairs[at];
+    const b = pairs[at + 1];
+    adjacent[next[a]] = b;
+    next[a] = next[a] + 1;
+    adjacent[next[b]] = a;
+    next[b] = next[b] + 1;
   }
   return { start, adjacent };
 };
@@ -105,7 +105,7 @@ const neighboursOf = (order: number, pairs: Int32Array): { start: Int32Array; ad
 /** How many distinct values a level holds: its Groups. */
 const groupsIn = (level: ArrayLike<number>): number => {
   const seen = new Set<number>();
-  for (let node = 0; node < level.length; node += 1) seen.add(level[node]!);
+  for (let node = 0; node < level.length; node += 1) seen.add(level[node]);
   return seen.size;
 };
 
@@ -119,7 +119,7 @@ export const pruneLevels = (levels: readonly ArrayLike<number>[]): Int32Array[] 
   const kept: Int32Array[] = [];
   let coarser = 0;
   for (let at = levels.length - 1; at >= 0; at -= 1) {
-    const level = levels[at]!;
+    const level = levels[at];
     const groups = groupsIn(level);
     if (kept.length > 0 && groups < LEVEL_MIN_GROWTH * coarser) continue;
     kept.push(Int32Array.from(level));
@@ -151,14 +151,14 @@ const componentClusters = (order: number, pairs: Int32Array): Int32Array => {
   const root = (node: number): number => {
     let current = node;
     while (parent[current] !== current) {
-      parent[current] = parent[parent[current]!]!;
+      parent[current] = parent[parent[current]]!;
       current = parent[current]!;
     }
     return current;
   };
   for (let at = 0; at < pairs.length; at += 2) {
-    const a = root(pairs[at]!);
-    const b = root(pairs[at + 1]!);
+    const a = root(pairs[at]);
+    const b = root(pairs[at + 1]);
     // The lower node stays the root, so a piece's root is its lowest node.
     if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
   }
@@ -184,15 +184,15 @@ const componentClusters = (order: number, pairs: Int32Array): Int32Array => {
  */
 const coreNumbers = (order: number, pairs: Int32Array): Int32Array => {
   const { start, adjacent } = neighboursOf(order, pairs);
-  const degree = Int32Array.from({ length: order }, (_, node) => start[node + 1]! - start[node]!);
+  const degree = Int32Array.from({ length: order }, (_, node) => start[node + 1] - start[node]);
   let maxDegree = 0;
   for (const value of degree) if (value > maxDegree) maxDegree = value;
   // The nodes sorted by degree (`sorted`), each node's place in it (`place`), and where each
   // degree's run begins (`runStart`).
   const runStart = new Int32Array(maxDegree + 1);
-  for (const value of degree) runStart[value] = runStart[value]! + 1;
+  for (const value of degree) runStart[value] = runStart[value] + 1;
   for (let value = 0, begin = 0; value <= maxDegree; value += 1) {
-    const count = runStart[value]!;
+    const count = runStart[value];
     runStart[value] = begin;
     begin += count;
   }
@@ -200,23 +200,23 @@ const coreNumbers = (order: number, pairs: Int32Array): Int32Array => {
   const place = new Int32Array(order);
   const fill = runStart.slice();
   for (let node = 0; node < order; node += 1) {
-    const at = fill[degree[node]!]!;
-    fill[degree[node]!] = at + 1;
+    const at = fill[degree[node]];
+    fill[degree[node]] = at + 1;
     place[node] = at;
     sorted[at] = node;
   }
   for (let at = 0; at < order; at += 1) {
-    const node = sorted[at]!;
-    for (let edge = start[node]!; edge < start[node + 1]!; edge += 1) {
-      const other = adjacent[edge]!;
-      const otherDegree = degree[other]!;
-      if (otherDegree <= degree[node]!) continue;
+    const node = sorted[at];
+    for (let edge = start[node]; edge < start[node + 1]; edge += 1) {
+      const other = adjacent[edge];
+      const otherDegree = degree[other];
+      if (otherDegree <= degree[node]) continue;
       // Swap `other` to the front of its degree's run, then start that run one later: `other`
       // now sits at the end of the run one degree lower.
-      const front = runStart[otherDegree]!;
-      const firstNode = sorted[front]!;
+      const front = runStart[otherDegree];
+      const firstNode = sorted[front];
       if (firstNode !== other) {
-        sorted[place[other]!] = firstNode;
+        sorted[place[other]] = firstNode;
         place[firstNode] = place[other]!;
         sorted[front] = other;
         place[other] = front;

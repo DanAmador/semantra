@@ -85,7 +85,7 @@ export const leadingEffectSynonym = (
   text: string
 ): (typeof EFFECT_VERB_SYNONYMS)[string] | undefined => {
   const match = LEADING_SYNONYM_VERB_RE.exec(text);
-  return match ? EFFECT_VERB_SYNONYMS[match[1]!.toLowerCase()] : undefined;
+  return match ? EFFECT_VERB_SYNONYMS[match[1].toLowerCase()] : undefined;
 };
 
 /**

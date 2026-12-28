@@ -16,7 +16,7 @@ const ENTITY_REF_RE = /^(.+\S)\s+\(([^()\s]+)\)$/;
 
 export const splitEntityRef = (text: string): EntityRef | null => {
   const match = ENTITY_REF_RE.exec(text.trim());
-  return match ? { label: match[1]!, id: match[2]! } : null;
+  return match ? { label: match[1], id: match[2] } : null;
 };
 
 /** A leading goal verb: the phrase is a command, not a bare reference to one thing. */

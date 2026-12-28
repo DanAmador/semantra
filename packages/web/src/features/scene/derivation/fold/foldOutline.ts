@@ -63,13 +63,13 @@ export const foldNestedOutline = (
     const unit = foldUnitIndex(hierarchy, chain, layer, open, shut);
     if (unit < 1) continue;
     candidates.push({ nodeId, path, chain, unit });
-    unitSize.set(chain[unit]!, (unitSize.get(chain[unit]!) ?? 0) + 1);
+    unitSize.set(chain[unit], (unitSize.get(chain[unit]) ?? 0) + 1);
   }
   if (candidates.length === 0) return outline;
 
   // The regions the Scene draws already, and room for as many units as are left under the cap.
   const drawnRegions = new Set<string>();
-  for (const path of outline.membership.values()) drawnRegions.add(path[path.length - 1]!);
+  for (const path of outline.membership.values()) drawnRegions.add(path[path.length - 1]);
   const room = maxRegions - drawnRegions.size;
   if (!(room > 0)) return outline;
   const accepted =
@@ -85,13 +85,13 @@ export const foldNestedOutline = (
   const extended = new Map<string, readonly string[]>();
   const added = new Map<string, { parentId: string; level: number; memberCount: number }>();
   for (const { nodeId, path, chain, unit } of candidates) {
-    if (accepted && !accepted.has(chain[unit]!)) continue;
+    if (accepted && !accepted.has(chain[unit])) continue;
     const inside = chain.slice(1, unit + 1);
     extended.set(nodeId, [...path, ...inside]);
     inside.forEach((groupId, at) => {
       const known = added.get(groupId);
       if (known) known.memberCount += 1;
-      else added.set(groupId, { parentId: at === 0 ? chain[0]! : inside[at - 1]!, level: path.length + at, memberCount: 1 });
+      else added.set(groupId, { parentId: at === 0 ? chain[0] : inside[at - 1], level: path.length + at, memberCount: 1 });
     });
   }
 

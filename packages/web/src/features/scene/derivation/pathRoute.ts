@@ -153,9 +153,9 @@ export const routeThroughNodes = (
   if (present.length === 0 || present.some((stop) => stop.length === 0)) return route;
 
   if (present.length === 1) {
-    const [first, ...rest] = present[0]!;
-    const joined = new Set([first!]);
-    route.nodes.add(first!);
+    const [first, ...rest] = present[0];
+    const joined = new Set([first]);
+    route.nodes.add(first);
     for (const member of rest) {
       if (joined.has(member)) continue;
       const found = shortestRoute(graph, [...joined], new Set([member]), walk);
@@ -167,7 +167,7 @@ export const routeThroughNodes = (
   }
 
   for (let index = 0; index + 1 < present.length; index += 1) {
-    add(shortestRoute(graph, present[index]!, new Set(present[index + 1]!), walk));
+    add(shortestRoute(graph, present[index], new Set(present[index + 1]), walk));
   }
   return route;
 };
@@ -234,10 +234,10 @@ export const routeChain = (brain: GraphologyBrain, path: PathSource): RouteChain
   const nodes = [...route.nodes];
   if (nodes.length < 2 || route.edges.size !== nodes.length - 1) return null;
   const label = (id: string) => String(graph.getNodeAttribute(id, "label") ?? id);
-  const steps: RouteChainStep[] = [{ label: label(nodes[0]!) }];
+  const steps: RouteChainStep[] = [{ label: label(nodes[0]) }];
   for (let index = 1; index < nodes.length; index += 1) {
-    const previous = nodes[index - 1]!;
-    const node = nodes[index]!;
+    const previous = nodes[index - 1];
+    const node = nodes[index];
     const edge = [...route.edges].find((key) => {
       const [source, target] = graph.extremities(key).map(String);
       return (source === previous && target === node) || (source === node && target === previous);

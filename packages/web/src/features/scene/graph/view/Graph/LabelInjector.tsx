@@ -497,9 +497,9 @@ export const LabelInjector = () => {
           // Screen right and up, in world units at the pill's depth (a billboard faces the camera).
           const right = eased.dx * frame.pillUnitsPerPixel;
           const up = -eased.dy * frame.pillUnitsPerPixel;
-          group.position.x += e[0]! * right + e[4]! * up;
-          group.position.y += e[1]! * right + e[5]! * up;
-          group.position.z += e[2]! * right + e[6]! * up;
+          group.position.x += e[0] * right + e[4] * up;
+          group.position.y += e[1] * right + e[5] * up;
+          group.position.z += e[2] * right + e[6] * up;
         }
       }
       const alpha = eased?.alpha ?? 1;

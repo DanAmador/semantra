@@ -197,20 +197,20 @@ export class GroupCentroids {
     const positions = pool.positionData;
     sums.fill(0);
     for (let slot = 0; slot < slots; slot += 1) {
-      const region = slotRegion[slot]!;
+      const region = slotRegion[slot];
       if (region < 0) continue;
-      sums[region * 4] += positions[slot * 4]!;
-      sums[region * 4 + 1] += positions[slot * 4 + 1]!;
-      sums[region * 4 + 2] += positions[slot * 4 + 2]!;
+      sums[region * 4] += positions[slot * 4];
+      sums[region * 4 + 1] += positions[slot * 4 + 1];
+      sums[region * 4 + 2] += positions[slot * 4 + 2];
       sums[region * 4 + 3] += 1;
     }
 
     const { data } = this;
     let changed = !this.hadData;
     for (let region = 0; region < GROUP_TABLE_WIDTH; region += 1) {
-      const count = sums[region * 4 + 3]!;
+      const count = sums[region * 4 + 3];
       for (let axis = 0; axis < 3; axis += 1) {
-        const next = count > 0 ? sums[region * 4 + axis]! / count : 0;
+        const next = count > 0 ? sums[region * 4 + axis] / count : 0;
         if (data[region * 4 + axis] !== Math.fround(next)) {
           data[region * 4 + axis] = next;
           changed = true;

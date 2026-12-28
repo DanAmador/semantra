@@ -23,14 +23,14 @@ export function uiExportFeature(
       const visibleIds = new Set<string>();
 
       core.graph.forEachNode((nodeId, attributes) => {
-        const isActive = (attributes.active as boolean | undefined) ?? true;
+        const isActive = (attributes.active) ?? true;
         if (!includeInactive && !isActive) return;
         visibleIds.add(nodeId);
         nodes.push({ ...attributes, id: nodeId } as BrainNodeAttributes);
       });
 
       core.graph.forEachEdge((edgeKey, attributes, source, target) => {
-        const isActive = (attributes.active as boolean | undefined) ?? true;
+        const isActive = (attributes.active) ?? true;
         if (!includeInactive && (!isActive || !visibleIds.has(source) || !visibleIds.has(target))) {
           return;
         }

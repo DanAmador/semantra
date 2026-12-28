@@ -38,11 +38,11 @@ const reversedLinks = (links: RelationLinks): number => {
   const count = links.sources.length;
   const present = new Set<string>();
   for (let index = 0; index < count; index += 1) {
-    present.add(pairKey(links.sources[index]!, links.targets[index]!));
+    present.add(pairKey(links.sources[index], links.targets[index]));
   }
   let reversed = 0;
   for (let index = 0; index < count; index += 1) {
-    if (present.has(pairKey(links.targets[index]!, links.sources[index]!))) reversed += 1;
+    if (present.has(pairKey(links.targets[index], links.sources[index]))) reversed += 1;
   }
   return reversed;
 };
@@ -55,9 +55,9 @@ const reversedLinks = (links: RelationLinks): number => {
 const isForest = (children: readonly string[], parents: readonly string[]): boolean => {
   const parentOf = new Map<string, string>();
   for (let index = 0; index < children.length; index += 1) {
-    const child = children[index]!;
+    const child = children[index];
     if (parentOf.has(child)) return false;
-    parentOf.set(child, parents[index]!);
+    parentOf.set(child, parents[index]);
   }
   // 1 = on the walk in progress, 2 = known to reach a root.
   const state = new Map<string, 1 | 2>();
@@ -123,8 +123,8 @@ const kindPairs = (
 ): RelationPair[] => {
   const counts = new Map<string, RelationPair>();
   for (let index = 0; index < links.sources.length; index += 1) {
-    let from = kindOf.get(links.sources[index]!)!;
-    let to = kindOf.get(links.targets[index]!)!;
+    let from = kindOf.get(links.sources[index])!;
+    let to = kindOf.get(links.targets[index])!;
     if (!directed && to < from) [from, to] = [to, from];
     const key = pairKey(from, to);
     const pair = counts.get(key);

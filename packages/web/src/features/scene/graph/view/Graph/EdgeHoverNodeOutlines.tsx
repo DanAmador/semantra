@@ -70,7 +70,7 @@ export const EdgeHoverNodeOutlines = () => {
         }
 
         const edgeKey = [...hoveredEdgeKeys][0];
-        const ends = edgeEndsOf(useGraphStore.getState().brain, edgeKey!);
+        const ends = edgeEndsOf(useGraphStore.getState().brain, edgeKey);
         if (ends === null) {
             srcMesh.visible = false;
             dstMesh.visible = false;

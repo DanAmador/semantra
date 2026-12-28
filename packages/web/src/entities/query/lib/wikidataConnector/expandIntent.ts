@@ -61,7 +61,7 @@ export const parseConnectorExpandText = (
   const text = input.trim();
   const match = text.match(/^(.+?)\s*\+(\d+)$/);
   if (!match) return null;
-  const term = match[1]!.trim();
+  const term = match[1].trim();
   if (!term) return null;
   const requested = Number(match[2]);
   if (!Number.isFinite(requested)) return null;

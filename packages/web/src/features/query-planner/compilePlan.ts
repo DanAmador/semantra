@@ -139,12 +139,12 @@ const compileSelector = (context: PlanCompileContext, selector: Selector): Compi
     }
     case "neighbors": {
       const [inner] = children(selector, 1, 1);
-      const compiled = compileSelector(context, inner!);
+      const compiled = compileSelector(context, inner);
       return { source: derive(compiled.source, [neighbors(1, "both")]), summary: `${compiled.summary} and what links to it` };
     }
     case "not": {
       const [inner] = children(selector, 1, 1);
-      const compiled = compileSelector(context, inner!);
+      const compiled = compileSelector(context, inner);
       return { source: { kind: "not", source: compiled.source }, summary: `everything except ${compiled.summary}` };
     }
     case "and":

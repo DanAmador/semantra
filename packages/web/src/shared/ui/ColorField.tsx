@@ -12,7 +12,7 @@ const HEX = /^#?([0-9a-f]{6})$/i;
 /** `#rrggbb` from what was typed, or null. */
 const readHex = (text: string): string | null => {
   const match = HEX.exec(text.trim());
-  return match ? `#${match[1]!.toLowerCase()}` : null;
+  return match ? `#${match[1].toLowerCase()}` : null;
 };
 
 /** The events that end a drag in the picker, wherever the pointer is let go. */

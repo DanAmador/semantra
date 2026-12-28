@@ -40,8 +40,8 @@ export const parseWikidataPathSearchText = (
 
   const pathMatch = text.match(/^(.+?)\s+(?:to|-->)\s+(.+)$/i);
   if (!pathMatch) return null;
-  const leftTerm = pathMatch[1]!.trim();
-  const rightTerm = pathMatch[2]!.trim();
+  const leftTerm = pathMatch[1].trim();
+  const rightTerm = pathMatch[2].trim();
   if (!leftTerm || !rightTerm) return null;
   if (intent) {
     return { leftTerm, rightTerm, semanticMode: "beam", intent };

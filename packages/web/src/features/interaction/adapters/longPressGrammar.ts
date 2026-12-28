@@ -110,7 +110,7 @@ export const resolvePathGestureRelease = () => {
 
   const { dispatchIntent } = useInteractionHubStore.getState();
   const hovered = useHoverStore.getState().hoveredNodeIds;
-  const releaseNodeId = hovered.values().next().value as string | undefined;
+  const releaseNodeId = hovered.values().next().value;
 
   if (releaseNodeId) {
     // Commit path start→target, or cancel if it is the start node; the handler

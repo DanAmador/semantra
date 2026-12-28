@@ -451,7 +451,7 @@ export const useSimulationConfigStore = create<SimulationConfigState>((set, get)
       const sink = sinks[sinkIdx];
       const nextPos = { x: Number(position.x), y: Number(position.y), z: Number(position.z) };
 
-      const mutableSink = sink as SimulationConfigSink;
+      const mutableSink = sink;
       if (mutableSink.position) {
         const mutablePos = mutableSink.position as { x: number; y: number; z: number };
         mutablePos.x = nextPos.x;

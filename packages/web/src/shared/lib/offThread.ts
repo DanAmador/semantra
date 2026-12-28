@@ -163,7 +163,7 @@ export const createTaskRunner = <T extends TaskTable>(
 
   const runHere = <K extends keyof T & string>(task: K, input: Parameters<T[K]>[0]) => {
     try {
-      return Promise.resolve(tasks[task]!(input)).then((answer) => unwrap(answer) as TaskAnswer<ReturnType<T[K]>>);
+      return Promise.resolve(tasks[task](input)).then((answer) => unwrap(answer) as TaskAnswer<ReturnType<T[K]>>);
     } catch (error) {
       return Promise.reject(error instanceof Error ? error : revive(toTaskError(error)));
     }

@@ -62,7 +62,7 @@ export const useInspectedNodeDetails = (): {
             if (!graph.hasNode(nodeId)) continue;
             const attributes = (graph.getNodeAttributes(nodeId) ?? {}) as Record<string, unknown>;
             if (!isEntityActive(attributes)) continue;
-            const edges = graph.edges(nodeId).map((edgeKey) => {
+            const edges = graph.edges(nodeId).map((edgeKey): DetailEdge => {
                 const edgeAttributes = (graph.getEdgeAttributes(edgeKey) ?? {}) as Record<string, unknown>;
                 const [source, target] = graph.extremities(edgeKey);
                 const isSource = source === nodeId;
@@ -76,7 +76,7 @@ export const useInspectedNodeDetails = (): {
                         (otherNodeAttributes ?? {}) as Record<string, unknown>,
                         otherNodeId,
                     ),
-                    direction: (isSource ? "outgoing" : "incoming") as "outgoing" | "incoming",
+                    direction: (isSource ? "outgoing" : "incoming"),
                 };
             });
             details.push({ id: nodeId, attributes, edges });

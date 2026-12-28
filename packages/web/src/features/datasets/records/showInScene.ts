@@ -138,7 +138,7 @@ const STATUS_RANK: Record<RowSceneStatus["kind"], number> = {
 export const rowSceneStatus = (row: RecordRow, sourceId: string, scene: SceneState = current()): RowSceneStatus => {
   if (!row.ends) return nodeStatus(row.id, sourceId, scene);
   const ends = [nodeStatus(row.ends.from.id, sourceId, scene), nodeStatus(row.ends.to.id, sourceId, scene)];
-  const worst = [...ends].sort((a, b) => STATUS_RANK[a.kind] - STATUS_RANK[b.kind])[0]!;
+  const worst = [...ends].sort((a, b) => STATUS_RANK[a.kind] - STATUS_RANK[b.kind])[0];
   // A lookup brings a node, never the link between two: a link with an end not drawn is not in the Scene.
   if (worst.kind === "notDrawn") return { kind: "absent" };
   if (worst.kind === "folded") {

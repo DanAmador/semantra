@@ -62,7 +62,7 @@ export const useDatasetRowDrop = (row: DatasetRowModel) => {
   };
 
   const stack = (id: string, files: File[]) => {
-    const first = files[0]!.name;
+    const first = files[0].name;
     setNote({ kind: "pending", text: fillPlural(DATASETS_COPY.stacking, files.length, { file: first }) });
     void stackFiles(id, files, connectorId)
       .catch((error: unknown) => ({

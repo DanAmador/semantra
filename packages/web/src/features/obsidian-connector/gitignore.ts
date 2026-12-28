@@ -31,7 +31,7 @@ interface Rule {
 const globToRegExp = (glob: string, anchored: boolean): RegExp => {
   let source = "";
   for (let at = 0; at < glob.length; at++) {
-    const char = glob[at]!;
+    const char = glob[at];
     if (char === "*" && glob[at + 1] === "*") {
       const before = at === 0 || glob[at - 1] === "/";
       const after = glob[at + 2];
@@ -49,7 +49,7 @@ const globToRegExp = (glob: string, anchored: boolean): RegExp => {
       }
     } else if (char === "*") source += "[^/]*";
     else if (char === "?") source += "[^/]";
-    else if (char === "\\" && at + 1 < glob.length) source += glob[++at]!.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    else if (char === "\\" && at + 1 < glob.length) source += glob[++at].replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     else source += char.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   }
   return new RegExp(`^${anchored ? "" : "(?:.*/)?"}${source}$`);

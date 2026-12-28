@@ -33,7 +33,7 @@ export const resetImports = (): void => {
 
 const importDropped = async (files: readonly { name: string; text: string }[]): Promise<ImportedDataset> => {
   const [imported] = await importGraphFiles(files);
-  return getImportedDataset(imported!.sourceId)!;
+  return getImportedDataset(imported.sourceId)!;
 };
 
 /** The toy bike's liaison graph and metadata, dropped together: 6 Part and 4 Part group. */

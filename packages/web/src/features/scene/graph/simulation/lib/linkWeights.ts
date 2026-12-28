@@ -66,8 +66,8 @@ export const buildLinkWeights = (layout: LinkWeightsLayout, holding: LinkHolding
   let distances: Float32Array | null = null;
   let held = 0;
   for (let i = 0; i < linkCount; i += 1) {
-    const sourceId = nodeIds[links[i * 2]!]!;
-    const targetId = nodeIds[links[i * 2 + 1]!]!;
+    const sourceId = nodeIds[links[i * 2]];
+    const targetId = nodeIds[links[i * 2 + 1]];
     const holds = holding.holds(sourceId, targetId, linkRelations?.[i] ?? null);
     strengths[i] = holds ? HOLDING_LINK_SHARE : CROSS_LINK_SHARE;
     if (holds) held += 1;

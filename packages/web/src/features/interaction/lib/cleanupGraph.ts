@@ -203,7 +203,7 @@ const highestDegreeNode = (
   [...component].sort((left, right) => {
     const difference = (adjacency.get(right)?.size ?? 0) - (adjacency.get(left)?.size ?? 0);
     return difference || left.localeCompare(right);
-  })[0]!;
+  })[0];
 
 /**
  * Find visible, unpinned branches attached to each component's highest-degree
@@ -216,7 +216,7 @@ export const analyzeGraphCleanup = (brain: GraphologyBrain): GraphCleanupAnalysi
 
   for (const component of connectedComponents(nodes, adjacency)) {
     if (component.length === 1 && (adjacency.get(component[0])?.size ?? 0) === 0) {
-      if (!pinnedNodeIds.has(component[0]!)) isolatedNodeIds.push(component[0]!);
+      if (!pinnedNodeIds.has(component[0])) isolatedNodeIds.push(component[0]);
       continue;
     }
     const bridgeKeys = bridgeKeysFor(component, adjacency);
@@ -250,7 +250,7 @@ export const analyzeGraphCleanup = (brain: GraphologyBrain): GraphCleanupAnalysi
       const rightBlock = blockByNode.get(right);
       if (leftBlock === undefined || rightBlock === undefined) continue;
       if (leftBlock === rightBlock) {
-        blocks[leftBlock]!.edgeKeys.push(...relationship.edgeKeys);
+        blocks[leftBlock].edgeKeys.push(...relationship.edgeKeys);
         continue;
       }
       if (!bridgeKeys.has(key)) continue;
@@ -273,38 +273,38 @@ export const analyzeGraphCleanup = (brain: GraphologyBrain): GraphCleanupAnalysi
       { blockId: rootBlockId, parent: -1, incoming: null, children: [], retained: true },
     ];
     for (let at = 0; at < tree.length; at += 1) {
-      const { blockId, parent, children } = tree[at]!;
+      const { blockId, parent, children } = tree[at];
       for (const child of neighbors.get(blockId) ?? []) {
         if (child.blockId === tree[parent]?.blockId) continue;
         children.push(tree.length);
         // A high-degree node is part of the readable backbone, not merely a
         // branch member. Without this, a second hub (Human) hanging off the
         // highest-degree root (Jesus) is swallowed with all of its leaves.
-        const retained = blocks[child.blockId]!.nodeIds.some(
+        const retained = blocks[child.blockId].nodeIds.some(
           (nodeId) => pinnedNodeIds.has(nodeId) || (adjacency.get(nodeId)?.size ?? 0) >= RETAINED_HUB_MIN_DEGREE
         );
         tree.push({ blockId: child.blockId, parent: at, incoming: child.relationship, children: [], retained });
       }
     }
     // A block that leads to a retained one is retained too.
-    for (let at = tree.length - 1; at > 0; at -= 1) if (tree[at]!.retained) tree[tree[at]!.parent]!.retained = true;
+    for (let at = tree.length - 1; at > 0; at -= 1) if (tree[at].retained) tree[tree[at].parent].retained = true;
 
     for (const top of tree) {
       // Each branch starts where the retained backbone ends.
-      if (top.retained || !tree[top.parent]!.retained) continue;
+      if (top.retained || !tree[top.parent].retained) continue;
       const nodeIds: string[] = [];
       const edgeKeys: string[] = [];
       const stack = [top];
       while (stack.length > 0) {
         const { blockId, incoming, children } = stack.pop()!;
-        for (const nodeId of blocks[blockId]!.nodeIds) nodeIds.push(nodeId);
-        for (const edgeKey of blocks[blockId]!.edgeKeys) edgeKeys.push(edgeKey);
+        for (const nodeId of blocks[blockId].nodeIds) nodeIds.push(nodeId);
+        for (const edgeKey of blocks[blockId].edgeKeys) edgeKeys.push(edgeKey);
         for (const edgeKey of incoming!.edgeKeys) edgeKeys.push(edgeKey);
-        for (const child of children) stack.push(tree[child]!);
+        for (const child of children) stack.push(tree[child]);
       }
       const [left, right] = top.incoming!.nodes;
       branches.push({
-        anchorId: blockByNode.get(left) === tree[top.parent]!.blockId ? left : right,
+        anchorId: blockByNode.get(left) === tree[top.parent].blockId ? left : right,
         nodeIds: nodeIds.sort(),
         edgeKeys: edgeKeys.sort(),
       });

@@ -17,8 +17,8 @@ import {
 export const parsePathTerms = (query: string): [string, string] | null => {
   const match = query.match(/^(?:path:?\s+)?(.+?)\s+(?:to|-->)\s+(.+?)\s*$/i);
   if (!match) return null;
-  const left = match[1]!.trim();
-  const right = match[2]!.trim();
+  const left = match[1].trim();
+  const right = match[2].trim();
   return left && right ? [left, right] : null;
 };
 

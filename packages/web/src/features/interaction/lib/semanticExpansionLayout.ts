@@ -37,12 +37,12 @@ const clustersFor = (items: readonly SemanticExpansionChild[]): Cluster[] => {
   while (true) {
     let best: [number, number, number] | null = null;
     for (let left = 0; left < clusters.length; left += 1) for (let right = left + 1; right < clusters.length; right += 1) {
-      const score = averageSimilarity(clusters[left]!, clusters[right]!);
-      if (!best || score > best[2] || (score === best[2] && `${clusterKey(clusters[left]!)}|${clusterKey(clusters[right]!)}` < `${clusterKey(clusters[best[0]]!)}|${clusterKey(clusters[best[1]]!)}`)) best = [left, right, score];
+      const score = averageSimilarity(clusters[left], clusters[right]);
+      if (!best || score > best[2] || (score === best[2] && `${clusterKey(clusters[left])}|${clusterKey(clusters[right])}` < `${clusterKey(clusters[best[0]])}|${clusterKey(clusters[best[1]])}`)) best = [left, right, score];
     }
     if (!best || best[2] < CLUSTER_THRESHOLD) break;
     const [left, right] = best;
-    const merged = { members: [...clusters[left]!.members, ...clusters[right]!.members] };
+    const merged = { members: [...clusters[left].members, ...clusters[right].members] };
     clusters = clusters.filter((_, index) => index !== left && index !== right);
     clusters.push(merged);
   }

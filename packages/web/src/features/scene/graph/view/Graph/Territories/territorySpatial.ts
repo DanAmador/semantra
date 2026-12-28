@@ -100,13 +100,13 @@ export function* spatialAdjacencySteps(
   const cells = new Map<number, Cell>();
   for (let slot = 0; slot < slotCount; slot += 1) {
     if (slot > 0 && slot % PLACE_CHUNK === 0) yield;
-    const group = slotGroups[slot]!;
+    const group = slotGroups[slot];
     if (!(group >= 0) || group >= groupCount) continue;
     const o = slot * STRIDE;
-    if (positions[o + 3]! < minOpacity && slotKeeps?.[slot] !== 1) continue;
-    const x = positions[o]!;
-    const y = positions[o + 1]!;
-    const z = positions[o + 2]!;
+    if (positions[o + 3] < minOpacity && slotKeeps?.[slot] !== 1) continue;
+    const x = positions[o];
+    const y = positions[o + 1];
+    const z = positions[o + 2];
     const ix = cellIndex(x, contact);
     const iy = cellIndex(y, contact);
     const iz = cellIndex(z, contact);
@@ -124,22 +124,22 @@ export function* spatialAdjacencySteps(
       cell.samples.push([]);
       cell.octants.push(0);
     }
-    if (cell.octants[at]! & octant) continue;
-    cell.octants[at]! |= octant;
-    cell.samples[at]!.push(slot);
+    if (cell.octants[at] & octant) continue;
+    cell.octants[at] |= octant;
+    cell.samples[at].push(slot);
   }
 
   const touches = (a: readonly number[], b: readonly number[]): boolean => {
     for (const slotA of a) {
       const pa = slotA * STRIDE;
-      const x = positions[pa]!;
-      const y = positions[pa + 1]!;
-      const z = positions[pa + 2]!;
+      const x = positions[pa];
+      const y = positions[pa + 1];
+      const z = positions[pa + 2];
       for (const slotB of b) {
         const pb = slotB * STRIDE;
-        const dx = positions[pb]! - x;
-        const dy = positions[pb + 1]! - y;
-        const dz = positions[pb + 2]! - z;
+        const dx = positions[pb] - x;
+        const dy = positions[pb + 1] - y;
+        const dz = positions[pb + 2] - z;
         if (stats) stats.distanceChecks += 1;
         if (dx * dx + dy * dy + dz * dz <= contactSquared) return true;
       }
@@ -154,17 +154,17 @@ export function* spatialAdjacencySteps(
       const other = same ? cell : cells.get(cellKey(cell.ix + dx, cell.iy + dy, cell.iz + dz));
       if (!other) continue;
       for (let i = 0; i < cell.groups.length; i += 1) {
-        const groupA = cell.groups[i]!;
+        const groupA = cell.groups[i];
         for (let j = same ? i + 1 : 0; j < other.groups.length; j += 1) {
           work += 1;
           if (work % PAIR_CHUNK === 0) yield;
-          const groupB = other.groups[j]!;
+          const groupB = other.groups[j];
           if (groupA === groupB || linked[groupA * groupCount + groupB]) continue;
-          if (touches(cell.samples[i]!, other.samples[j]!)) {
+          if (touches(cell.samples[i], other.samples[j])) {
             linked[groupA * groupCount + groupB] = 1;
             linked[groupB * groupCount + groupA] = 1;
-            sets[groupA]!.add(groupB);
-            sets[groupB]!.add(groupA);
+            sets[groupA].add(groupB);
+            sets[groupB].add(groupA);
           }
         }
       }

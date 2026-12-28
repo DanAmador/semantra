@@ -31,7 +31,7 @@ const parseCssColorAlpha = (value: string): { rgb: Rgb; alpha: number } | null =
   const text = value.trim().toLowerCase();
   const hex = HEX.exec(text);
   if (hex) {
-    const digits = hex[1]!.length === 3 ? [...hex[1]!].map((digit) => digit + digit).join("") : hex[1]!;
+    const digits = hex[1].length === 3 ? [...hex[1]].map((digit) => digit + digit).join("") : hex[1];
     return { rgb: [parseInt(digits.slice(0, 2), 16), parseInt(digits.slice(2, 4), 16), parseInt(digits.slice(4, 6), 16)], alpha: 1 };
   }
   const rgb = RGB.exec(text);

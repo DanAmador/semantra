@@ -141,7 +141,7 @@ export const groupSinkDescriptorId = (groupCount: number, nodeId: string): strin
 export const readDatasetAnchorSinkId = (id: string) => {
   const grouped = GROUP_SINK_ID.exec(id);
   if (!grouped && !id.startsWith(DATASET_ANCHOR_SINK_ID_PREFIX)) return null;
-  const nodeId = grouped ? grouped[2]! : id.slice(DATASET_ANCHOR_SINK_ID_PREFIX.length);
+  const nodeId = grouped ? grouped[2] : id.slice(DATASET_ANCHOR_SINK_ID_PREFIX.length);
   const anchor = parseImportedSceneId(nodeId);
   if (!anchor) return null;
   return { datasetId: anchor.datasetId, nodeId, ...(grouped ? { groupCount: Number(grouped[1]) } : {}) };

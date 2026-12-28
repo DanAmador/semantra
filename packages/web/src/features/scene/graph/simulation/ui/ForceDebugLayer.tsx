@@ -2,7 +2,6 @@ import { useShallow } from "zustand/react/shallow";
 
 import { useGraphStore } from "@/entities/brain/store";
 import { FORCE_GIZMOS } from "@/features/scene/graph/simulation/domain/forceEngine/forceGizmos";
-import type { ForceSpec } from "@/features/scene/graph/simulation/domain/forceEngine/types";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state";
 import { useSimulationConfigStore } from "@/shared/store";
 
@@ -30,7 +29,7 @@ export const ForceDebugLayer = () => {
 
   return (
     <>
-      {(specs as ForceSpec[]).map((spec) => {
+      {(specs).map((spec) => {
         if (!spec.enabled) return null;
         if (gizmosById[spec.id] === false) return null;
         const Gizmo = FORCE_GIZMOS[spec.type];

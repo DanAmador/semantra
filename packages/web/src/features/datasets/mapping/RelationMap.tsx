@@ -112,7 +112,7 @@ export const mapLayout = (view: MapView, width: number, height: number = MAP_HEI
       from: ref(key),
       to: ref(key),
       count: own.reduce((sum, arrow) => sum + arrow.count, 0),
-      meaning: meanings.size === 1 ? own[0]!.meaning : "unknown",
+      meaning: meanings.size === 1 ? own[0].meaning : "unknown",
       folded: own.length,
       folds: own,
     });

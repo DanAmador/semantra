@@ -383,7 +383,7 @@ export const recallVectors = async (keys: readonly string[], now = Date.now()): 
     const kept = await getMany<unknown>(keys.map(vectorKey), resolveStore());
     kept.forEach((entry, index) => {
       if (!isKeptVector(entry)) return;
-      const key = keys[index]!;
+      const key = keys[index];
       found.vectors.set(key, entry.v);
       if (now - entry.at > VECTOR_TOUCH_AGE) found.stale.add(key);
     });

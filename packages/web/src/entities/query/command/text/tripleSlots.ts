@@ -18,7 +18,7 @@ export const findTriplePropertyPivot = (
   const longestFirst = [...propertyPhrases].sort((a, b) => b.length - a.length);
   for (const phrase of longestFirst) {
     const match = new RegExp(`\\b${escapeRegExp(phrase)}\\b`, "i").exec(text);
-    if (match) return { index: match.index, length: match[0]!.length };
+    if (match) return { index: match.index, length: match[0].length };
   }
   return undefined;
 };
@@ -65,7 +65,7 @@ const wordSlot = (
 ): CaretTripleSlot => {
   let start = caret;
   while (start > floor) {
-    const ch = query[start - 1]!;
+    const ch = query[start - 1];
     if (ch === " " || ch === "\t" || ch === "\n" || ch === "(" || ch === ")") break;
     start -= 1;
   }

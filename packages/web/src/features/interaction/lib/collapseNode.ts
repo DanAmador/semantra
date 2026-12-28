@@ -91,8 +91,8 @@ export const collapseNode = (brain: GraphologyBrain, nodeId: string, fold?: Node
 
   const payloadBase = leafNeighborPayload(brain, nodeId);
   const frozenVisualEdgeCount =
-    (graph.getNodeAttribute(nodeId, "frozenVisualEdgeCount") as number | undefined) ??
-    (graph.getNodeAttribute(nodeId, "edgeCount") as number | undefined) ??
+    (graph.getNodeAttribute(nodeId, "frozenVisualEdgeCount")) ??
+    (graph.getNodeAttribute(nodeId, "edgeCount")) ??
     graph.edges(nodeId).length;
   const payload: CollapsePayload = {
     parentId: nodeId,
@@ -276,8 +276,8 @@ const foldTug = (brain: GraphologyBrain, nodeId: string, fold: NodeFold | undefi
 const collapseFold = (brain: GraphologyBrain, nodeId: string, fold: NodeFold): void => {
   const graph = brain.graph;
   const frozenVisualEdgeCount =
-    (graph.getNodeAttribute(nodeId, "frozenVisualEdgeCount") as number | undefined) ??
-    (graph.getNodeAttribute(nodeId, "edgeCount") as number | undefined) ??
+    (graph.getNodeAttribute(nodeId, "frozenVisualEdgeCount")) ??
+    (graph.getNodeAttribute(nodeId, "edgeCount")) ??
     graph.edges(nodeId).length;
   const payload: CollapsePayload = {
     parentId: nodeId,

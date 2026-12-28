@@ -52,17 +52,17 @@ export const pickTerritoryGroup = (input: TerritoryPickInput): TerritoryPick | n
 
   let best: TerritoryPick | null = null;
   for (let slot = 0; slot < slotCount; slot += 1) {
-    const group = slotGroups[slot]!;
+    const group = slotGroups[slot];
     if (!(group >= 0)) continue;
     const o = slot * STRIDE;
-    if (!seedsTerritory(positions[o + 3]!, slotKeeps?.[slot] === 1)) continue;
-    const x = positions[o]!;
-    const y = positions[o + 1]!;
-    const z = positions[o + 2]!;
-    const w = e[3]! * x + e[7]! * y + e[11]! * z + e[15]!;
+    if (!seedsTerritory(positions[o + 3], slotKeeps?.[slot] === 1)) continue;
+    const x = positions[o];
+    const y = positions[o + 1];
+    const z = positions[o + 2];
+    const w = e[3] * x + e[7] * y + e[11] * z + e[15];
     if (w <= MIN_CLIP_W) continue;
-    const ndcX = (e[0]! * x + e[4]! * y + e[8]! * z + e[12]!) / w;
-    const ndcY = (e[1]! * x + e[5]! * y + e[9]! * z + e[13]!) / w;
+    const ndcX = (e[0] * x + e[4] * y + e[8] * z + e[12]) / w;
+    const ndcY = (e[1] * x + e[5] * y + e[9] * z + e[13]) / w;
     const reachPx = Math.min(maxReachPx, (radius * projectionScaleY * halfHeight) / w);
     if (!(reachPx > 0)) continue;
     const sx = (ndcX * 0.5 + 0.5) * viewport.width;
@@ -85,10 +85,10 @@ export const maxSeedRadiusPx = (input: SeedBuffers & { pxPerNdc: number }): numb
   const cap = TERRITORY_MAX_REACH_SCREEN_FRACTION * 2 * pxPerNdc;
   let minW = Number.POSITIVE_INFINITY;
   for (let slot = 0; slot < slotCount; slot += 1) {
-    if (!(slotGroups[slot]! >= 0)) continue;
+    if (!(slotGroups[slot] >= 0)) continue;
     const o = slot * STRIDE;
-    if (!seedsTerritory(positions[o + 3]!, slotKeeps?.[slot] === 1)) continue;
-    const w = e[3]! * positions[o]! + e[7]! * positions[o + 1]! + e[11]! * positions[o + 2]! + e[15]!;
+    if (!seedsTerritory(positions[o + 3], slotKeeps?.[slot] === 1)) continue;
+    const w = e[3] * positions[o] + e[7] * positions[o + 1] + e[11] * positions[o + 2] + e[15];
     if (w > MIN_CLIP_W && w < minW) minW = w;
   }
   if (!Number.isFinite(minW) || radius <= 0) return 0;

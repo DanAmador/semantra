@@ -96,7 +96,7 @@ const fillFromNeighbours = (
       });
       if (placed.length === 0) continue;
       const mean: Point = [0, 0, 0];
-      for (const point of placed) for (let axis = 0; axis < 3; axis += 1) mean[axis]! += point[axis]! / placed.length;
+      for (const point of placed) for (let axis = 0; axis < 3; axis += 1) mean[axis] += point[axis] / placed.length;
       found.set(id, mean);
     }
     for (const [id, point] of found) places.set(id, point);
@@ -153,17 +153,17 @@ const spread = (points: Point[], minimum: number): void => {
     points.forEach((point, index) => {
       for (const other of around(point, 1)) {
         if (other <= index) continue;
-        const next = points[other]!;
+        const next = points[other];
         const distance = gap(point, next);
         if (distance >= minimum) continue;
         const direction =
           distance > 1e-9
-            ? ([0, 1, 2].map((axis) => (next[axis]! - point[axis]!) / distance) as Point)
+            ? ([0, 1, 2].map((axis) => (next[axis] - point[axis]) / distance) as Point)
             : splitDirection(index * 7919 + other);
         const push = (minimum - distance) / 2;
         for (let axis = 0; axis < 3; axis += 1) {
-          point[axis]! -= direction[axis]! * push;
-          next[axis]! += direction[axis]! * push;
+          point[axis] -= direction[axis] * push;
+          next[axis] += direction[axis] * push;
         }
         moved = true;
       }
@@ -181,7 +181,7 @@ export const placedTargets = (
   const places = new Map<string, Point>();
   nodes.forEach((node, index) => {
     const place = placeOf(node.properties);
-    if (place) places.set(ids[index]!, [place[0], place[1], place[2]]);
+    if (place) places.set(ids[index], [place[0], place[1], place[2]]);
   });
   fillFromNeighbours(ids, places, options.links);
   const placedIds = ids.filter((id) => places.has(id));
@@ -193,14 +193,14 @@ export const placedTargets = (
   const high: Point = [-Infinity, -Infinity, -Infinity];
   for (const point of raw) {
     for (let axis = 0; axis < 3; axis += 1) {
-      low[axis] = Math.min(low[axis]!, point[axis]!);
-      high[axis] = Math.max(high[axis]!, point[axis]!);
+      low[axis] = Math.min(low[axis], point[axis]);
+      high[axis] = Math.max(high[axis], point[axis]);
     }
   }
-  const centre = [0, 1, 2].map((axis) => (low[axis]! + high[axis]!) / 2);
-  const longest = Math.max(...[0, 1, 2].map((axis) => high[axis]! - low[axis]!));
+  const centre = [0, 1, 2].map((axis) => (low[axis] + high[axis]) / 2);
+  const longest = Math.max(...[0, 1, 2].map((axis) => high[axis] - low[axis]));
   const scale = longest > 0 ? placedSideFor(raw.length) / longest : 0;
-  const points = raw.map((p) => [0, 1, 2].map((axis) => (p[axis]! - centre[axis]!) * scale) as Point);
+  const points = raw.map((p) => [0, 1, 2].map((axis) => (p[axis] - centre[axis]) * scale) as Point);
 
   if (options.groupOf) {
     const sums = new Map<string, { sum: Point; count: number }>();
@@ -208,7 +208,7 @@ export const placedTargets = (
     groups.forEach((group, index) => {
       if (group === null) return;
       const entry = sums.get(group) ?? { sum: [0, 0, 0], count: 0 };
-      for (let axis = 0; axis < 3; axis += 1) entry.sum[axis]! += points[index]![axis]!;
+      for (let axis = 0; axis < 3; axis += 1) entry.sum[axis] += points[index][axis];
       entry.count += 1;
       sums.set(group, entry);
     });
@@ -216,15 +216,15 @@ export const placedTargets = (
       const entry = group === null ? undefined : sums.get(group);
       if (!entry) return;
       for (let axis = 0; axis < 3; axis += 1) {
-        const centreOfGroup = entry.sum[axis]! / entry.count;
-        points[index]![axis]! += PLACED_GROUP_PULL * (centreOfGroup - points[index]![axis]!);
+        const centreOfGroup = entry.sum[axis] / entry.count;
+        points[index][axis] += PLACED_GROUP_PULL * (centreOfGroup - points[index][axis]);
       }
     });
   }
 
   spread(points, PLACED_MIN_SEPARATION);
   placedIds.forEach((id, index) => {
-    const [x, y, z] = points[index]!;
+    const [x, y, z] = points[index];
     targets.set(id, { x, y, z });
   });
   return targets;

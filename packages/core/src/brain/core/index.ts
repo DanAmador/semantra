@@ -65,7 +65,7 @@ export function createBrainCore<
       const currentVal = graph.getNodeAttribute(id, key);
       if (Object.is(currentVal, value)) return;
 
-      graph.setNodeAttribute(id, key as keyof N, value as N[typeof key]);
+      graph.setNodeAttribute(id, key as keyof N, value);
       version += 1;
       if (!PAINT_ATTRIBUTE_KEYS.has(key as string)) {
         topologyVersion += 1;
@@ -114,7 +114,7 @@ export function createBrainCore<
       const currentVal = graph.getEdgeAttribute(id, key);
       if (Object.is(currentVal, value)) return;
 
-      graph.setEdgeAttribute(id, key as keyof L, value as L[typeof key]);
+      graph.setEdgeAttribute(id, key as keyof L, value);
       version += 1;
       if (!PAINT_ATTRIBUTE_KEYS.has(key as string)) {
         topologyVersion += 1;
@@ -152,7 +152,7 @@ export function createBrainCore<
     },
     updateEachNode: (updater, hints) => {
       graph.updateEachNodeAttributes(
-        (id, attrs) => updater(id, attrs as N),
+        (id, attrs) => updater(id, attrs),
         { attributes: hints.attributes }
       );
       version += 1;
@@ -163,7 +163,7 @@ export function createBrainCore<
     },
     updateEachEdge: (updater, hints) => {
       graph.updateEachEdgeAttributes(
-        (id, attrs) => updater(id, attrs as L),
+        (id, attrs) => updater(id, attrs),
         { attributes: hints.attributes }
       );
       version += 1;

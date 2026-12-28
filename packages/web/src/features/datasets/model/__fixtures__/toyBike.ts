@@ -45,7 +45,7 @@ export const bikeFullLiaison = (): GraphFile => {
   const file = bikeLiaison();
   const json = file.json as { nodes: Record<string, unknown>[] };
   json.nodes.forEach((node, index) => {
-    node.center_world = PARTS[index]!.center ?? [1, 0, 0];
+    node.center_world = PARTS[index].center ?? [1, 0, 0];
   });
   return file;
 };

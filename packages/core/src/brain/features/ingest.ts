@@ -155,11 +155,11 @@ export function ingestFeature<
     let totalWeight = 0;
     const incomingEdges = core.graph.inEdges(nodeId) ?? [];
     for (const edgeKey of incomingEdges) {
-      const attributes = core.graph.getEdgeAttributes(edgeKey) as L | undefined;
+      const attributes = core.graph.getEdgeAttributes(edgeKey);
       if (!attributes) continue;
       const isActive = isEntityActive(attributes);
       if (!isActive) continue;
-      const weight = (attributes.weight as number | undefined) ?? 1;
+      const weight = (attributes.weight) ?? 1;
       totalWeight += weight;
     }
 
@@ -201,7 +201,7 @@ export function ingestFeature<
 
     const edgesToMove = core.graph.edges(mergeId) ?? [];
     for (const edgeKey of edgesToMove) {
-      const edgeAttrs = core.graph.getEdgeAttributes(edgeKey) as L | undefined;
+      const edgeAttrs = core.graph.getEdgeAttributes(edgeKey);
       if (!edgeAttrs) continue;
 
       const [source, target] = core.graph.extremities(edgeKey);

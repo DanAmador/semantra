@@ -31,7 +31,7 @@ export const describeSource = (source: Source): string => {
     }
     case "path": {
       const stops = pathStopSources(source);
-      const only = stops.length === 1 ? stops[0]! : null;
+      const only = stops.length === 1 ? stops[0] : null;
       if (!only) return `a path through ${stops.length} stops`;
       return only.kind === "byId"
         ? `a path between ${only.ids.length} nodes`

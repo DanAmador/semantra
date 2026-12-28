@@ -48,7 +48,7 @@ const sameColors = (a: ReadonlyMap<string, string>, b: ReadonlyMap<string, strin
 const sameFamilies = (a: readonly PublishedFamily[], b: readonly PublishedFamily[]): boolean =>
   a.length === b.length &&
   a.every((family, index) => {
-    const other = b[index]!;
+    const other = b[index];
     return family.groupId === other.groupId && family.name === other.name && family.count === other.count;
   });
 

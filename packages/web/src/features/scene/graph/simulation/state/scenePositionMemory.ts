@@ -33,9 +33,9 @@ export const rememberDepartedNodes = (
     if (nextNodeIds.has(nodeId)) return;
     const offset = index * NODE_STRIDE;
     memory.remember(nodeId, {
-      x: layout.positions[offset]!,
-      y: layout.positions[offset + 1]!,
-      z: layout.positions[offset + 2]!,
+      x: layout.positions[offset],
+      y: layout.positions[offset + 1],
+      z: layout.positions[offset + 2],
     });
   });
 };

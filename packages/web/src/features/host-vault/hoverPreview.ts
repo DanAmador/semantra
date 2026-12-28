@@ -29,7 +29,7 @@ export const startHoverPreview = (host: HostPort): (() => void) => {
   let shown: string | null = null;
   const unsubscribe = useHoverStore.subscribe((state) => {
     const ids = state.hoveredNodeIds;
-    const path = ids.size === 1 ? vaultNotePath([...ids][0]!) : null;
+    const path = ids.size === 1 ? vaultNotePath([...ids][0]) : null;
     if (path === shown) return;
     shown = path;
     if (!path || !lastPointer || lastPointer.buttons !== 0) return;

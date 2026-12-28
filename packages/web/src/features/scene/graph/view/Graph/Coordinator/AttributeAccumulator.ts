@@ -500,7 +500,7 @@ export class AttributeAccumulator {
     Object.entries(toStyle).forEach(([attributeName, value]) => {
       if (typeof value === "number") {
         this.nodeTransitions.setValue(nodeId, attributeName, value);
-        updatesMap!.set(attributeName, value);
+        updatesMap.set(attributeName, value);
       }
     });
   }

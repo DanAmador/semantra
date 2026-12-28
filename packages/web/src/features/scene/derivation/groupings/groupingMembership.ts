@@ -310,7 +310,7 @@ const bandSegments = (
     const value = values.get(node.id);
     if (value === undefined) return noValue === "own-group" ? [none] : [];
     const index = split.bandOf(value);
-    return index < 0 ? [] : [segments[index]!];
+    return index < 0 ? [] : [segments[index]];
   };
 };
 
@@ -667,7 +667,7 @@ export const computeGroupingMembership = (
     const path: string[] = [];
     let parentId: string | null = null;
     for (let keyIndex = 0; keyIndex < keys.length; keyIndex += 1) {
-      const segments = segmentsOf[keyIndex]!(node);
+      const segments = segmentsOf[keyIndex](node);
       if (segments.length === 0) break;
       for (const segment of segments) {
         const id = nestedGroupId(parentId, segment.part);
@@ -768,7 +768,7 @@ export const computeGroupingMembership = (
       const set = children.filter((child) => child.keyIndex === keyIndex);
       // A Band never folds into "other", since its place in the range is the point (#211), nor
       // does a yes or no Graph fact's two (#216). The only exceptions to the size floor (owner ruling, #122), and only for these keys.
-      const tiny = neverFolds(keys[keyIndex]!) ? [] : set.filter((child) => child.members.length < minSize);
+      const tiny = neverFolds(keys[keyIndex]) ? [] : set.filter((child) => child.members.length < minSize);
       // Every sub-Group too small: the level adds nothing, its nodes stay in the parent.
       if (parent !== null && tiny.length === set.length) {
         for (const child of set) fates.set(child.id, { kind: "drop" });
@@ -784,7 +784,7 @@ export const computeGroupingMembership = (
           parentId,
           memberCount: tiny.reduce((sum, child) => sum + child.members.length, 0),
           keyIndex,
-          character: groupingKeyCharacter(keys[keyIndex]!),
+          character: groupingKeyCharacter(keys[keyIndex]),
           other: true,
         });
       }
@@ -805,7 +805,7 @@ export const computeGroupingMembership = (
             parentId,
             memberCount: child.members.length,
             keyIndex,
-            character: groupingKeyCharacter(keys[keyIndex]!),
+            character: groupingKeyCharacter(keys[keyIndex]),
             other: false,
             ...(child.tone ? { tone: child.tone } : {}),
           },

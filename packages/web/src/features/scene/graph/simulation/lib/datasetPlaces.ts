@@ -31,7 +31,7 @@ const inputOf = (brain: GraphologyBrain, arrange: Arrange): PlacesInput => {
   const groups: Record<string, string> | null = arrange ? {} : null;
   brain.graph.forEachNode((id, attrs) => {
     const nodeId = String(id);
-    const position = (attrs.properties as Record<string, unknown> | undefined)?.position;
+    const position = (attrs.properties)?.position;
     // Only the place crosses to the Worker, not every property.
     nodes.push({ id: nodeId, properties: position === undefined ? null : { position } });
     const group = arrange?.innerGroupOf(nodeId);
@@ -116,7 +116,7 @@ export const datasetHasPlaces = (brain: GraphologyBrain): boolean => {
   if (known?.topologyVersion === brain.topologyVersion) return known.has;
   let has = false;
   brain.graph.forEachNode((_id, attrs) => {
-    if (!has && placeOf(attrs.properties as Record<string, unknown> | undefined) !== null) has = true;
+    if (!has && placeOf(attrs.properties) !== null) has = true;
   });
   hasPlacesByBrain.set(brain, { topologyVersion: brain.topologyVersion, has });
   return has;

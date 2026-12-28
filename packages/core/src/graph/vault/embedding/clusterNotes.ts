@@ -25,7 +25,7 @@ function sampleForFit(noteCount: number, count: number): number[] {
   for (let index = 0; index < size; index += 1) {
     seed = nextSeed(seed);
     const chosen = index + Math.floor((seed / 2 ** 32) * (sample.length - index));
-    [sample[index], sample[chosen]] = [sample[chosen]!, sample[index]!];
+    [sample[index], sample[chosen]] = [sample[chosen], sample[index]];
   }
   return sample.slice(0, size);
 }
@@ -44,22 +44,22 @@ function seedCenters(vectors: readonly Float32Array[], count: number, membership
     // When every remaining distance is zero, use the first unchosen note.
     let chosen = membership.indexOf(-1);
     for (let note = 0; note < weights.length; note += 1) {
-      remaining -= weights[note]!;
+      remaining -= weights[note];
       if (remaining < 0) {
         chosen = note;
         break;
       }
     }
 
-    const center = vectors[chosen]!;
+    const center = vectors[chosen];
     centers.push(center);
     membership[chosen] = group;
     weights[chosen] = 0;
     if (centers.length === count) break;
     for (let note = 0; note < vectors.length; note += 1) {
       if (membership[note] !== -1) continue;
-      const distance = Math.max(0, 1 - cosine(vectors[note]!, center));
-      weights[note] = group === 0 ? distance : Math.min(weights[note]!, distance);
+      const distance = Math.max(0, 1 - cosine(vectors[note], center));
+      weights[note] = group === 0 ? distance : Math.min(weights[note], distance);
     }
   }
   return centers;
@@ -73,12 +73,12 @@ function fillEmptyGroups(membership: Int32Array, sizes: Uint32Array, fits: Float
     let donor = -1;
     let worstFit = Infinity;
     for (let note = 0; note < membership.length; note += 1) {
-      if (sizes[membership[note]!]! > 1 && fits[note]! < worstFit) {
+      if (sizes[membership[note]] > 1 && fits[note] < worstFit) {
         donor = note;
         worstFit = fits[note]!;
       }
     }
-    sizes[membership[donor]!]! -= 1;
+    sizes[membership[donor]] -= 1;
     membership[donor] = group;
     sizes[group] = 1;
     moved = true;
@@ -96,13 +96,13 @@ function assignNotes(
   let changed = false;
   sizes.fill(0);
   for (let note = 0; note < vectors.length; note += 1) {
-    const vector = vectors[note]!;
-    const previous = membership[note]!;
+    const vector = vectors[note];
+    const previous = membership[note];
     // Keep the previous group on ties so coincident centers can retain their members.
     let nearest = 0;
     let bestFit = -Infinity;
     for (let group = 0; group < centers.length; group += 1) {
-      const fit = cosine(vector, centers[group]!);
+      const fit = cosine(vector, centers[group]);
       if (fit > bestFit || (fit === bestFit && group === previous)) {
         nearest = group;
         bestFit = fit;
@@ -110,7 +110,7 @@ function assignNotes(
     }
     changed ||= nearest !== previous;
     membership[note] = nearest;
-    sizes[nearest]! += 1;
+    sizes[nearest] += 1;
     fits[note] = bestFit;
   }
   return fillEmptyGroups(membership, sizes, fits) || changed;
@@ -119,9 +119,9 @@ function assignNotes(
 function sumMembers(vectors: readonly Float32Array[], membership: Int32Array, sums: Float64Array[]): void {
   for (const sum of sums) sum.fill(0);
   for (let note = 0; note < vectors.length; note += 1) {
-    const vector = vectors[note]!;
-    const sum = sums[membership[note]!]!;
-    for (let dim = 0; dim < sum.length; dim += 1) sum[dim]! += vector[dim]!;
+    const vector = vectors[note];
+    const sum = sums[membership[note]];
+    for (let dim = 0; dim < sum.length; dim += 1) sum[dim] += vector[dim];
   }
 }
 
@@ -140,7 +140,7 @@ export interface ClusterFit {
  */
 export function fitClusters(vectors: readonly Float32Array[], count: number): ClusterFit {
   const sampleIndices = sampleForFit(vectors.length, count);
-  const fittingVectors = sampleIndices.map((index) => vectors[index]!);
+  const fittingVectors = sampleIndices.map((index) => vectors[index]);
   const fittedMembership = new Int32Array(fittingVectors.length).fill(-1);
   const fittedScores = new Float64Array(fittingVectors.length);
   const sizes = new Uint32Array(count);
@@ -151,12 +151,12 @@ export function fitClusters(vectors: readonly Float32Array[], count: number): Cl
     if (!assignNotes(fittingVectors, centers, fittedMembership, sizes, fittedScores)) break;
     sumMembers(fittingVectors, fittedMembership, sums);
     for (let group = 0; group < count; group += 1) {
-      const sum = sums[group]!;
-      const center = centers[group]!;
+      const sum = sums[group];
+      const center = centers[group];
       let squaredNorm = 0;
       for (const value of sum) squaredNorm += value * value;
       const norm = Math.sqrt(squaredNorm) || 1;
-      for (let dim = 0; dim < sum.length; dim += 1) center[dim] = sum[dim]! / norm;
+      for (let dim = 0; dim < sum.length; dim += 1) center[dim] = sum[dim] / norm;
     }
   }
   return { centers, sampleIndices, fittedMembership };
@@ -191,20 +191,20 @@ export function clusterNotes(vectorsById: ReadonlyMap<string, Float32Array>, cou
   const groups: NoteCluster[] = centers.map((center) => ({ centralNoteId: "", memberIds: [], center }));
   const bestDistances = new Float64Array(count).fill(Infinity);
   for (let note = 0; note < ids.length; note += 1) {
-    const group = membership[note]!;
-    const cluster = groups[group]!;
-    const id = ids[note]!;
+    const group = membership[note];
+    const cluster = groups[group];
+    const id = ids[note];
     cluster.memberIds.push(id);
 
-    const sum = sums[group]!;
-    const size = sizes[group]!;
-    const vector = vectors[note]!;
+    const sum = sums[group];
+    const size = sizes[group];
+    const vector = vectors[note];
     let distance = 0;
     for (let dim = 0; dim < sum.length; dim += 1) {
-      const delta = vector[dim]! - sum[dim]! / size;
+      const delta = vector[dim] - sum[dim] / size;
       distance += delta * delta;
     }
-    if (distance < bestDistances[group]!) {
+    if (distance < bestDistances[group]) {
       bestDistances[group] = distance;
       cluster.centralNoteId = id;
     }

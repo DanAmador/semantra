@@ -128,7 +128,7 @@ const AnswerLine = ({ answer }: { answer: PlanAnswer }) => {
   const parts: ReactNode[] = [];
   let last = 0;
   for (const match of answer.text.matchAll(MARKER)) {
-    const id = match[1]!;
+    const id = match[1];
     const label = answer.labels[id] ?? id;
     const before = answer.text.slice(last, match.index);
     const start = before.trimEnd().length - label.length;

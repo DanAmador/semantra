@@ -20,7 +20,7 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 /** "From Obsidian: wayfinder/", "From Obsidian: Note", "From Obsidian: 3 notes and 1 folder". */
 export const dropLabel = (items: HostItems): string => {
   if (items.folders.length + items.notes.length === 1) {
-    return `From Obsidian: ${items.folders[0] !== undefined ? `${items.folders[0]}/` : noteName(items.notes[0]!)}`;
+    return `From Obsidian: ${items.folders[0] !== undefined ? `${items.folders[0]}/` : noteName(items.notes[0])}`;
   }
   const parts = [
     ...(items.notes.length > 0 ? [count(items.notes.length, "note", "notes")] : []),

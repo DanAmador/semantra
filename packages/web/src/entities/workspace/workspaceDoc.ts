@@ -5,7 +5,7 @@ import {
   type Producer,
   isSerializableQuery,
 } from "@/entities/query/model/namedQuery";
-import type { QueryBlock, QuerySequence } from "@/entities/query/model/querySequence";
+import type { QuerySequence } from "@/entities/query/model/querySequence";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSequenceStore } from "@/entities/query/store/sequenceStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
@@ -226,7 +226,7 @@ const parseSequences = (raw: unknown): QuerySequence[] | undefined => {
       if (block.enables.some((handle) => typeof handle !== "string")) {
         throw new Error("Workspace document is malformed.");
       }
-      const narration = (block as QueryBlock).narration;
+      const narration = (block).narration;
       if (narration !== undefined) {
         if (
           typeof narration !== "object" ||
@@ -244,11 +244,11 @@ const parseSequences = (raw: unknown): QuerySequence[] | undefined => {
       // presentation hints that degrade gracefully at use time (unknown anchor -> centers the
       // step, unknown gate -> free advance), so a closed-union check here would trade a real
       // compatibility guarantee for a typo check. Do not tighten this without an explicit ruling.
-      const anchor = (block as QueryBlock).anchor;
+      const anchor = (block).anchor;
       if (anchor !== undefined && typeof anchor !== "string") {
         throw new Error("Workspace document is malformed.");
       }
-      const gate = (block as QueryBlock).gate;
+      const gate = (block).gate;
       if (gate !== undefined && typeof gate !== "string") {
         throw new Error("Workspace document is malformed.");
       }

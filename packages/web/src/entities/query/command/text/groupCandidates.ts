@@ -62,15 +62,15 @@ const unquote = (text: string): string => {
 export const readGroupText = (text: string): GroupText | null => {
   const lead = LEAD_RE.exec(text);
   if (!lead) return null;
-  const verb = VERB_WORDS[lead[1]!.toLowerCase()]!;
-  const rest = lead[2]!.trim();
+  const verb = VERB_WORDS[lead[1].toLowerCase()];
+  const rest = lead[2].trim();
   const atom = GROUP_ATOM_RE.exec(rest);
-  const term = (atom ? atom[1]! : rest).trim();
+  const term = (atom ? atom[1] : rest).trim();
   const scoped = PARENT_RE.exec(term);
   return {
     verb,
-    name: unquote(scoped ? scoped[1]! : term),
-    ...(scoped ? { parent: unquote(scoped[2]!) } : {}),
+    name: unquote(scoped ? scoped[1] : term),
+    ...(scoped ? { parent: unquote(scoped[2]) } : {}),
     explicit: atom !== null,
   };
 };
@@ -153,7 +153,7 @@ const matchGroups = (groups: readonly CommandGroup[], name: string, parent: stri
   const matches: GroupMatch[] = [];
   groups.forEach((group, index) => {
     if (parentNeedle !== null && normalize(group.parentName ?? "") !== parentNeedle) return;
-    const hay = names[index]!;
+    const hay = names[index];
     const rank = hay === needle ? 0 : hay.startsWith(needle) ? 1 : hay.includes(needle) ? 2 : -1;
     if (rank >= 0) matches.push({ group, rank, repeated: repeated.has(hay) });
   });

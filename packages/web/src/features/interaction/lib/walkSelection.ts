@@ -48,7 +48,7 @@ const setWalk = (walk: DirectedWalk | null): void => {
   if (!walk || pick < 0) preview.clearPreview();
   // The pick and its link take the previewed look, which pulses from source to target; the other
   // choices keep their own look while the rest fades (the walk focus, `systemQueries.ts`).
-  else preview.setPreview([walk.choices.ids[pick]!], [walk.choices.edgeKeys[pick]!]);
+  else preview.setPreview([walk.choices.ids[pick]], [walk.choices.edgeKeys[pick]]);
 };
 
 // The walk ends when its node leaves the selection: a click elsewhere, Escape.
@@ -182,7 +182,7 @@ export const walkSelectionInDirection = (key: string, { extend = false }: { exte
   }
   const stepped = {
     nodeIds: [...trail.nodeIds, next],
-    edgeKeys: [...trail.edgeKeys, choices.edgeKeys[choices.pick]!],
+    edgeKeys: [...trail.edgeKeys, choices.edgeKeys[choices.pick]],
   };
   selectNode(next, extend ? "add" : "replace");
   const arrived = standAt({ anchor: next, heading, trail: stepped, depth, hideRest }, null);

@@ -18,7 +18,7 @@ export class SelectionClearHandler implements InteractionHandler {
     if (intent.type !== "clear") return false;
 
     const selectionActions = this.getSelectionActions();
-    const target = (intent.selectionTarget ?? "all") as "nodes" | "edges" | "all";
+    const target = (intent.selectionTarget ?? "all");
 
     // `clearSelection` also empties the durable selection singleton (single-write).
     selectionActions.clearSelection(target);

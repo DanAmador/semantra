@@ -62,7 +62,7 @@ export const parseTurtle = (text: string, baseIri = ""): RdfTriple[] => {
   let at = 0;
 
   // A fresh blank node never takes a name the file gives one (`_:b1`).
-  const named = new Set([...text.matchAll(/_:([^\s.;,()[\]<>"'#]+)/g)].map((match) => match[1]!));
+  const named = new Set([...text.matchAll(/_:([^\s.;,()[\]<>"'#]+)/g)].map((match) => match[1]));
   let blanks = 0;
   const freshBlank = (): RdfResource => {
     let value: string;
@@ -80,7 +80,7 @@ export const parseTurtle = (text: string, baseIri = ""): RdfTriple[] => {
   /** Skips white space and comments. */
   const space = (): void => {
     while (at < text.length) {
-      const char = text[at]!;
+      const char = text[at];
       if (char === "#") {
         while (at < text.length && text[at] !== "\n" && text[at] !== "\r") at += 1;
       } else if (char === " " || char === "\t" || char === "\n" || char === "\r") at += 1;
@@ -121,7 +121,7 @@ export const parseTurtle = (text: string, baseIri = ""): RdfTriple[] => {
         value += codePoint();
         continue;
       }
-      if (/[\s<"{}|^`]/.test(char!)) fail(`an IRI can't hold ${JSON.stringify(char)}.`);
+      if (/[\s<"{}|^`]/.test(char)) fail(`an IRI can't hold ${JSON.stringify(char)}.`);
       value += char;
       at += 1;
     }
@@ -185,7 +185,7 @@ export const parseTurtle = (text: string, baseIri = ""): RdfTriple[] => {
   };
 
   const quoted = (): string => {
-    const quote = text[at]!;
+    const quote = text[at];
     const long = text.startsWith(quote.repeat(3), at);
     const start = at;
     at += long ? 3 : 1;
@@ -346,7 +346,7 @@ export const parseTurtle = (text: string, baseIri = ""): RdfTriple[] => {
     keyword.lastIndex = at;
     const match = keyword.exec(text);
     if (!match) return false;
-    const word = match[1]!;
+    const word = match[1];
     const sparql = !word.startsWith("@");
     if (!sparql && word !== word.toLowerCase()) return false;
     const start = at;

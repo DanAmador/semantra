@@ -13,7 +13,7 @@ export function normalizeNode(
   fallbackId?: string
 ): GraphNode {
   const props = node.properties ?? {};
-  const { id, label, type, tags, ...rest } = props as Record<string, unknown>;
+  const { id, label, type, tags, ...rest } = props;
 
   let stableId: string;
   if (id && typeof id === "string" && id.trim()) {
@@ -52,7 +52,7 @@ export function normalizeLink(
   targetId: string
 ): GraphLink {
   const props = rel.properties ?? {};
-  const { edgeId, type, tags, reasoning, ...rest } = props as Record<string, unknown>;
+  const { edgeId, type, tags, reasoning, ...rest } = props;
 
   let stableId: string;
   if (edgeId && typeof edgeId === "string" && edgeId.trim()) {

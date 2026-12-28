@@ -83,7 +83,7 @@ export const splitActionPrefix = (
 ): { action?: EditableAction; body: string } => {
   const m = text.match(ACTION_COLON_RE);
   if (!m) return { body: text };
-  const action = effectForWord(m[1]!);
+  const action = effectForWord(m[1]);
   return action ? { action, body: text.slice(m[0].length) } : { body: text };
 };
 

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, type ElementRef } from "react";
 import type {
   Group,
   Sprite,
-  SpriteMaterial} from "three";
+} from "three";
 import {
   CanvasTexture,
   Color,
@@ -183,7 +183,7 @@ export const PathConnectionLine = () => {
       tip.position.copy(END);
       const tipScale = 3.0 * pulse;
       tip.scale.set(tipScale, tipScale, 1);
-      (tip.material as SpriteMaterial).color.copy(COLOR_TIP_ARMED);
+      (tip.material).color.copy(COLOR_TIP_ARMED);
     }
     const anchor = anchorGlowRef.current;
     if (anchor) {

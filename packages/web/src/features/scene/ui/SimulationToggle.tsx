@@ -31,7 +31,7 @@ const TOGGLE_RAMP: Record<ThemeName, { rest: readonly [number, number, number]; 
 export const simulationToggleColor = (enabled: boolean, alpha: number, theme: ThemeName = "light"): string => {
   const { rest, hot } = TOGGLE_RAMP[theme];
   const t = enabled ? Math.min(1, Math.max(0, alpha)) : 0;
-  const [r, g, b] = rest.map((c, i) => Math.round(c + (hot[i]! - c) * t));
+  const [r, g, b] = rest.map((c, i) => Math.round(c + (hot[i] - c) * t));
   return `rgb(${r}, ${g}, ${b})`;
 };
 

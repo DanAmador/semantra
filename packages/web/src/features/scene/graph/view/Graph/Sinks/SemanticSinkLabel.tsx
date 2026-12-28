@@ -19,7 +19,7 @@ const channelToLinear = (c: number) => {
   return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 };
 const luminance = (rgb: readonly number[]) =>
-  0.2126 * channelToLinear(rgb[0]!) + 0.7152 * channelToLinear(rgb[1]!) + 0.0722 * channelToLinear(rgb[2]!);
+  0.2126 * channelToLinear(rgb[0]) + 0.7152 * channelToLinear(rgb[1]) + 0.0722 * channelToLinear(rgb[2]);
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 /**
@@ -29,7 +29,7 @@ const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a
  */
 export const sinkLabelTextColor = (background: number): string => {
   const paper = rgbOf(parseInt(SCENE_BACKGROUND_COLOR.slice(1), 16));
-  const pill = luminance(rgbOf(background).map((c, i) => c * PILL_OPACITY + paper[i]! * (1 - PILL_OPACITY)));
+  const pill = luminance(rgbOf(background).map((c, i) => c * PILL_OPACITY + paper[i] * (1 - PILL_OPACITY)));
   const ink = luminance(rgbOf(parseInt(SCENE_LABEL_TEXT_COLOR.slice(1), 16)));
   const light = luminance(rgbOf(parseInt(SCENE_HIGHLIGHT_INK_COLOR.slice(1), 16)));
   return contrast(ink, pill) >= contrast(light, pill) ? SCENE_LABEL_TEXT_COLOR : SCENE_HIGHLIGHT_INK_COLOR;

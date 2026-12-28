@@ -70,8 +70,8 @@ const target = (source: Source, label: string): string => {
 /** How far a trailing neighbor step reaches, or "" when there is none. */
 const reach = (effectors: readonly Effector[]): string | undefined => {
   if (effectors.length === 0) return "";
-  if (effectors.length !== 1 || effectors[0]!.kind !== "neighbors") return undefined;
-  const { depth } = effectors[0]!;
+  if (effectors.length !== 1 || effectors[0].kind !== "neighbors") return undefined;
+  const { depth } = effectors[0];
   return depth === 1 ? " and their neighbors" : ` and everything within ${depth} steps`;
 };
 

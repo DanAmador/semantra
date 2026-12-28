@@ -59,7 +59,7 @@ export const useEdgeEventHandlers = ({
 
       // Read full attributes from graph (event payload may only contain changed attributes)
       const edgeAttributes = graph.getEdgeAttributes(key) as BrainLinkAttributes;
-      const isActive = (edgeAttributes.active as boolean | undefined) !== false;
+      const isActive = (edgeAttributes.active) !== false;
 
       if (!isActive) {
         if (!removeEdgeFromBuffers(key)) {

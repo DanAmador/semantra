@@ -153,7 +153,7 @@ export const setFieldRole = (
   const set = kindReadingOf(mapping, kind)?.roles ?? {};
   // The Mapping's own readings win over the view, should the view be a step behind.
   const roleOf = (entry: ViewField): MappingFieldRole =>
-    Object.hasOwn(set, entry.shown) ? set[entry.shown]! : entry.role;
+    Object.hasOwn(set, entry.shown) ? set[entry.shown] : entry.role;
   // A Place read from several fields lists each as a Place (#189): picking one after the first
   // makes it the kind's only Place.
   const alone = (role !== "name" && role !== "place") || fields.find((entry) => roleOf(entry) === role) === target;

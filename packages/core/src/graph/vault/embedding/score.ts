@@ -17,7 +17,7 @@ export const FULL_SCORE_DEVIATIONS = 1.5 / 0.35;
 /** The cosine of two vectors of length 1, which is their dot product. */
 export const cosine = (a: Float32Array, b: Float32Array): number => {
   let dot = 0;
-  for (let index = 0; index < a.length; index += 1) dot += a[index]! * b[index]!;
+  for (let index = 0; index < a.length; index += 1) dot += a[index] * b[index];
   return dot;
 };
 

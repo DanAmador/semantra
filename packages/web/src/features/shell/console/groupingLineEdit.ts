@@ -35,7 +35,7 @@ export const keysWithSlot = (
   const elsewhere = next.findIndex((existing, index) => index !== at && sameKey(existing, key));
   if (elsewhere !== -1) {
     if (at >= next.length) return next;
-    const replaced = next[at]!;
+    const replaced = next[at];
     next[elsewhere] = replaced;
   }
   next[at] = { ...key };

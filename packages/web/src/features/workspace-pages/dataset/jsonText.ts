@@ -105,7 +105,7 @@ export const jsonTextWriter = (value: unknown): JsonTextWriter => {
         push(`\n${frame.indent}]`);
       } else {
         if (frame.index < frame.keys.length) {
-          const name = frame.keys[frame.index]!;
+          const name = frame.keys[frame.index];
           frame.index += 1;
           push(`${frame.index === 1 ? "\n" : ",\n"}${inner}${JSON.stringify(name)}: `);
           open(frame.record[name], name, inner, push);

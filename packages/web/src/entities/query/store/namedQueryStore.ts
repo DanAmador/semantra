@@ -175,7 +175,7 @@ const insertQuery = (queries: NamedQuery[], query: NamedQuery): NamedQuery[] => 
     index === -1 ? undefined : withoutHandleClash[index]
   );
   if (index === -1) return [...withoutHandleClash, normalized];
-  if (withoutHandleClash.length === queries.length && sameQuery(withoutHandleClash[index]!, normalized)) {
+  if (withoutHandleClash.length === queries.length && sameQuery(withoutHandleClash[index], normalized)) {
     return queries;
   }
   const next = withoutHandleClash.slice();
@@ -259,9 +259,9 @@ export const useNamedQueryStore = create<NamedQueryStoreState>((set, get) => ({
   setLabel: (id, label) =>
     set((state) => {
       const index = state.queries.findIndex((q) => q.id === id);
-      if (index === -1 || state.queries[index]!.label === label) return state;
+      if (index === -1 || state.queries[index].label === label) return state;
       const next = state.queries.slice();
-      next[index] = { ...next[index]!, label };
+      next[index] = { ...next[index], label };
       return { queries: next };
     }),
   byHandle: (handle) => {
@@ -313,9 +313,9 @@ export const useNamedQueryStore = create<NamedQueryStoreState>((set, get) => ({
   setEnabled: (id, enabled) =>
     set((state) => {
       const index = state.queries.findIndex((q) => q.id === id);
-      if (index === -1 || state.queries[index]!.enabled === enabled) return state;
+      if (index === -1 || state.queries[index].enabled === enabled) return state;
       const next = state.queries.slice();
-      const query = withGroupingStamp({ ...next[index]!, enabled }, next[index]);
+      const query = withGroupingStamp({ ...next[index], enabled }, next[index]);
       next[index] = query;
 
       // Sync enabled state with registry
@@ -333,16 +333,16 @@ export const useNamedQueryStore = create<NamedQueryStoreState>((set, get) => ({
   setAction: (id, action) =>
     set((state) => {
       const index = state.queries.findIndex((q) => q.id === id);
-      if (index === -1 || state.queries[index]!.action === action) return state;
+      if (index === -1 || state.queries[index].action === action) return state;
       const next = state.queries.slice();
-      next[index] = { ...next[index]!, action };
+      next[index] = { ...next[index], action };
       return { queries: next };
     }),
   updateParams: (id, params) =>
     set((state) => {
       const index = state.queries.findIndex((q) => q.id === id);
       if (index === -1) return state;
-      const q = state.queries[index]!;
+      const q = state.queries[index];
       const nextParams = { ...q.params, ...params };
       if (JSON.stringify(q.params) === JSON.stringify(nextParams)) return state;
       const next = state.queries.slice();
@@ -352,17 +352,17 @@ export const useNamedQueryStore = create<NamedQueryStoreState>((set, get) => ({
   setActiveQuery: (id) =>
     set((state) => {
       const currentActiveIndex = state.queries.findIndex((q) => q.active === true);
-      const currentActiveId = currentActiveIndex !== -1 ? state.queries[currentActiveIndex]!.id : null;
+      const currentActiveId = currentActiveIndex !== -1 ? state.queries[currentActiveIndex].id : null;
       if (currentActiveId === id) return state;
 
       const next = state.queries.slice();
       if (currentActiveIndex !== -1) {
-        next[currentActiveIndex] = { ...next[currentActiveIndex]!, active: false };
+        next[currentActiveIndex] = { ...next[currentActiveIndex], active: false };
       }
       if (id !== null) {
         const nextActiveIndex = next.findIndex((q) => q.id === id);
         if (nextActiveIndex !== -1) {
-          next[nextActiveIndex] = { ...next[nextActiveIndex]!, active: true };
+          next[nextActiveIndex] = { ...next[nextActiveIndex], active: true };
         }
       }
       return { queries: next };

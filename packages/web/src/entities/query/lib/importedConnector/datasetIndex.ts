@@ -99,17 +99,17 @@ const forEachLinkOf = (
   visit: (neighbour: number, link: number, direction: "in" | "out", kind: number) => void,
 ): void => {
   const { out, in: inward } = graph;
-  let o = out.offsets[node]!;
-  const oEnd = out.offsets[node + 1]!;
-  let i = inward.offsets[node]!;
-  const iEnd = inward.offsets[node + 1]!;
+  let o = out.offsets[node];
+  const oEnd = out.offsets[node + 1];
+  let i = inward.offsets[node];
+  const iEnd = inward.offsets[node + 1];
   while (o < oEnd || i < iEnd) {
     // A link from a node to itself is filed out, then in, as the file gave it once.
-    if (i >= iEnd || (o < oEnd && out.links[o]! <= inward.links[i]!)) {
-      visit(out.targets[o]!, out.links[o]!, "out", out.kinds[o]!);
+    if (i >= iEnd || (o < oEnd && out.links[o] <= inward.links[i])) {
+      visit(out.targets[o], out.links[o], "out", out.kinds[o]);
       o += 1;
     } else {
-      visit(inward.targets[i]!, inward.links[i]!, "in", inward.kinds[i]!);
+      visit(inward.targets[i], inward.links[i], "in", inward.kinds[i]);
       i += 1;
     }
   }
@@ -190,7 +190,7 @@ export class CompactIndex {
 
   degree(node: number): number {
     const { out, in: inward } = this.graph;
-    return out.offsets[node + 1]! - out.offsets[node]! + inward.offsets[node + 1]! - inward.offsets[node]!;
+    return out.offsets[node + 1] - out.offsets[node] + inward.offsets[node + 1] - inward.offsets[node];
   }
 
   relationOf(link: number, kind: number): string | undefined {
@@ -238,7 +238,7 @@ export class CompactIndex {
     const keyOf = (node: number) => this.label(node).toLowerCase();
     const found: number[] = [];
     for (let at = this.labelBound(key); at < order.length; at += 1) {
-      const node = order[at]!;
+      const node = order[at];
       if (keyOf(node) !== key) break;
       found.push(node);
     }
@@ -252,7 +252,7 @@ export class CompactIndex {
     let high = order.length;
     while (low < high) {
       const mid = (low + high) >>> 1;
-      if (this.label(order[mid]!).toLowerCase() < key) low = mid + 1;
+      if (this.label(order[mid]).toLowerCase() < key) low = mid + 1;
       else high = mid;
     }
     return low;
@@ -281,9 +281,9 @@ export class CompactIndex {
       const { out } = this.graph;
       const ends = new Uint32Array(this.graph.linkCount * 2);
       for (let node = 0; node < this.graph.nodeCount; node += 1) {
-        for (let at = out.offsets[node]!; at < out.offsets[node + 1]!; at += 1) {
-          ends[out.links[at]! * 2] = node;
-          ends[out.links[at]! * 2 + 1] = out.targets[at]!;
+        for (let at = out.offsets[node]; at < out.offsets[node + 1]; at += 1) {
+          ends[out.links[at] * 2] = node;
+          ends[out.links[at] * 2 + 1] = out.targets[at]!;
         }
       }
       const seen = new Uint8Array(this.graph.nodeCount);
@@ -311,7 +311,7 @@ export class CompactIndex {
   *allLinks(): Generator<{ link: LinkInput }> {
     const { out } = this.graph;
     for (const { link, from, slot } of this.linkSlots()) {
-      yield { link: this.link(link, from, out.targets[slot]!, out.kinds[slot]!) };
+      yield { link: this.link(link, from, out.targets[slot], out.kinds[slot]) };
     }
   }
 
@@ -322,7 +322,7 @@ export class CompactIndex {
     for (const { link, from, slot } of this.linkSlots()) {
       if (read >= limit) return;
       read += 1;
-      yield this.madeLinks.get(link) ?? this.source.makeLink(link, from, out.targets[slot]!, out.kinds[slot]!);
+      yield this.madeLinks.get(link) ?? this.source.makeLink(link, from, out.targets[slot], out.kinds[slot]);
     }
   }
 
@@ -332,12 +332,12 @@ export class CompactIndex {
     const at = new Uint32Array(this.graph.linkCount);
     const from = new Uint32Array(this.graph.linkCount);
     for (let node = 0; node < this.graph.nodeCount; node += 1) {
-      for (let slot = out.offsets[node]!; slot < out.offsets[node + 1]!; slot += 1) {
-        at[out.links[slot]!] = slot;
-        from[out.links[slot]!] = node;
+      for (let slot = out.offsets[node]; slot < out.offsets[node + 1]; slot += 1) {
+        at[out.links[slot]] = slot;
+        from[out.links[slot]] = node;
       }
     }
-    for (let link = 0; link < this.graph.linkCount; link += 1) yield { link, from: from[link]!, slot: at[link]! };
+    for (let link = 0; link < this.graph.linkCount; link += 1) yield { link, from: from[link], slot: at[link] };
   }
 
   linkBySceneId(sceneId: string): LinkInput | undefined {
@@ -346,8 +346,8 @@ export class CompactIndex {
     const found = this.source.findLink(parsed.rawId);
     if (!found) return undefined;
     const { out } = this.graph;
-    for (let slot = out.offsets[found.from]!; slot < out.offsets[found.from + 1]!; slot += 1) {
-      if (out.links[slot] === found.link) return this.link(found.link, found.from, out.targets[slot]!, out.kinds[slot]!);
+    for (let slot = out.offsets[found.from]; slot < out.offsets[found.from + 1]; slot += 1) {
+      if (out.links[slot] === found.link) return this.link(found.link, found.from, out.targets[slot], out.kinds[slot]);
     }
     return undefined;
   }
@@ -501,7 +501,7 @@ export const nodeLinkIndex = <N extends NodeRecord, L extends LinkRecord>(
   });
   const graph = builder.finish();
   let byLinkId: Map<string, number> | null = null;
-  const nodeRecord = (node: number) => records.nodes[recordOf[node]!]!;
+  const nodeRecord = (node: number) => records.nodes[recordOf[node]];
   const source: IndexSource = {
     makeNode: (node) => make.node(nodeRecord(node)),
     fieldValue: (_node, field, made) => {
@@ -511,17 +511,17 @@ export const nodeLinkIndex = <N extends NodeRecord, L extends LinkRecord>(
       return node.properties?.[field] ?? null;
     },
     fieldNames: () => make.fieldNames,
-    relationOf: (link) => records.links[linkRecord[link]!]!.type ?? undefined,
-    linkRawId: (link) => String(records.links[linkRecord[link]!]!.id),
-    makeLink: (link) => make.link(records.links[linkRecord[link]!]!),
+    relationOf: (link) => records.links[linkRecord[link]].type ?? undefined,
+    linkRawId: (link) => String(records.links[linkRecord[link]].id),
+    makeLink: (link) => make.link(records.links[linkRecord[link]]),
     findLink: (rawId) => {
       if (!byLinkId) {
         byLinkId = new Map();
-        linkRecord.forEach((at, link) => byLinkId!.set(String(records.links[at]!.id), link));
+        linkRecord.forEach((at, link) => byLinkId!.set(String(records.links[at].id), link));
       }
       const link = byLinkId.get(rawId);
       if (link === undefined) return null;
-      const from = known.get(String(records.links[linkRecord[link]!]!.source));
+      const from = known.get(String(records.links[linkRecord[link]].source));
       return from === undefined ? null : { link, from };
     },
   };
@@ -546,9 +546,9 @@ const leanNodeProperties = (graph: CompactGraph, node: number): Record<string, s
     // A declaration's page is its module's page at its name: the module is the node it is `in`.
     const docsRoot = typeof graph.meta?.docsRoot === "string" ? graph.meta.docsRoot : undefined;
     const { out } = graph;
-    for (let slot = out.offsets[node]!; slot < out.offsets[node + 1]!; slot += 1) {
-      const target = out.targets[slot]!;
-      if (graph.linkKinds[out.kinds[slot]!] === LEAN_CONTAINS && nodeKindOf(graph, target) === "module") {
+    for (let slot = out.offsets[node]; slot < out.offsets[node + 1]; slot += 1) {
+      const target = out.targets[slot];
+      if (graph.linkKinds[out.kinds[slot]] === LEAN_CONTAINS && nodeKindOf(graph, target) === "module") {
         properties[LEAN_DOCS_PROPERTY] = leanDocsUrl(compactNodeId(graph, target).slice(MODULE_PREFIX.length), compactNodeId(graph, node), docsRoot);
         break;
       }

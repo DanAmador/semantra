@@ -102,7 +102,7 @@ const isBracketed = (text: string): boolean => {
 const serializeStop = (stop: Source, h: HandleForResultId, g: GroupNameFor): string => {
   if (stop.kind === "byId") {
     const ids = stop.ids.map((id) => `entity:${id}`);
-    return ids.length === 1 ? ids[0]! : `(${ids.join(" or ")})`;
+    return ids.length === 1 ? ids[0] : `(${ids.join(" or ")})`;
   }
   const text = serializeSource(stop, h, g);
   if (stop.kind === "inGroup") return text;

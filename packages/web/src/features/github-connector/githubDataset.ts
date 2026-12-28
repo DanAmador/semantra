@@ -51,7 +51,7 @@ export const replaceGithubBundle = async (datasetId: string, bundle: GitHubBundl
  */
 export const importGithubBundle = async (bundle: GitHubBundle): Promise<string> => {
   const fullName = fullNameOf(bundle);
-  const existing = datasetOfRepository(bundle.repository[0]!.id);
+  const existing = datasetOfRepository(bundle.repository[0].id);
   if (existing) {
     await replaceGithubBundle(existing, bundle);
     useDatasetsDrawerStore.getState().revealDatasets([existing]);

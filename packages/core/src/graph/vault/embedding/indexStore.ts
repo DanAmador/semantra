@@ -226,7 +226,7 @@ export const saveIndex = async (
     const back = await readIndex(paths, env);
     lost = missingAfterSave(Object.keys(pending), back.kind === "ok" ? back.index : emptyVectorIndex(writer));
     if (lost.length === 0) break;
-    pending = Object.fromEntries(lost.map((digest) => [digest, delta[digest]!]));
+    pending = Object.fromEntries(lost.map((digest) => [digest, delta[digest]]));
   }
   await sweep(paths, env).catch(() => undefined);
   return { status: "saved", lost };

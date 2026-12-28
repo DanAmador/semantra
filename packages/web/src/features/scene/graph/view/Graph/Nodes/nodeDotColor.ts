@@ -36,7 +36,7 @@ export const nodeDotColor = (kindHex: string, look: NodeColorLook): string => {
   const held = Math.min(look.maxLightness, Math.max(look.minLightness, lightness));
   const dot = oklabToLinear([held, a * scale, b * scale]).map((c) => linearToSrgb(Math.min(1, Math.max(0, c))));
   const tint = hexToSrgb(look.tintColor);
-  return srgbToHex(dot.map((c, i) => c + (tint[i]! - c) * look.tintAmount));
+  return srgbToHex(dot.map((c, i) => c + (tint[i] - c) * look.tintAmount));
 };
 
 /**

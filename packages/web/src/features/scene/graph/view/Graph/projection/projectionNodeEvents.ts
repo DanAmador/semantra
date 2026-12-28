@@ -39,7 +39,7 @@ export const handleNodeAdded = (
     Object.assign(existing, payload.attributes);
   } else {
     const nextNode = {
-      ...(payload.attributes as BrainNodeAttributes),
+      ...(payload.attributes),
       id: nodeId,
     } as BrainNodeAttributes;
     projectionRef.current.nodes.push(nextNode);

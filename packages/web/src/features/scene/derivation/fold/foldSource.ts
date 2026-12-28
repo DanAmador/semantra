@@ -12,12 +12,12 @@ import type { GraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 const cache = new WeakMap<GraphologyBrain, { version: number; source: FoldSource }>();
 
 const sameNodes = (a: readonly FoldSourceNode[], b: readonly FoldSourceNode[]): boolean =>
-  a.length === b.length && a.every((node, at) => node.id === b[at]!.id && node.label === b[at]!.label);
+  a.length === b.length && a.every((node, at) => node.id === b[at].id && node.label === b[at].label);
 
 const sameLinks = (a: readonly FoldSourceLink[], b: readonly FoldSourceLink[]): boolean =>
   a.length === b.length &&
   a.every((link, at) => {
-    const other = b[at]!;
+    const other = b[at];
     return (
       link.key === other.key &&
       link.source === other.source &&

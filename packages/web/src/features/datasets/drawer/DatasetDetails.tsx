@@ -108,7 +108,7 @@ export const DatasetDetails = ({ id, row }: { id: string; row: DatasetRowModel }
   // as a graph of its classes instead, as a drop did before, by reading the Dataset again in place.
   const declared = useImportedDatasetStore((state) => {
     const files = row.datasetId ? state.datasets.get(row.datasetId)?.files : undefined;
-    return files?.length === 1 && files[0]!.declared !== undefined;
+    return files?.length === 1 && files[0].declared !== undefined;
   });
   const showClasses = async () => {
     if (!row.datasetId) return;

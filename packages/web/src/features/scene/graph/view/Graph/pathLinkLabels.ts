@@ -88,7 +88,7 @@ export const pathQueryRoutes = (brain: GraphologyBrain, producers: readonly Path
 export const sameLabels = (a: readonly PathLinkLabel[], b: readonly PathLinkLabel[]): boolean =>
   a.length === b.length &&
   a.every((l, i) => {
-    const o = b[i]!;
+    const o = b[i];
     return (
       l.key === o.key &&
       l.label === o.label &&
@@ -112,7 +112,7 @@ const pairLabel = (graph: Graph, linkKeys: string[]): PathLinkLabel | null => {
   const label =
     names.slice(0, NAMES_SHOWN).join(" \u00b7 ") +
     (names.length > NAMES_SHOWN ? ` +${names.length - NAMES_SHOWN}` : "");
-  return { ...found[0]!, label };
+  return { ...found[0], label };
 };
 
 /**

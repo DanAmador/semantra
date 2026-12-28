@@ -95,7 +95,7 @@ export interface Neighbour {
 // Reading
 
 export const stringAt = (table: StringTable, index: number): string =>
-  decoder.decode(table.bytes.subarray(table.offsets[index]!, table.offsets[index + 1]!));
+  decoder.decode(table.bytes.subarray(table.offsets[index], table.offsets[index + 1]));
 
 export const nodeId = (graph: CompactGraph, node: number): string => stringAt(graph.ids, node);
 
@@ -103,7 +103,7 @@ export const nodeId = (graph: CompactGraph, node: number): string => stringAt(gr
 export const nodeLabel = (graph: CompactGraph, node: number): string =>
   graph.labels.offsets[node] === graph.labels.offsets[node + 1] ? nodeId(graph, node) : stringAt(graph.labels, node);
 
-export const nodeKindOf = (graph: CompactGraph, node: number): string => graph.nodeKinds[graph.nodeKind[node]!]!;
+export const nodeKindOf = (graph: CompactGraph, node: number): string => graph.nodeKinds[graph.nodeKind[node]];
 
 /** Calls `visit` for each link of `node` in one direction, allocating nothing. */
 export const forEachNeighbour = (
@@ -111,13 +111,13 @@ export const forEachNeighbour = (
   node: number,
   visit: (neighbour: number, kind: number) => void,
 ): void => {
-  const end = adjacency.offsets[node + 1]!;
-  for (let at = adjacency.offsets[node]!; at < end; at += 1) visit(adjacency.targets[at]!, adjacency.kinds[at]!);
+  const end = adjacency.offsets[node + 1];
+  for (let at = adjacency.offsets[node]; at < end; at += 1) visit(adjacency.targets[at], adjacency.kinds[at]);
 };
 
 const neighboursIn = (graph: CompactGraph, adjacency: Adjacency, node: number): Neighbour[] => {
   const found: Neighbour[] = [];
-  forEachNeighbour(adjacency, node, (neighbour, kind) => found.push({ node: neighbour, kind: graph.linkKinds[kind]! }));
+  forEachNeighbour(adjacency, node, (neighbour, kind) => found.push({ node: neighbour, kind: graph.linkKinds[kind] }));
   return found;
 };
 
@@ -128,10 +128,10 @@ export const outNeighbours = (graph: CompactGraph, node: number): Neighbour[] =>
 export const inNeighbours = (graph: CompactGraph, node: number): Neighbour[] => neighboursIn(graph, graph.in, node);
 
 export const outDegree = (graph: CompactGraph, node: number): number =>
-  graph.out.offsets[node + 1]! - graph.out.offsets[node]!;
+  graph.out.offsets[node + 1] - graph.out.offsets[node];
 
 export const inDegree = (graph: CompactGraph, node: number): number =>
-  graph.in.offsets[node + 1]! - graph.in.offsets[node]!;
+  graph.in.offsets[node + 1] - graph.in.offsets[node];
 
 /** The first position in `order` whose key is not below `target`. */
 const lowerBound = (order: Uint32Array, keyOf: (node: number) => string, target: string): number => {
@@ -139,7 +139,7 @@ const lowerBound = (order: Uint32Array, keyOf: (node: number) => string, target:
   let high = order.length;
   while (low < high) {
     const mid = (low + high) >>> 1;
-    if (keyOf(order[mid]!) < target) low = mid + 1;
+    if (keyOf(order[mid]) < target) low = mid + 1;
     else high = mid;
   }
   return low;
@@ -158,7 +158,7 @@ export const searchLabels = (graph: CompactGraph, prefix: string, limit = 20): n
   const keyOf = (node: number) => nodeLabel(graph, node).toLowerCase();
   const found: number[] = [];
   for (let at = lowerBound(graph.byLabel, keyOf, folded); at < graph.byLabel.length && found.length < limit; at += 1) {
-    const node = graph.byLabel[at]!;
+    const node = graph.byLabel[at];
     if (!keyOf(node).startsWith(folded)) break;
     found.push(node);
   }
@@ -167,8 +167,8 @@ export const searchLabels = (graph: CompactGraph, prefix: string, limit = 20): n
 
 /** The byte range of the line `node` came from (`file.slice(start, end)`), or null. */
 export const nodeLine = (graph: CompactGraph, node: number): { start: number; end: number } | null => {
-  const start = graph.lineStart[node]!;
-  return start < 0 ? null : { start, end: start + graph.lineLength[node]! };
+  const start = graph.lineStart[node];
+  return start < 0 ? null : { start, end: start + graph.lineLength[node] };
 };
 
 const typedArraysOf = (graph: CompactGraph): ArrayBufferView[] => [
@@ -271,15 +271,15 @@ const stringTableOf = (strings: readonly string[]): StringTable => {
 /** Links grouped by one end: counting sort of `(from, to, kind)` triples by `from`. */
 const adjacencyOf = (nodeCount: number, from: Uint32Array, to: Uint32Array, kinds: Uint8Array): Adjacency => {
   const offsets = new Uint32Array(nodeCount + 1);
-  for (let link = 0; link < from.length; link += 1) offsets[from[link]! + 1]! += 1;
-  for (let node = 0; node < nodeCount; node += 1) offsets[node + 1]! += offsets[node]!;
+  for (let link = 0; link < from.length; link += 1) offsets[from[link] + 1] += 1;
+  for (let node = 0; node < nodeCount; node += 1) offsets[node + 1] += offsets[node];
   const fill = offsets.slice(0, nodeCount);
   const targets = new Uint32Array(from.length);
   const linkKinds = new Uint8Array(from.length);
   const links = new Uint32Array(from.length);
   for (let link = 0; link < from.length; link += 1) {
-    const at = fill[from[link]!]!;
-    fill[from[link]!] = at + 1;
+    const at = fill[from[link]];
+    fill[from[link]] = at + 1;
     targets[at] = to[link]!;
     linkKinds[at] = kinds[link]!;
     links[at] = link;
@@ -288,7 +288,7 @@ const adjacencyOf = (nodeCount: number, from: Uint32Array, to: Uint32Array, kind
 };
 
 const sortedBy = (keys: readonly string[]): Uint32Array =>
-  Uint32Array.from(keys, (_, index) => index).sort((a, b) => (keys[a]! < keys[b]! ? -1 : keys[a]! > keys[b]! ? 1 : a - b));
+  Uint32Array.from(keys, (_, index) => index).sort((a, b) => (keys[a] < keys[b] ? -1 : keys[a] > keys[b] ? 1 : a - b));
 
 /**
  * Collects nodes and links, then lays them out as a {@link CompactGraph}. A link may name an end
@@ -362,7 +362,7 @@ export class CompactGraphBuilder {
     if (!explicit) return;
     const link = this.from.length - 1;
     while (this.explicit.length <= link >> 3) this.explicit.push(0);
-    this.explicit.view()[link >> 3]! |= 1 << (link & 7);
+    this.explicit.view()[link >> 3] |= 1 << (link & 7);
   }
 
   /** The explicit bits, one byte per eight links of all `linkCount`. */
@@ -396,7 +396,7 @@ export class CompactGraphBuilder {
       out: adjacencyOf(nodeCount, from, to, kinds),
       in: adjacencyOf(nodeCount, to, from, kinds),
       byId: sortedBy(this.ids),
-      byLabel: sortedBy(this.labels.map((label, node) => (label || this.ids[node]!).toLowerCase())),
+      byLabel: sortedBy(this.labels.map((label, node) => (label || this.ids[node]).toLowerCase())),
       lineStart: this.lineStart.done(),
       lineLength: this.lineLength.done(),
       unresolvedLinks: this.unresolved,
@@ -508,7 +508,7 @@ export const createProofMapBuilder = () => {
 
   const declNode = (declId: number): number => {
     const view = nodeOfDecl.view();
-    return declId < view.length ? view[declId]! : NO_NODE;
+    return declId < view.length ? view[declId] : NO_NODE;
   };
 
   const onRecord = (record: Record<string, unknown>, start: number, length: number) => {

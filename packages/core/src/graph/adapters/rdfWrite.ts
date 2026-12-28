@@ -134,7 +134,7 @@ export const blueprintToRdf = (blueprint: Blueprint, options: RdfWriteOptions): 
     // xsd has no list or object: the type is kept as an annotation.
     if (field.type === "array" || field.type === "object") add(at, `${SEMANTRA}fieldType`, text(field.type));
     const owners = carriers.get(field.name) ?? [];
-    if (owners.length === 1) add(at, `${RDFS}domain`, iri(kindAt(owners[0]!)));
+    if (owners.length === 1) add(at, `${RDFS}domain`, iri(kindAt(owners[0])));
     // Several domains would mean their intersection: several carriers are kept as annotations.
     if (owners.length > 1) for (const owner of owners) add(at, `${SEMANTRA}carriedBy`, iri(kindAt(owner)));
   }
@@ -195,7 +195,7 @@ export const blueprintToTurtle = (blueprint: Blueprint, options: RdfWriteOptions
     const sameVerb = predicate === triple.predicate;
     predicate = triple.predicate;
     const object = term(triple.object);
-    const nextSameVerb = !last && next!.predicate === triple.predicate;
+    const nextSameVerb = !last && next.predicate === triple.predicate;
     const end = nextSameVerb ? " ," : last ? " ." : " ;";
     lines.push(sameVerb ? `        ${object}${end}` : `    ${verb} ${object}${end}`);
   });

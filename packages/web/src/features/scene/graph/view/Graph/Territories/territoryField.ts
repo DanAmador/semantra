@@ -277,9 +277,9 @@ export class TerritoryField {
     this.fieldSize = next;
     for (const target of this.targets) target.setSize(next.width, next.height);
     const size = [next.width, next.height];
-    this.seedMaterial.uniforms.uFieldSize!.value = size;
-    this.jfaMaterial.uniforms.uFieldSize!.value = size;
-    this.displayMesh.material.uniforms.uFieldSize!.value = size;
+    this.seedMaterial.uniforms.uFieldSize.value = size;
+    this.jfaMaterial.uniforms.uFieldSize.value = size;
+    this.displayMesh.material.uniforms.uFieldSize.value = size;
   }
 
   /** Field pixels per NDC unit, vertically (the screen spans 2 NDC units plus the guard band). */
@@ -353,18 +353,18 @@ export class TerritoryField {
     this.palette = makePalette(size, data);
     previous.dispose();
     const uniforms = this.displayMesh.material.uniforms;
-    uniforms.uPalette!.value = this.palette;
-    uniforms.uPaletteSize!.value = size;
+    uniforms.uPalette.value = this.palette;
+    uniforms.uPaletteSize.value = size;
   }
 
   /** Build the distance field for this frame. Leaves the renderer's target, clear colour and autoClear as it found them. */
   render(gl: WebGLRenderer, camera: Camera, frame: TerritoryFrameInput): void {
     const seedUniforms = this.seedMaterial.uniforms;
-    seedUniforms.uPositions!.value = frame.positions;
-    seedUniforms.uPoolSize!.value = frame.poolSize;
-    seedUniforms.uRadius!.value = frame.radius;
-    seedUniforms.uPxPerNdc!.value = this.pxPerNdc;
-    seedUniforms.uMaxReachPx!.value = frame.maxReachPx;
+    seedUniforms.uPositions.value = frame.positions;
+    seedUniforms.uPoolSize.value = frame.poolSize;
+    seedUniforms.uRadius.value = frame.radius;
+    seedUniforms.uPxPerNdc.value = this.pxPerNdc;
+    seedUniforms.uMaxReachPx.value = frame.maxReachPx;
     this.seedPoints.matrix.copy(frame.modelMatrix);
     this.seedPoints.matrixWorldNeedsUpdate = true;
 
@@ -381,13 +381,13 @@ export class TerritoryField {
 
       let read = 0;
       for (const step of frame.steps) {
-        this.jfaMaterial.uniforms.uField!.value = this.targets[read]!.texture;
-        this.jfaMaterial.uniforms.uStep!.value = step;
-        gl.setRenderTarget(this.targets[1 - read]!);
+        this.jfaMaterial.uniforms.uField.value = this.targets[read].texture;
+        this.jfaMaterial.uniforms.uStep.value = step;
+        gl.setRenderTarget(this.targets[1 - read]);
         gl.render(this.jfaScene, this.quadCamera);
         read = 1 - read;
       }
-      this.displayMesh.material.uniforms.uField!.value = this.targets[read]!.texture;
+      this.displayMesh.material.uniforms.uField.value = this.targets[read].texture;
       this.displayMesh.visible = true;
     } finally {
       gl.setRenderTarget(previousTarget);
@@ -398,13 +398,13 @@ export class TerritoryField {
 
   setDisplay(display: TerritoryDisplayInput): void {
     const uniforms = this.displayMesh.material.uniforms;
-    uniforms.uHoverGroup!.value = display.hoverGroup;
-    uniforms.uHoverFamily!.value = display.hoverFamily;
-    uniforms.uHoverMarked!.value = display.hoverMarked ? 1 : 0;
-    uniforms.uNested!.value = display.nested ? 1 : 0;
-    uniforms.uHoverMix!.value = display.hoverMix;
-    uniforms.uLineWidthPx!.value = display.lineWidthPx;
-    uniforms.uOpacity!.value = display.opacity;
+    uniforms.uHoverGroup.value = display.hoverGroup;
+    uniforms.uHoverFamily.value = display.hoverFamily;
+    uniforms.uHoverMarked.value = display.hoverMarked ? 1 : 0;
+    uniforms.uNested.value = display.nested ? 1 : 0;
+    uniforms.uHoverMix.value = display.hoverMix;
+    uniforms.uLineWidthPx.value = display.lineWidthPx;
+    uniforms.uOpacity.value = display.opacity;
   }
 
   dispose(): void {

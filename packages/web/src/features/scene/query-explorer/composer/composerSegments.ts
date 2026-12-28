@@ -107,7 +107,7 @@ const matchPropertyPhrase = (
     if (words.length === 0 || index + words.length > tokens.length) continue;
     let matched = true;
     for (let k = 0; k < words.length; k += 1) {
-      const t = tokens[index + k]!;
+      const t = tokens[index + k];
       if (t.type !== "text" || t.text.toLowerCase() !== words[k]) {
         matched = false;
         break;
@@ -131,7 +131,7 @@ const pillSpans = (
     propertyPhrases && propertyPhrases.length > 0 ? sortedPhraseWordLists(propertyPhrases) : null;
   let i = 0;
   while (i < tokens.length) {
-    const token = tokens[i]!;
+    const token = tokens[i];
 
     // Opt-in triple grammar (only active when propertyPhrases is supplied): a text
     // run spelling a known property phrase merges into one `property` pill, and a
@@ -139,7 +139,7 @@ const pillSpans = (
     if (phraseWordLists && token.type === "text") {
       const wordCount = matchPropertyPhrase(tokens, i, phraseWordLists);
       if (wordCount) {
-        const endToken = tokens[i + wordCount - 1]!;
+        const endToken = tokens[i + wordCount - 1];
         spans.push({
           start: token.start,
           end: endToken.end,
@@ -171,12 +171,12 @@ const pillSpans = (
         // "place of birth (Q106)" could get swallowed into the ref span.
         const guardEnd =
           spans.length > 0 &&
-          (spans[spans.length - 1]!.category === "property" ||
-            spans[spans.length - 1]!.category === "open")
-            ? spans[spans.length - 1]!.end
+          (spans[spans.length - 1].category === "property" ||
+            spans[spans.length - 1].category === "open")
+            ? spans[spans.length - 1].end
             : null;
         for (let j = i - 1; j >= 0; j -= 1) {
-          const t = tokens[j]!;
+          const t = tokens[j];
           if (guardEnd !== null && t.start < guardEnd) break;
           if (t.type !== "text" && t.type !== "lparen" && t.type !== "rparen") break;
           const run = text.slice(t.start, token.start); // includes any trailing space
@@ -193,7 +193,7 @@ const pillSpans = (
         }
         // Drop any spans already emitted for absorbed tokens (e.g. a label word
         // that doubles as a known kind and pilled on its own).
-        while (spans.length > 0 && spans[spans.length - 1]!.start >= start) spans.pop();
+        while (spans.length > 0 && spans[spans.length - 1].start >= start) spans.pop();
         spans.push({ start, end: close.end, category: "source", label, refId: idTok.text });
         i += 3;
         continue;
@@ -295,7 +295,7 @@ export const segment = (
 export const wordAt = (text: string, caret: number): { start: number; value: string } => {
   let start = caret;
   while (start > 0) {
-    const ch = text[start - 1]!;
+    const ch = text[start - 1];
     if (ch === " " || ch === "\t" || ch === "\n" || ch === "(" || ch === ")") break;
     start -= 1;
   }
@@ -335,7 +335,7 @@ export const buildRenderTree = (segments: Segment[]): RenderNode[] => {
   }> = [{ nodes: root, group: null }];
 
   for (const seg of segments) {
-    const top = stack[stack.length - 1]!;
+    const top = stack[stack.length - 1];
     if (isOpenParen(seg)) {
       const group: Extract<RenderNode, { kind: "group" }> = {
         kind: "group",

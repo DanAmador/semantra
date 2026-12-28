@@ -23,7 +23,7 @@ export const FloatingHudSurface = <T extends ElementType = "div">({
   children,
   ...props
 }: PolymorphicProps<T>) => {
-  const Component = (as ?? "div") as ElementType;
+  const Component = (as ?? "div");
   return (
     <Component
       className={cn(

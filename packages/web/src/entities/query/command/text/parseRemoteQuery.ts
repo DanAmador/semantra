@@ -74,7 +74,7 @@ const resolveEndpoints = async (host: RemoteHost, text: string, signal?: AbortSi
   const terms = splitConjunction(text);
   const entities = await Promise.all(terms.map((term) => resolveEntity(host, term, signal)));
   return {
-    resolved: entities.map((entity, index) => entity ?? { id: "", label: terms[index]! }),
+    resolved: entities.map((entity, index) => entity ?? { id: "", label: terms[index] }),
     unresolved: terms.filter((_, index) => !entities[index]).map((term) => unresolvedTerm("entity", term)),
   };
 };
@@ -83,7 +83,7 @@ const parseFilters = (clause: string) =>
   splitConjunction(clause).map((part) => {
     const numeric = NUMERIC_FILTER_RE.exec(part);
     if (numeric) {
-      return { field: numeric[1]!.trim(), value: numeric[3]!, op: numeric[2] as NumericMatchOp };
+      return { field: numeric[1].trim(), value: numeric[3], op: numeric[2] as NumericMatchOp };
     }
     const separator = part.indexOf(":");
     if (separator === -1) return { field: part, value: "" };
@@ -144,7 +144,7 @@ export const parseRemoteQuery = async (
   if (loadWithin) {
     const host = hostFor(context, "load");
     if (!host) return null;
-    const roots = (loadWithin[1]!.match(/"(?:[^"\\]|\\.)*"/g) ?? []).map((quoted) => JSON.parse(quoted) as string);
+    const roots = (loadWithin[1].match(/"(?:[^"\\]|\\.)*"/g) ?? []).map((quoted) => JSON.parse(quoted) as string);
     const hops = loadWithin[2] ? (Number(loadWithin[2]) as 1 | 2) : undefined;
     const depth = loadWithin[3] !== undefined ? Number(loadWithin[3]) : undefined;
     return propose(
@@ -166,10 +166,10 @@ export const parseRemoteQuery = async (
   if (match) {
     const host = hostFor(context, "match");
     if (!host?.connector.resolveMatchTerms) return null;
-    const typeText = match[1]!.trim();
+    const typeText = match[1].trim();
     const resolution = await host.connector.resolveMatchTerms({
       type: typeText,
-      filters: parseFilters(match[2]!),
+      filters: parseFilters(match[2]),
       ...(signal ? { signal } : {}),
     });
     return propose(
@@ -192,7 +192,7 @@ export const parseRemoteQuery = async (
   if (lookup) {
     const host = hostFor(context, "lookup");
     if (!host) return null;
-    const entityText = lookup[1]!.trim();
+    const entityText = lookup[1].trim();
     const entity = await resolveEntity(host, entityText, signal);
     const depth = Number(lookup[2] ?? 0) as 0 | 1 | 2;
     return propose(

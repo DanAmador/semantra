@@ -113,7 +113,7 @@ export const buildOutlineTerritories = (
 
   /** Down the path past trunks, but only into sub-Groups of the trunk's own key. */
   const familyOnPath = (path: readonly string[]): string => {
-    let family = path[0]!;
+    let family = path[0];
     for (let index = 0; index < path.length; index += 1) {
       family = path[index]!;
       if (!isTrunk(family)) break;

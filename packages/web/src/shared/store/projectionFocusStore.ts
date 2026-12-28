@@ -100,7 +100,7 @@ export const useProjectionFocusStore = create<ProjectionFocusState>((set) => {
     },
     setFocus: (focusSet, mode) => {
       if (mode !== "off" && focusSet.size > 0) {
-        sources.set(GLOBAL_PROJECTION_FOCUS_KEY, { focusSet, mode: mode as "dim" | "hide" });
+        sources.set(GLOBAL_PROJECTION_FOCUS_KEY, { focusSet, mode: mode });
       } else {
         sources.delete(GLOBAL_PROJECTION_FOCUS_KEY);
       }

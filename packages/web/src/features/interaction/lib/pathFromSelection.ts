@@ -33,7 +33,7 @@ export const currentSelectionParts = (): SelectionPart[] =>
 
 /** Whether a path can run through these parts: two or more, or one part of several nodes. */
 export const canMakePath = (parts: readonly SelectionPart[]): boolean =>
-  parts.length >= 2 || (parts.length === 1 && parts[0]!.nodeIds.length >= 2);
+  parts.length >= 2 || (parts.length === 1 && parts[0].nodeIds.length >= 2);
 
 const nodeName = (brain: GraphologyBrain, id: string): string => {
   const attrs = brain.graph.hasNode(id) ? brain.graph.getNodeAttributes(id) : undefined;
@@ -42,11 +42,11 @@ const nodeName = (brain: GraphologyBrain, id: string): string => {
 
 /** A part as a path's name says it: the Group, the node, or how many nodes a box held. */
 export const partName = (brain: GraphologyBrain, part: SelectionPart): string =>
-  part.label ?? (part.nodeIds.length === 1 ? nodeName(brain, part.nodeIds[0]!) : `${part.nodeIds.length} nodes`);
+  part.label ?? (part.nodeIds.length === 1 ? nodeName(brain, part.nodeIds[0]) : `${part.nodeIds.length} nodes`);
 
 /** What the path is called: "Frame → Wheel", or "Within Drivetrain" for one part. */
 export const pathName = (brain: GraphologyBrain, parts: readonly SelectionPart[]): string =>
-  parts.length === 1 ? `Within ${partName(brain, parts[0]!)}` : parts.map((part) => partName(brain, part)).join(" → ");
+  parts.length === 1 ? `Within ${partName(brain, parts[0])}` : parts.map((part) => partName(brain, part)).join(" → ");
 
 /** The relations a path does not walk: containment, so it does not cut through a parent (#148 H2). */
 const containmentRelations = (brain: GraphologyBrain): string[] =>

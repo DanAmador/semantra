@@ -155,8 +155,8 @@ const freeArc = (kind: LensKind, others: readonly LensKind[], side: NameSide): {
   let mid = -name;
   let gap = -1;
   for (let i = 0; i < angles.length; i += 1) {
-    const start = angles[i]!;
-    const end = i + 1 < angles.length ? angles[i + 1]! : angles[0]! + Math.PI * 2;
+    const start = angles[i];
+    const end = i + 1 < angles.length ? angles[i + 1] : angles[0] + Math.PI * 2;
     if (end - start > gap) {
       gap = end - start;
       mid = (start + end) / 2;
@@ -204,7 +204,7 @@ const loopGeometry = (
       [30, 0.5],
     ] as const
   ).map(([out, turn]) => at(apexReach + chipReach(turn) + (out - 10) * scale, angle + turn));
-  return { arrow, path: `M ${pt(start)} C ${pt(c1)} ${pt(c2)} ${pt(end)}`, head, label: spots[0]!, spots };
+  return { arrow, path: `M ${pt(start)} C ${pt(c1)} ${pt(c2)} ${pt(end)}`, head, label: spots[0], spots };
 };
 
 /** The point at `t` along the quadratic curve from `start` through `control` to `end`. */
@@ -275,8 +275,8 @@ export const arrowGeometry = (
     const key = pairKey(arrow.from, arrow.to);
     const shared = pairs.get(key) ?? [arrow];
     const [first, second] = [refId(arrow.from), refId(arrow.to)].sort();
-    const low = kinds.get(first!)!;
-    const high = kinds.get(second!)!;
+    const low = kinds.get(first)!;
+    const high = kinds.get(second)!;
     const along = unit(low, high);
     const normal = { x: -along.y, y: along.x };
     const controlFor = (offset: number): Point => ({
@@ -315,7 +315,7 @@ export const arrowGeometry = (
       arrow,
       path: `M ${pt(start)} Q ${pt(control)} ${pt(end)}`,
       head: MEANING_STROKE[arrow.meaning].head ? arrowhead(end, arrive) : null,
-      label: spots[0]!,
+      label: spots[0],
       spots,
     });
   }

@@ -1,4 +1,4 @@
-import type { AllIntents, ContextMenuIntent } from "@/features/interaction/intents";
+import type { AllIntents } from "@/features/interaction/intents";
 import type { InteractionHandler } from "@/features/interaction/InteractionRegistry";
 import { resolveContextMenuProvider } from "@/features/interaction/menus/contextMenuRegistry";
 
@@ -17,7 +17,7 @@ export class ContextMenuHandler implements InteractionHandler {
     const canInteract = this.getCanInteract();
     if (!canInteract) return false;
 
-    const contextIntent = intent as ContextMenuIntent;
+    const contextIntent = intent;
     const provider = resolveContextMenuProvider(contextIntent);
     if (!provider) return false;
     provider.open(contextIntent);

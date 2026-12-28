@@ -231,7 +231,7 @@ const importEachWithChosen = async (
     throw error;
   }
   const imported: ImportedGraph[] = [];
-  for (const [index, source] of registered.entries()) imported.push(await open(source, files[index]!.name));
+  for (const [index, source] of registered.entries()) imported.push(await open(source, files[index].name));
   return imported;
 };
 
@@ -245,7 +245,7 @@ const registerTogether = async (
   files: readonly ImportableFile[],
   options: FileImportOptions | undefined,
 ): Promise<ImportedGraph | null> => {
-  const importer = importerFor(files[0]!.name);
+  const importer = importerFor(files[0].name);
   const fileImport = importer?.fileImport;
   if (!fileImport || !(fileImport.importTogether || fileImport.importTogetherOffThread)) return null;
   if (!files.every((file) => importerFor(file.name) === importer)) return null;
@@ -257,7 +257,7 @@ const registerTogether = async (
   } catch (error) {
     throw importFailure(fileNamesOf(files), errorMessage(error, "The files could not be read."));
   }
-  return source ? { ...source, connectorId: importer!.id } : null;
+  return source ? { ...source, connectorId: importer.id } : null;
 };
 
 const fileNamesOf = (files: readonly ImportableFile[]): string => files.map((file) => file.name).join(", ");

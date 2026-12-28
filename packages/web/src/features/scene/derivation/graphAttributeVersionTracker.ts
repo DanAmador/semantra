@@ -24,8 +24,8 @@ export const getAttrVersion = (brain: GraphologyBrain, attr: string): number => 
     brainListeners.add(brain);
 
     const bump = (key: string) => {
-      const v = versions!.get(key) ?? 0;
-      versions!.set(key, v + 1);
+      const v = versions.get(key) ?? 0;
+      versions.set(key, v + 1);
     };
 
     brain.on("nodeAttributesUpdated", (payload: AttributeUpdatePayload<BrainNodeAttributes>) => {
@@ -49,7 +49,7 @@ export const getAttrVersion = (brain: GraphologyBrain, attr: string): number => 
           bump(String(k));
         }
       } else {
-        for (const k of versions!.keys()) {
+        for (const k of versions.keys()) {
           bump(k);
         }
       }
@@ -76,7 +76,7 @@ export const getAttrVersion = (brain: GraphologyBrain, attr: string): number => 
           bump(String(k));
         }
       } else {
-        for (const k of versions!.keys()) {
+        for (const k of versions.keys()) {
           bump(k);
         }
       }

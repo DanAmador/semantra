@@ -124,7 +124,7 @@ export const buildReleaseTimeline = (datasetId: string, bundle: GitHubBundle): v
   const blocks: QueryBlock[] = releases.map((release, index) => ({
     id: `${sequenceId}:${release.releaseOrder}`,
     label: blockLabel(release),
-    enables: [...kept, hides[index]!.handle],
+    enables: [...kept, hides[index].handle],
   }));
   if ([...bundle.pulls, ...(bundle.issues ?? [])].some((record) => record.release === UNRELEASED_RELEASE_ID)) {
     blocks.push({ id: `${sequenceId}:unreleased`, label: UNRELEASED_LABEL, enables: kept });

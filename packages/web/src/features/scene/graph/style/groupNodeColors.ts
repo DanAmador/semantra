@@ -56,7 +56,7 @@ export const buildGroupNodeColors = ({
   const map = new Map<string, string>();
   for (const [nodeId, path] of membership) {
     for (let depth = path.length - 1; depth >= 0; depth -= 1) {
-      const color = colorOf(path[depth]!);
+      const color = colorOf(path[depth]);
       if (color) {
         map.set(nodeId, color);
         break;

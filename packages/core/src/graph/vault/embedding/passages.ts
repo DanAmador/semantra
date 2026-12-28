@@ -80,18 +80,18 @@ export const decodeInt8 = (base64: string, dims: number): Float32Array | null =>
     norm += value * value;
   }
   norm = Math.sqrt(norm) || 1;
-  for (let index = 0; index < dims; index += 1) vector[index]! /= norm;
+  for (let index = 0; index < dims; index += 1) vector[index] /= norm;
   return vector;
 };
 
 /** The passages' sum, scaled to length 1: the order `embed_corpus.py` does it in. */
 export const meanNormalised = (vectors: readonly Float32Array[]): Float32Array => {
-  const mean = new Float32Array(vectors[0]!.length);
-  for (const vector of vectors) for (let index = 0; index < mean.length; index += 1) mean[index]! += vector[index]!;
+  const mean = new Float32Array(vectors[0].length);
+  for (const vector of vectors) for (let index = 0; index < mean.length; index += 1) mean[index] += vector[index];
   let norm = 0;
   for (const value of mean) norm += value * value;
   norm = Math.sqrt(norm) || 1;
-  for (let index = 0; index < mean.length; index += 1) mean[index]! /= norm;
+  for (let index = 0; index < mean.length; index += 1) mean[index] /= norm;
   return mean;
 };
 

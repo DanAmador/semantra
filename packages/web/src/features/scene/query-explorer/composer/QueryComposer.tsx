@@ -122,7 +122,7 @@ export const QueryComposer = ({
       event.preventDefault();
       // Prefer the ghost (top valid prefix match), else the highlighted row.
       state.commitSuggestion(
-        ghostMatch ?? suggestions[safeActive >= 0 ? safeActive : 0]!
+        ghostMatch ?? suggestions[safeActive >= 0 ? safeActive : 0]
       );
       return;
     }
@@ -131,7 +131,7 @@ export const QueryComposer = ({
       // it submits the query for mouse/keyboard parity.
       event.preventDefault();
       if (safeActive >= 0 && suggestions[safeActive]) {
-        state.commitSuggestion(suggestions[safeActive]!);
+        state.commitSuggestion(suggestions[safeActive]);
       } else if (state.runnable) {
         state.run();
       }

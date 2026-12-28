@@ -75,7 +75,7 @@ export const createGithubGraphql =
     if (notFound) throw new GithubNotFoundError(notFound.message);
     const forbidden = errors.find((error) => error.type === "FORBIDDEN" && isTopLevel(error));
     if (forbidden) throw new GithubForbiddenError(forbidden.message);
-    if (body.data == null && errors.length > 0) throw new GithubGraphqlError(`GitHub GraphQL: ${errors[0]!.message}`);
+    if (body.data == null && errors.length > 0) throw new GithubGraphqlError(`GitHub GraphQL: ${errors[0].message}`);
 
     return { data: body.data ?? null, errors };
   };

@@ -27,7 +27,7 @@ export interface QueryDependencyGraph {
 const primaryFacet = (facets: readonly QueryListItem[]): QueryListItem =>
   facets.find((facet) => facet.type === "appearance") ??
   facets.find((facet) => facet.type === "structural") ??
-  facets[0]!;
+  facets[0];
 
 /** Builds the registry's query-program view from `parentIds` (references, Query folder membership) and same-id appearance facets (action-binding); deliberately flat, consumers decide filtering. */
 export const buildQueryDependencyGraph = (

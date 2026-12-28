@@ -195,8 +195,8 @@ export const buildGroupAdjacency = (
     const b = groupIndexByNode.get(target);
     if (a === undefined || b === undefined || a === b) continue;
     if (a >= groupCount || b >= groupCount) continue;
-    sets[a]!.add(b);
-    sets[b]!.add(a);
+    sets[a].add(b);
+    sets[b].add(a);
   }
   return sets.map((set) => [...set].sort((x, y) => x - y));
 };

@@ -50,7 +50,7 @@ export const emptiestCorner = ({
 }): BlueprintCorner => {
   const free = freeArea(size, chrome);
   const total = Math.max(1, positions?.size ?? 0);
-  let best: BlueprintCorner = CORNERS[0]!;
+  let best: BlueprintCorner = CORNERS[0];
   let bestScore = Infinity;
   for (const corner of CORNERS) {
     const quarter = quarterOf(free, corner);

@@ -56,7 +56,6 @@ import { printEntityRef } from "@/entities/query/command/text/entityRef";
 import { hostFor } from "@/entities/query/command/text/parseRemoteQuery";
 import { plainDiagnostic } from "@/entities/query/command/text/plainWords";
 import { isCommandShaped } from "@/entities/query/command/text/structuralVerbs";
-import { type ConnectorId } from "@/entities/query/model/connector";
 import { isSimilarRow, similarNotesPalette } from "@/features/host-vault/similarNotesPalette";
 import { useQueryAuthoring } from "@/features/query-authoring/useQueryAuthoring";
 import { isAskRow, withAskRow } from "@/features/query-planner/askRow";
@@ -923,7 +922,7 @@ export const CommandPaletteContent = ({
         <PathComposer
           sourceId={sourceId}
           sourceName={activeSource?.sourceName}
-          connectorId={connectorId as ConnectorId | undefined}
+          connectorId={connectorId}
           localEntities={localEntities}
           connectorSearch={entityResolve}
           sceneRoute={queryContext.sceneRoute}

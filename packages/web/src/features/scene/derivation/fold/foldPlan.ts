@@ -132,7 +132,7 @@ export const foldUnitIndex = (
   shut: ReadonlySet<string>
 ): number => {
   for (let at = 0; at < chain.length; at += 1) {
-    const id = chain[at]!;
+    const id = chain[at];
     if (shut.has(id)) return at;
     if (!open.has(id) && hierarchy.rungOf(id) <= layer) return at;
   }
@@ -149,7 +149,7 @@ const unitOf = (
 ): string | null => {
   const chain = hierarchy.chainOf(nodeId);
   const at = foldUnitIndex(hierarchy, chain, layer, open, shut);
-  return at === -1 ? null : chain[at]!;
+  return at === -1 ? null : chain[at];
 };
 
 interface Pair {

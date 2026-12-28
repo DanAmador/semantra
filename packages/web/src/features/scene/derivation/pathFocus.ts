@@ -93,5 +93,5 @@ export const pathFocusSource = (routes: readonly Source[], selection: FocusSelec
     kept.push({ kind: "edgePattern", from: selected, direction: "both" });
   }
   if (selection.edgeKeys.length > 0) kept.push({ kind: "byEdgeId", keys: [...selection.edgeKeys] });
-  return { kind: "not", source: kept.length === 1 ? kept[0]! : { kind: "or", sources: kept } };
+  return { kind: "not", source: kept.length === 1 ? kept[0] : { kind: "or", sources: kept } };
 };

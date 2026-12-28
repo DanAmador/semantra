@@ -83,8 +83,8 @@ const present = <T>(nodes: readonly (T | null)[] | null | undefined): T[] => (no
 export const releasesWithinBudget = (sizesNewestFirst: readonly number[], held: number, budget = COMMIT_BUDGET): number => {
   let kept = Math.min(sizesNewestFirst.length, Math.max(0, held) + 1);
   let used = sizesNewestFirst.slice(Math.max(0, held), kept).reduce((sum, size) => sum + size, 0);
-  while (kept < sizesNewestFirst.length && used + sizesNewestFirst[kept]! <= budget) {
-    used += sizesNewestFirst[kept]!;
+  while (kept < sizesNewestFirst.length && used + sizesNewestFirst[kept] <= budget) {
+    used += sizesNewestFirst[kept];
     kept += 1;
   }
   return kept;
@@ -219,7 +219,7 @@ const windowCommits = async (
   });
   const mismatched = new Set<number>();
   rest.forEach((page, index) => {
-    const { window, offset } = asked[index]!;
+    const { window, offset } = asked[index];
     const oids = page ? oidsOf(page) : [];
     if (!page || page.pageInfo.endCursor !== offsetCursor(offset + oids.length)) mismatched.add(window);
     for (const oid of oids) shas[window]?.add(oid);

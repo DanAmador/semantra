@@ -62,7 +62,7 @@ const read = (json: unknown, rule: MappingCollection): { records: RawRecord[]; l
   readMappingCollection(json, rule) ?? { records: [], links: [] };
 
 /** The fields a node's place is read from (`center_world`, then `center`; the first of `x,y,z`). */
-const placeFields = (mapping: Mapping): string[] => mappedPlaces(mapping.fields).map((place) => place.split(",")[0]!);
+const placeFields = (mapping: Mapping): string[] => mappedPlaces(mapping.fields).map((place) => place.split(",")[0]);
 
 /** A kind as it is shown: its corrected name, else the one the files give it. */
 const shownKind = (mapping: Mapping, kind: string): string =>
@@ -265,7 +265,7 @@ const readRecordsOf = (dataset: ImportedDataset, file: number): RawRecord[] => {
 
 /** Whether any of the records has a field, by its name or by the name it was flattened from (`a.b` from `a`). */
 const hasField = (records: readonly RawRecord[], field: string): boolean => {
-  const top = field.split(".")[0]!;
+  const top = field.split(".")[0];
   return records.some((record) => record[field] !== undefined || record[top] !== undefined);
 };
 

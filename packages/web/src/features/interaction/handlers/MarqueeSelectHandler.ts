@@ -95,11 +95,11 @@ export class MarqueeSelectHandler implements InteractionHandler {
   handle(intent: AllIntents): boolean {
     switch (intent.type) {
       case "dragStart":
-        return this.handleStart(intent as DragStartIntent);
+        return this.handleStart(intent);
       case "dragUpdate":
-        return this.handleUpdate(intent as DragUpdateIntent);
+        return this.handleUpdate(intent);
       case "dragEnd":
-        return this.handleEnd(intent as DragEndIntent);
+        return this.handleEnd(intent);
       default:
         return false;
     }

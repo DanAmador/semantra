@@ -141,7 +141,7 @@ export const EdgeLabelInjector = () => {
   const links = useMemo(() => {
     // Path labels show whenever a path is shown; the toggle gates only the hover label.
     if (!showEdgeLabelsOnHover) return pathLinks;
-    const hovered = hoveredEdgeKeys.size === 0 ? null : [...hoveredEdgeKeys][0]!;
+    const hovered = hoveredEdgeKeys.size === 0 ? null : [...hoveredEdgeKeys][0];
     const hoverKey = hoverEdgeLabelKey(hovered, pathLinks);
     const hover = hoverKey === null ? null : hoverLinkLabel(brain, hoverKey);
     return hover ? [...pathLinks, hover] : pathLinks;

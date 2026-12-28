@@ -112,7 +112,7 @@ const communityRows = (text: string, host: RemoteHost, dataset: ImportedDataset)
   if (exact) return [communityRow(text, host, exact)];
   const named = COMMUNITY_RE.exec(text);
   if (!named) return [];
-  const prefix = named[1]!.trim().toLowerCase();
+  const prefix = named[1].trim().toLowerCase();
   return Array.from(dataset.index.communities.entries())
     .filter(([key]) => key.startsWith(prefix))
     .slice(0, COMMUNITY_PREFIX_ROWS)
@@ -126,7 +126,7 @@ const parseFilters = (clause: string) =>
     .filter(Boolean)
     .map((part) => {
       const numeric = NUMERIC_FILTER_RE.exec(part);
-      if (numeric) return { field: numeric[1]!.trim(), value: numeric[3]!, op: numeric[2] as NumericMatchOp };
+      if (numeric) return { field: numeric[1].trim(), value: numeric[3], op: numeric[2] as NumericMatchOp };
       const at = part.indexOf(":");
       return at === -1 ? { field: part, value: "" } : { field: part.slice(0, at).trim(), value: part.slice(at + 1).trim() };
     });
@@ -134,7 +134,7 @@ const parseFilters = (clause: string) =>
 const matchRows = (text: string, host: RemoteHost, dataset: ImportedDataset): CommandCandidate[] => {
   const match = MATCH_RE.exec(text);
   if (!match) return [];
-  const resolution = resolveImportedMatchTerms([dataset], { type: match[1]!, filters: parseFilters(match[2]!) });
+  const resolution = resolveImportedMatchTerms([dataset], { type: match[1], filters: parseFilters(match[2]) });
   if (!resolution.type || resolution.unresolved.length > 0 || resolution.predicates.length === 0) return [];
 
   // `find nodes where community: X` is exactly the community row.
@@ -151,7 +151,7 @@ const matchRows = (text: string, host: RemoteHost, dataset: ImportedDataset): Co
 
   const limit = Math.min(MATCH_LIMIT_MAX, Math.max(1, Number(match[3] ?? MATCH_LIMIT_MAX)));
   const operation: RemoteOperation = { kind: "match", type: resolution.type, predicates: resolution.predicates, limit };
-  const where = match[2]!.trim();
+  const where = match[2].trim();
   return [
     row({
       text,
@@ -167,8 +167,8 @@ const matchRows = (text: string, host: RemoteHost, dataset: ImportedDataset): Co
 const pathRows = (text: string, host: RemoteHost, dataset: ImportedDataset): CommandCandidate[] => {
   const path = PATH_RE.exec(text);
   if (!path) return [];
-  const from = resolveExact(dataset, path[1]!);
-  const to = resolveExact(dataset, path[2]!);
+  const from = resolveExact(dataset, path[1]);
+  const to = resolveExact(dataset, path[2]);
   if (!from || !to) return [];
   return [
     row({
@@ -201,7 +201,7 @@ const lookupRow = (text: string, host: RemoteHost, entity: ResolvedEntity, depth
 const lookupRows = (text: string, host: RemoteHost, dataset: ImportedDataset): CommandCandidate[] => {
   const lookup = LOOKUP_RE.exec(text);
   if (!lookup || MATCH_RE.test(text)) return [];
-  const entity = resolveExact(dataset, lookup[1]!);
+  const entity = resolveExact(dataset, lookup[1]);
   if (!entity) return [];
   const depth = Number(lookup[2] ?? 0) as 0 | 1 | 2;
   return [lookupRow(text, host, entity, depth)];

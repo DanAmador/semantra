@@ -999,7 +999,7 @@ const TerritoriesRenderer = ({ reach, outline, hidden, groupColors }: Territorie
       const active = activeSlotsRef.current;
       let count = 0;
       for (let slot = 0; slot < slotCount; slot += 1) {
-        if (field.slotGroups[slot]! >= 0 && seedsTerritory(pool.positionData[slot * 4 + 3]!, field.slotKeeps[slot] === 1)) {
+        if (field.slotGroups[slot] >= 0 && seedsTerritory(pool.positionData[slot * 4 + 3], field.slotKeeps[slot] === 1)) {
           active[count] = slot;
           count += 1;
         }
@@ -1013,10 +1013,10 @@ const TerritoriesRenderer = ({ reach, outline, hidden, groupColors }: Territorie
         const centroid = centroidRef.current.set(0, 0, 0);
         centroidMeasuredRef.current = true;
         for (let index = 0; index < count; index += 1) {
-          const offset = active[index]! * 4;
-          centroid.x += pool.positionData[offset]! / count;
-          centroid.y += pool.positionData[offset + 1]! / count;
-          centroid.z += pool.positionData[offset + 2]! / count;
+          const offset = active[index] * 4;
+          centroid.x += pool.positionData[offset] / count;
+          centroid.y += pool.positionData[offset + 1] / count;
+          centroid.z += pool.positionData[offset + 2] / count;
         }
       }
     }
@@ -1062,7 +1062,7 @@ const TerritoriesRenderer = ({ reach, outline, hidden, groupColors }: Territorie
         slotKeeps: field.slotKeeps,
         slotCount,
         viewProjection: viewProjectionRef.current.elements,
-        projectionScaleY: camera.projectionMatrix.elements[5]!,
+        projectionScaleY: camera.projectionMatrix.elements[5],
         radius,
         pxPerNdc: field.pxPerNdc,
       });

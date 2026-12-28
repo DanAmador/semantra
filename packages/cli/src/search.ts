@@ -68,7 +68,7 @@ const rank = (
   const terms = termIndex([...vectors.keys()].map((path) => [path, termDoc(byPath.get(path)!.text)] as const));
   return scoreSearch(query, text, vectors, terms, { limit }).map(({ id, score, cosine }) => {
     const note = byPath.get(id)!;
-    const entry = index.entries[note.digest]!;
+    const entry = index.entries[note.digest];
     const passages = entry.passages.map((passage) => decodeInt8(passage, EMBED_RECIPE.dims) ?? new Float32Array(EMBED_RECIPE.dims));
     const best = bestPassage(query, passages) ?? { index: 0, cosine };
     // The passage text is rebuilt from the note, in the order the passages were embedded.
@@ -101,7 +101,7 @@ export const searchVault = async (options: SearchOptions): Promise<SearchOutput>
     await embedder.ready();
     const words = options.query.trim();
     const [query] = await embedder.embed([words]);
-    return { ...empty, hits: rank(query!, words, refreshed, options.limit) };
+    return { ...empty, hits: rank(query, words, refreshed, options.limit) };
   } finally {
     unlisten();
   }

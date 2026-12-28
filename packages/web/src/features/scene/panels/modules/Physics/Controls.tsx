@@ -4,7 +4,6 @@ import { useShallow } from "zustand/react/shallow";
 import { ForceSpecsSection } from "./ForceSpecsSection";
 import { PresetsSection } from "./PresetsSection";
 
-import type { ForceSpec } from "@/features/scene/graph/simulation/domain/forceEngine/types";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state";
 import { useSimulationConfigStore } from "@/shared/store";
 import { Button, Switch } from "@/shared/ui";
@@ -165,7 +164,7 @@ export const Controls = () => {
       />
 
       <ForceSpecsSection
-        forceSpecs={forceSpecs as ForceSpec[]}
+        forceSpecs={forceSpecs}
         selectedForceId={selectedForceId}
         setSelectedForceId={setSelectedForceId}
         forceGizmoEnabledById={forceGizmoEnabledById}

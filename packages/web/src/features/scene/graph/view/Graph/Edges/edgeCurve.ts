@@ -58,20 +58,20 @@ export const EDGE_CURVE_GLSL = /* glsl */ `
 type Vec3 = readonly [number, number, number] | readonly number[];
 
 const mix = (a: Vec3, b: Vec3, t: number): number[] => [
-  a[0]! + (b[0]! - a[0]!) * t,
-  a[1]! + (b[1]! - a[1]!) * t,
-  a[2]! + (b[2]! - a[2]!) * t,
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
 ];
 
 const normalize = (v: Vec3): number[] => {
-  const length = Math.hypot(v[0]!, v[1]!, v[2]!) || 1;
-  return [v[0]! / length, v[1]! / length, v[2]! / length];
+  const length = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / length, v[1] / length, v[2] / length];
 };
 
 const cross = (a: Vec3, b: Vec3): number[] => [
-  a[1]! * b[2]! - a[2]! * b[1]!,
-  a[2]! * b[0]! - a[0]! * b[2]!,
-  a[0]! * b[1]! - a[1]! * b[0]!,
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
 ];
 
 /** The two inner control points of a link; `centroidOf` gives a Group's centre, or null for none. */
@@ -84,14 +84,14 @@ export const linkControlPoints = (
   strength: number,
   centroidOf: (group: number) => Vec3 | null,
 ): [number[], number[]] => {
-  const dir = normalize([e[0]! - s[0]!, e[1]! - s[1]!, e[2]! - s[2]!]);
-  const upIsY = Math.abs(dir[1]!) > 0.99;
+  const dir = normalize([e[0] - s[0], e[1] - s[1], e[2] - s[2]]);
+  const upIsY = Math.abs(dir[1]) > 0.99;
   const side = normalize(cross(dir, upIsY ? [1, 0, 0] : [0, 1, 0]));
   const mid = mix(s, e, 0.5);
-  const distance = Math.hypot(e[0]! - s[0]!, e[1]! - s[1]!, e[2]! - s[2]!);
-  const control = [0, 1, 2].map((axis) => mid[axis]! + side[axis]! * distance * curvature);
-  let c1 = [0, 1, 2].map((axis) => s[axis]! + (control[axis]! - s[axis]!) * (2 / 3));
-  let c2 = [0, 1, 2].map((axis) => e[axis]! + (control[axis]! - e[axis]!) * (2 / 3));
+  const distance = Math.hypot(e[0] - s[0], e[1] - s[1], e[2] - s[2]);
+  const control = [0, 1, 2].map((axis) => mid[axis] + side[axis] * distance * curvature);
+  let c1 = [0, 1, 2].map((axis) => s[axis] + (control[axis] - s[axis]) * (2 / 3));
+  let c2 = [0, 1, 2].map((axis) => e[axis] + (control[axis] - e[axis]) * (2 / 3));
   if (strength <= 0 || Math.abs(sourceGroup - targetGroup) < 0.5) return [c1, c2];
   const a = centroidOf(sourceGroup);
   const b = centroidOf(targetGroup);
@@ -104,6 +104,6 @@ export const cubicPoint = (p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, t: number): n
   const u = 1 - t;
   return [0, 1, 2].map(
     (axis) =>
-      u * u * u * p0[axis]! + 3 * u * u * t * p1[axis]! + 3 * u * t * t * p2[axis]! + t * t * t * p3[axis]!,
+      u * u * u * p0[axis] + 3 * u * u * t * p1[axis] + 3 * u * t * t * p2[axis] + t * t * t * p3[axis],
   );
 };

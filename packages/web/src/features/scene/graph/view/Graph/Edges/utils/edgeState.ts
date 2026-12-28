@@ -44,15 +44,15 @@ export const resolveEdgeState = (
     const [source, target] = graph.extremities(edgeKey);
     const sourceAttrs = graph.getNodeAttributes(source);
     const targetAttrs = graph.getNodeAttributes(target);
-    sourceHidden = (sourceAttrs?.active as boolean | undefined) === false;
-    targetHidden = (targetAttrs?.active as boolean | undefined) === false;
+    sourceHidden = (sourceAttrs?.active) === false;
+    targetHidden = (targetAttrs?.active) === false;
     sourceDimmed = sourceAttrs?.isDimmed === true;
     targetDimmed = targetAttrs?.isDimmed === true;
   } catch {
     // Extremities lookup could fail if graph topology is in transition
   }
 
-  const isHidden = (edgeAttrs.active as boolean | undefined) === false || sourceHidden || targetHidden;
+  const isHidden = (edgeAttrs.active) === false || sourceHidden || targetHidden;
   if (isHidden) {
     return EdgeState.HIDDEN;
   }
@@ -89,4 +89,4 @@ const edgeStateFromFlags = (
  * which would read as hidden and leave nothing to fade.
  */
 export const resolveDepartedEdgeState = (link: BrainLinkAttributes): EdgeState =>
-  (link.active as boolean | undefined) === false ? EdgeState.HIDDEN : edgeStateFromFlags(link, false);
+  (link.active) === false ? EdgeState.HIDDEN : edgeStateFromFlags(link, false);

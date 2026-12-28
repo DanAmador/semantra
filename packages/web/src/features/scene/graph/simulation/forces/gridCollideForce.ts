@@ -93,7 +93,7 @@ export const createGridCollideForce = <Node extends Body>(
     radii = new Float64Array(n);
     maxRadius = 0;
     for (let i = 0; i < n; i += 1) {
-      const raw = typeof radiusOf === "function" ? radiusOf(nodes[i]!, i, nodes) : radiusOf;
+      const raw = typeof radiusOf === "function" ? radiusOf(nodes[i], i, nodes) : radiusOf;
       const r = Number.isFinite(raw) && raw > 0 ? raw : 0;
       radii[i] = r;
       if (r > maxRadius) maxRadius = r;
@@ -128,7 +128,7 @@ export const createGridCollideForce = <Node extends Body>(
     // Count the bodies per bucket, by the cell each is heading into.
     bucketStart.fill(0);
     for (let i = 0; i < n; i += 1) {
-      const node = nodes[i]!;
+      const node = nodes[i];
       const x = node.x! + node.vx!;
       const y = dims > 1 ? node.y! + node.vy! : 0;
       const z = dims > 2 ? node.z! + node.vz! : 0;
@@ -138,18 +138,18 @@ export const createGridCollideForce = <Node extends Body>(
       }
       const bucket = bucketOf(Math.floor(x / cell), Math.floor(y / cell), Math.floor(z / cell), mask);
       bucketOfBody[i] = bucket;
-      bucketStart[bucket + 1]! += 1;
+      bucketStart[bucket + 1] += 1;
     }
-    for (let b = 0; b <= mask; b += 1) bucketStart[b + 1]! += bucketStart[b]!;
+    for (let b = 0; b <= mask; b += 1) bucketStart[b + 1] += bucketStart[b];
     bucketFill.set(bucketStart.subarray(0, mask + 1));
 
     // Copy them into their slots, in bucket order.
     for (let i = 0; i < n; i += 1) {
-      const bucket = bucketOfBody[i]!;
+      const bucket = bucketOfBody[i];
       if (bucket === -1) continue;
-      const slot = bucketFill[bucket]!;
+      const slot = bucketFill[bucket];
       bucketFill[bucket] = slot + 1;
-      const node = nodes[i]!;
+      const node = nodes[i];
       const x = node.x!;
       const y = dims > 1 ? node.y! : 0;
       const z = dims > 2 ? node.z! : 0;
@@ -168,21 +168,21 @@ export const createGridCollideForce = <Node extends Body>(
       slotCellY[slot] = Math.floor((y + vy) / cell);
       slotCellZ[slot] = Math.floor((z + vz) / cell);
     }
-    const placed = bucketStart[mask + 1]!;
+    const placed = bucketStart[mask + 1];
 
     const zSpan = dims > 2 ? 1 : 0;
     const ySpan = dims > 1 ? 1 : 0;
     for (let s = 0; s < placed; s += 1) {
-      const i = slotBody[s]!;
-      const ri = slotRadius[s]!;
+      const i = slotBody[s];
+      const ri = slotRadius[s];
       const ri2 = ri * ri;
       // Where this body is heading as its visit begins, as d3 reads it.
-      const xi = slotX[s]! + slotVx[s]!;
-      const yi = slotY[s]! + slotVy[s]!;
-      const zi = slotZ[s]! + slotVz[s]!;
-      const ci = slotCellX[s]!;
-      const cj = slotCellY[s]!;
-      const ck = slotCellZ[s]!;
+      const xi = slotX[s] + slotVx[s];
+      const yi = slotY[s] + slotVy[s];
+      const zi = slotZ[s] + slotVz[s];
+      const ci = slotCellX[s];
+      const cj = slotCellY[s];
+      const ck = slotCellZ[s];
       for (let gz = ck - zSpan; gz <= ck + zSpan; gz += 1) {
         for (let gy = cj - ySpan; gy <= cj + ySpan; gy += 1) {
           // The row's three cells: one run of buckets, or, where the run wraps past the table's
@@ -190,19 +190,19 @@ export const createGridCollideForce = <Node extends Body>(
           const first = bucketOf(ci - 1, gy, gz, mask);
           const last = first + 2;
           for (let piece = 0; piece < (last > mask ? 2 : 1); piece += 1) {
-            const from = piece === 0 ? bucketStart[first]! : 0;
-            const to = piece === 0 ? bucketStart[Math.min(last, mask) + 1]! : bucketStart[last - mask]!;
+            const from = piece === 0 ? bucketStart[first] : 0;
+            const to = piece === 0 ? bucketStart[Math.min(last, mask) + 1] : bucketStart[last - mask];
             for (let m = from; m < to; m += 1) {
               // Only bodies of these cells, not of another that hashed to the same bucket; and each
               // pair once, from its lower index, as d3 does.
               if (slotCellY[m] !== gy || slotCellZ[m] !== gz) continue;
-              const dx = slotCellX[m]! - ci;
-              if (dx < -1 || dx > 1 || slotBody[m]! <= i) continue;
-              let rj = slotRadius[m]!;
+              const dx = slotCellX[m] - ci;
+              if (dx < -1 || dx > 1 || slotBody[m] <= i) continue;
+              let rj = slotRadius[m];
               let r = ri + rj;
-              let x = xi - slotX[m]! - slotVx[m]!;
-              let y = yi - slotY[m]! - slotVy[m]!;
-              let z = zi - slotZ[m]! - slotVz[m]!;
+              let x = xi - slotX[m] - slotVx[m];
+              let y = yi - slotY[m] - slotVy[m];
+              let z = zi - slotZ[m] - slotVz[m];
               let l = x * x + y * y + z * z;
               if (l >= r * r) continue;
               if (x === 0) (x = jiggle(random)), (l += x * x);
@@ -212,13 +212,13 @@ export const createGridCollideForce = <Node extends Body>(
               l = ((r - l) / l) * strength;
               rj *= rj;
               r = rj / (ri2 + rj);
-              slotVx[s]! += (x *= l) * r;
-              if (dims > 1) slotVy[s]! += (y *= l) * r;
-              if (dims > 2) slotVz[s]! += (z *= l) * r;
+              slotVx[s] += (x *= l) * r;
+              if (dims > 1) slotVy[s] += (y *= l) * r;
+              if (dims > 2) slotVz[s] += (z *= l) * r;
               r = 1 - r;
-              slotVx[m]! -= x * r;
-              if (dims > 1) slotVy[m]! -= y * r;
-              if (dims > 2) slotVz[m]! -= z * r;
+              slotVx[m] -= x * r;
+              if (dims > 1) slotVy[m] -= y * r;
+              if (dims > 2) slotVz[m] -= z * r;
             }
           }
         }
@@ -226,7 +226,7 @@ export const createGridCollideForce = <Node extends Body>(
     }
 
     for (let s = 0; s < placed; s += 1) {
-      const node = nodes[slotBody[s]!]!;
+      const node = nodes[slotBody[s]];
       node.vx = slotVx[s]!;
       if (dims > 1) node.vy = slotVy[s]!;
       if (dims > 2) node.vz = slotVz[s]!;

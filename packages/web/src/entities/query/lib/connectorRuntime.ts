@@ -142,7 +142,7 @@ export const deriveConnectorRuntimeSnapshot = ({
 
   const nodes: ConnectorRuntimeNodeState[] = [];
   brain.graph.forEachNode((nodeId, attrs) => {
-    const nodeAttrs = attrs as BrainNodeAttributes;
+    const nodeAttrs = attrs;
     if (connectorRegistry.forConnector(nodeAttrs)?.id !== connector.id) return;
 
     const remoteExpansionLoaded = connector.nodeExpand

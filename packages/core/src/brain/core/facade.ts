@@ -23,20 +23,20 @@ export function createGraphFacade<
     },
     forEachNode: (callback) => {
       graph.forEachNode((nodeId, attributes) => {
-        callback(String(nodeId), attributes as N);
+        callback(String(nodeId), attributes);
       });
     },
     forEachEdge: (callback) => {
       graph.forEachEdge((edgeKey, attributes, source, target) => {
-        callback(String(edgeKey), attributes as L, String(source), String(target));
+        callback(String(edgeKey), attributes, String(source), String(target));
       });
     },
     hasNode: (nodeId) => graph.hasNode(nodeId),
     hasEdge: (edgeKey) => graph.hasEdge(edgeKey),
     getNodeAttributes: (nodeId) =>
-      graph.hasNode(nodeId) ? (graph.getNodeAttributes(nodeId) as N) : undefined,
+      graph.hasNode(nodeId) ? (graph.getNodeAttributes(nodeId)) : undefined,
     getEdgeAttributes: (edgeKey) =>
-      graph.hasEdge(edgeKey) ? (graph.getEdgeAttributes(edgeKey) as L) : undefined,
+      graph.hasEdge(edgeKey) ? (graph.getEdgeAttributes(edgeKey)) : undefined,
     getNodeAttribute: (nodeId, key) =>
       graph.hasNode(nodeId)
         ? (graph.getNodeAttribute(nodeId, key as keyof N) as N[typeof key])
@@ -55,7 +55,7 @@ export function createGraphFacade<
     outEdges: (nodeId) => (graph.hasNode(nodeId) ? graph.outEdges(nodeId) ?? [] : []),
     edges: (nodeId) =>
       nodeId ? (graph.hasNode(nodeId) ? graph.edges(nodeId) ?? [] : []) : graph.edges() ?? [],
-    extremities: (edgeKey) => graph.extremities(edgeKey) as [string, string],
+    extremities: (edgeKey) => graph.extremities(edgeKey),
     source: (edgeKey) => String(graph.source(edgeKey)),
     target: (edgeKey) => String(graph.target(edgeKey)),
     neighbors: (nodeId) => (graph.hasNode(nodeId) ? graph.neighbors(nodeId).map(String) ?? [] : []),

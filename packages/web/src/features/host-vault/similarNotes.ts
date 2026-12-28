@@ -85,7 +85,7 @@ const SIMILAR_TEXT = /^similar(?:\s+notes?)?(\s+to)?(?:\s+(.*))?$/i;
 const noteAtHand = (datasetId: string): string | null => {
   const selected = [...getActiveSelectedIds()];
   const open = useHostActiveNoteStore.getState().sceneId;
-  const candidate = selected.length === 1 ? selected[0]! : open;
+  const candidate = selected.length === 1 ? selected[0] : open;
   return candidate && parseImportedSceneId(candidate)?.datasetId === datasetId && vaultNotePath(candidate) !== null ? candidate : null;
 };
 

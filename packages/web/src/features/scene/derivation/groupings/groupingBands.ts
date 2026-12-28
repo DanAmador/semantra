@@ -60,10 +60,10 @@ const edgeDecimals = (edges: readonly number[]): number | undefined => {
   const apart = (decimals?: number) =>
     edges.every(
       (edge, index) =>
-        index === 0 || edge === edges[index - 1] || numberText(edge, decimals) !== numberText(edges[index - 1]!, decimals)
+        index === 0 || edge === edges[index - 1] || numberText(edge, decimals) !== numberText(edges[index - 1], decimals)
     );
   if (apart()) return undefined;
-  const widths = edges.slice(1).map((edge, index) => edge - edges[index]!).filter((width) => width > 0);
+  const widths = edges.slice(1).map((edge, index) => edge - edges[index]).filter((width) => width > 0);
   let decimals = Math.max(0, Math.floor(-Math.log10(Math.min(...widths))));
   while (decimals < MAX_DECIMALS && !apart(decimals)) decimals += 1;
   return Math.min(decimals, MAX_DECIMALS);
@@ -93,7 +93,7 @@ const equalCountSplit = (
   const bandOfValue = new Map<number, number>();
   const firstOf: (number | undefined)[] = Array.from({ length: count }, () => undefined);
   for (let at = 0; at < sorted.length; at += 1) {
-    const value = sorted[at]!;
+    const value = sorted[at];
     if (bandOfValue.has(value)) continue;
     const band = Math.min(count - 1, Math.floor((at * count) / sorted.length));
     bandOfValue.set(value, band);
@@ -102,7 +102,7 @@ const equalCountSplit = (
   // An empty Band starts where the next occupied one does, so it has no width.
   const edges = new Array<number>(count + 1);
   edges[count] = hi;
-  for (let band = count - 1; band >= 0; band -= 1) edges[band] = band === 0 ? lo : (firstOf[band] ?? edges[band + 1]!);
+  for (let band = count - 1; band >= 0; band -= 1) edges[band] = band === 0 ? lo : (firstOf[band] ?? edges[band + 1]);
   return { edges, bandOfValue };
 };
 
@@ -110,8 +110,8 @@ export const splitIntoBands = (values: readonly number[], plan: BandPlan): BandS
   const finite = values.filter((value) => Number.isFinite(value));
   const sorted = [...finite].sort((a, b) => a - b);
   if (sorted.length === 0) return { bands: [], bandOf: () => -1 };
-  const lo = sorted[0]!;
-  const hi = sorted[sorted.length - 1]!;
+  const lo = sorted[0];
+  const hi = sorted[sorted.length - 1];
   const span = hi - lo;
   const toneAt = (from: number, to: number): GroupTone => ({
     ramp: "one-hue",
@@ -138,7 +138,7 @@ export const splitIntoBands = (values: readonly number[], plan: BandPlan): BandS
         const own = byCounts.bandOfValue.get(value);
         if (own !== undefined) return own;
         let index = 0;
-        while (index + 1 < count && edges[index + 1]! <= value) index += 1;
+        while (index + 1 < count && edges[index + 1] <= value) index += 1;
         return index;
       }
     : (value: number) => Math.min(count - 1, Math.max(0, Math.floor((value - lo) / width + EDGE_SLACK)));
@@ -149,8 +149,8 @@ export const splitIntoBands = (values: readonly number[], plan: BandPlan): BandS
   const whole = isWholeSplit(sorted, lo, hi);
   const decimals = whole ? undefined : edgeDecimals(edges);
   const bands: Band[] = Array.from({ length: count }, (_, index) => {
-    const from = edges[index]!;
-    const to = edges[index + 1]!;
+    const from = edges[index];
+    const to = edges[index + 1];
     const inBand = whole ? wholeValuesIn(index, from, to, lo, hi, bandOf) : null;
     const label = inBand ? wholeRangeLabel(inBand) : bandRangeLabel(from, to, decimals);
     return { index, lo: from, hi: to, label, tone: toneAt(from, to) };

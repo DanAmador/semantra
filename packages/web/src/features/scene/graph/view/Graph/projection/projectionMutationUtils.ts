@@ -10,7 +10,7 @@ import type { GraphProjection } from "@/shared/types/graphData";
 
 
 export const isProjectionEntityActive = (attributes?: { active?: boolean }) =>
-  (attributes?.active as boolean | undefined) ?? true;
+  (attributes?.active) ?? true;
 
 const createProjectionState = (
   projection: GraphProjection<BrainNodeAttributes, BrainLinkAttributes>
@@ -128,7 +128,7 @@ export const appendIncidentEdgesForNode = ({
     }
 
     const nextLink = createProjectionLink(
-      edgeAttributes as BrainLinkAttributes,
+      edgeAttributes,
       sourceId,
       targetId,
       String(edgeKey)

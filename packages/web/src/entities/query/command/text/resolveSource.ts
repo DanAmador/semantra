@@ -122,18 +122,18 @@ export const editDistance = (a: string, b: string): number => {
   const m = a.length;
   const n = b.length;
   const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
-  for (let i = 0; i <= m; i++) dp[i]![0] = i;
-  for (let j = 0; j <= n; j++) dp[0]![j] = j;
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
   for (let i = 1; i <= m; i++) {
     for (let j = 1; j <= n; j++) {
-      dp[i]![j] = Math.min(
-        dp[i - 1]![j]! + 1,
-        dp[i]![j - 1]! + 1,
-        dp[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
       );
     }
   }
-  return dp[m]![n]!;
+  return dp[m][n];
 };
 
 /**
@@ -359,7 +359,7 @@ export const resolveGroupStop = (
       choices,
     };
   }
-  const group = matches[0]!;
+  const group = matches[0];
   return { source: inGroup(line.id, group.groupId), label: namePathOf(group), diagnostics: [], resolution: "explicit" };
 };
 
@@ -463,7 +463,7 @@ const parseEdgePattern = (
   const tokens = tokenize(sourceText);
   const edgeIndex = tokens.findIndex((t) => t.type === "edge");
   if (edgeIndex === -1) return null;
-  const edgeTok = tokens[edgeIndex]!;
+  const edgeTok = tokens[edgeIndex];
 
   const diagnostics: QueryTextDiagnostic[] = [];
   const ambiguous =
@@ -544,7 +544,7 @@ const resolvePrefixedAtom = (
   context: QueryTextContext
 ): ResolvedSource | null => {
   const group = GROUP_STOP_RE.exec(text.trim());
-  if (group) return resolveGroupStop(group[1]!, Boolean(group[2]), group[3]!, context);
+  if (group) return resolveGroupStop(group[1], Boolean(group[2]), group[3], context);
 
   const ref = readRef(text);
   if (ref) return resolveRef(ref, context);
@@ -598,7 +598,7 @@ const withoutNeighborClauses = (text: string): string => {
   const tokens = tokenize(text);
   const ranges: Array<[number, number]> = [];
   for (let i = 0; i < tokens.length; i += 1) {
-    if (tokens[i]!.type !== "neighbor") continue;
+    if (tokens[i].type !== "neighbor") continue;
     const cluster = foldNeighborCluster(tokens, i);
     ranges.push([cluster.start, cluster.end]);
     i = cluster.nextIndex - 1;

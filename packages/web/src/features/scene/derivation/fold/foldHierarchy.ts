@@ -171,7 +171,7 @@ export const louvainFoldHierarchy = (
     for (const [cluster, list] of members) {
       if (list.length < 2) continue;
       list.sort(byCode);
-      const smallest = list[0]!;
+      const smallest = list[0];
       const id = distance === 0 ? `louvain:${smallest}` : `louvain@${distance}:${smallest}`;
       ids.set(cluster, id);
       firstMember.set(id, first.get(cluster)!);
@@ -183,10 +183,10 @@ export const louvainFoldHierarchy = (
   // A Group's parent is the next rung's Group of any member: the levels are nested by construction.
   levels.forEach((_, at) => {
     if (at === top) return;
-    const coarser = levels[at + 1]!;
-    for (const id of idOfCluster[at]!.values()) {
+    const coarser = levels[at + 1];
+    for (const id of idOfCluster[at].values()) {
       const group = groups.get(id)!;
-      const parent = idOfCluster[at + 1]!.get(coarser[firstMember.get(id)!]!);
+      const parent = idOfCluster[at + 1].get(coarser[firstMember.get(id)!]);
       if (parent !== undefined) groups.set(id, { ...group, parentId: parent });
     }
   });
@@ -196,7 +196,7 @@ export const louvainFoldHierarchy = (
     if (index === undefined) return [];
     const chain: string[] = [];
     for (let at = top; at >= 0; at -= 1) {
-      const id = idOfCluster[at]!.get(levels[at]![index]!);
+      const id = idOfCluster[at].get(levels[at][index]);
       if (id !== undefined) chain.push(id);
     }
     return chain;
@@ -257,7 +257,7 @@ export const membershipFoldHierarchy = (membership: GroupingMembership): FoldHie
 
 /** Whether the keys are Communities alone, the only key list that uses Louvain's levels. */
 export const isCommunitiesAlone = (keys: readonly GroupingKey[]): boolean =>
-  keys.length === 1 && keys[0]!.kind === "algorithm" && keys[0]!.algorithm === "louvain";
+  keys.length === 1 && keys[0].kind === "algorithm" && keys[0].algorithm === "louvain";
 
 /**
  * The hierarchy a Grouping folds by: Louvain's levels for Communities alone, else the Grouping's

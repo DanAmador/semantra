@@ -33,7 +33,7 @@ export const foldStepText = (
   const verb = opened.length >= shut.length ? "expand" : "collapse";
   const picked = verb === "expand" ? opened : shut;
   if (picked.length === 0) return "fold the Groups";
-  return picked.length === 1 ? `${verb} ${nameOf(picked[0]!)}` : `${verb} ${picked.length} Groups`;
+  return picked.length === 1 ? `${verb} ${nameOf(picked[0])}` : `${verb} ${picked.length} Groups`;
 };
 
 /** A Group's name as the live Grouping line draws it now; "a Group" when the Scene cannot say. */

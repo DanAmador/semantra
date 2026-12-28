@@ -107,8 +107,8 @@ interface WalkResult {
 const matchParen = (tokens: GrammarToken[], openIndex: number): number => {
   let depth = 0;
   for (let i = openIndex; i < tokens.length; i++) {
-    if (tokens[i]!.type === "lparen") depth += 1;
-    else if (tokens[i]!.type === "rparen") {
+    if (tokens[i].type === "lparen") depth += 1;
+    else if (tokens[i].type === "rparen") {
       depth -= 1;
       if (depth === 0) return i;
     }
@@ -119,7 +119,7 @@ const matchParen = (tokens: GrammarToken[], openIndex: number): number => {
 /** First token index that begins the effector region (or tokens.length). */
 const effectorBoundary = (tokens: GrammarToken[]): number => {
   for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i]!;
+    const token = tokens[i];
     if (
       token.type === "neighbor" ||
       token.type === "depth" ||
@@ -152,8 +152,8 @@ const resolveGroup = (
   const sourceText =
     sourceTokens.length > 0
       ? fullText.slice(
-          sourceTokens[0]!.start,
-          sourceTokens[sourceTokens.length - 1]!.end
+          sourceTokens[0].start,
+          sourceTokens[sourceTokens.length - 1].end
         )
       : "";
 
@@ -164,7 +164,7 @@ const resolveGroup = (
 
   const resolved = sourceText
     ? resolveOperand(sourceText)
-    : { source: undefined, label: "", diagnostics: [] as QueryTextDiagnostic[] };
+    : { source: undefined, label: "", diagnostics: [] };
   diagnostics.push(...resolved.diagnostics);
 
   if (!resolved.source) {
@@ -205,7 +205,7 @@ const walk = (
 
   let i = 0;
   while (i < tokens.length) {
-    const token = tokens[i]!;
+    const token = tokens[i];
 
     if (token.type === "neighbor") {
       const cluster = foldNeighborCluster(tokens, i);
@@ -232,7 +232,7 @@ const walk = (
         const innerStart = i + 2;
         const innerEnd = hasClose ? closeIndex : tokens.length;
         const innerTokens = tokens.slice(innerStart, innerEnd);
-        const groupEnd = hasClose ? tokens[closeIndex]!.end : fullText.length;
+        const groupEnd = hasClose ? tokens[closeIndex].end : fullText.length;
 
         const group = resolveGroup(innerTokens, fullText, resolveOperand);
         diagnostics.push(...group.diagnostics);
@@ -258,9 +258,9 @@ const walk = (
 
       // Flat operand: `not selected`, `and kind:Person`.
       if (isFlatOperand(next)) {
-        const resolved = resolveOperand(next!.text);
+        const resolved = resolveOperand(next.text);
         diagnostics.push(...resolved.diagnostics);
-        blanks.push([token.start, next!.end]);
+        blanks.push([token.start, next.end]);
         if (resolved.source) {
           effectors.push(
             op === "not"

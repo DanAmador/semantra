@@ -87,7 +87,7 @@ const DATASET_TONES = ["#6b8f5e", "#5d7fa6", "#b07c38", "#8a6ea0", "#a86060"] as
 
 /** A few paper-and-ink hues that read in light and dark mode, cycling by arrival index. */
 export const datasetTone = (index: number): string =>
-  DATASET_TONES[((index % DATASET_TONES.length) + DATASET_TONES.length) % DATASET_TONES.length]!;
+  DATASET_TONES[((index % DATASET_TONES.length) + DATASET_TONES.length) % DATASET_TONES.length];
 
 /** The remote `load` Query bound to this source, if any (the first, in query order). */
 const loadQueryFor = (sourceId: string, queries: readonly NamedQuery[]): NamedQuery | undefined =>

@@ -45,10 +45,10 @@ export const resolveNote = (name: string, paths: readonly string[], also: Readon
   const given = name.trim();
   if (paths.includes(given) || also.has(given)) return given;
   const unextended = paths.filter((path) => withoutMd(path) === given);
-  if (unextended.length === 1) return unextended[0]!;
+  if (unextended.length === 1) return unextended[0];
   const wanted = withoutMd(given).toLowerCase();
   const named = paths.filter((path) => fileName(path).toLowerCase() === wanted);
-  if (named.length === 1) return named[0]!;
+  if (named.length === 1) return named[0];
   const matches = (named.length > 1 ? named : unextended).sort(byLengthThenCode);
   if (matches.length > 1) {
     const listed = matches.slice(0, MAX_CANDIDATES);

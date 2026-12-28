@@ -195,7 +195,7 @@ export const groupingCandidates = (
       resolveGroupingKeyWord(restWord, vocabulary, bandsAt(index + 1 + offset), quotedAt(index + 1 + offset), stepsAt(index + 1 + offset))
     );
     const firstProblem = restKeys.find((entry) => entry.resolution !== "exact");
-    if (firstProblem) return [blockedRow(sourceText, problemMessage(rest[restKeys.indexOf(firstProblem)]!, firstProblem))];
+    if (firstProblem) return [blockedRow(sourceText, problemMessage(rest[restKeys.indexOf(firstProblem)], firstProblem))];
     const tail = restKeys.map((entry) => (entry as { key: GroupingKey }).key);
     return resolved.options
       .map((option) => [...settled, option, ...tail])
@@ -237,7 +237,7 @@ const problemMessage = (word: string, resolution: GroupingKeyResolution): string
     case "unknown":
       return resolution.message;
     case "fuzzy":
-      return `Check the key "${word}": did you mean ${printGroupingKey(resolution.options[0]!)}?`;
+      return `Check the key "${word}": did you mean ${printGroupingKey(resolution.options[0])}?`;
     case "exact":
       return "";
   }

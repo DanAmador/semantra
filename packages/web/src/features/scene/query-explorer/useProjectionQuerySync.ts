@@ -56,7 +56,7 @@ const reconcileProjectionQueries = () => {
 
   const neighborhoods = specs.map(positiveNeighborhood);
   const union: Source =
-    neighborhoods.length === 1 ? neighborhoods[0]! : { kind: "or", sources: neighborhoods };
+    neighborhoods.length === 1 ? neighborhoods[0] : { kind: "or", sources: neighborhoods };
 
   namedStore.upsert({
     id,

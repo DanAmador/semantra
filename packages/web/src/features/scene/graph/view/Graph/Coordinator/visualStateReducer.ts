@@ -64,10 +64,10 @@ export const mergeInteractionFlags = <T extends Record<keyof T, boolean>>(
 ): T | null => {
   const base =
     prev ?? (Object.fromEntries(keys.map((k) => [k, false])) as T);
-  const merged = { ...base } as T;
+  const merged = { ...base };
   let changed = prev === undefined;
   for (const key of keys) {
-    const next = (patch[key] ?? base[key]) as T[keyof T];
+    const next = (patch[key] ?? base[key]);
     if (next !== base[key]) changed = true;
     merged[key] = next;
   }

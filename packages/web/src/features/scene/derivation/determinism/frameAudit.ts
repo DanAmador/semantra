@@ -94,25 +94,25 @@ export const auditFrame = (
     // witness both or an edge-sourced hit reads as a false violation.
     if (binding.action === "hover" || binding.action === "preview" || binding.action === "select") {
       const attr = ATTR_FOR_ACTION[binding.action]!.attr;
-      for (const id of targets.nodes) w.node[attr]!.add(id);
-      for (const key of targets.edges) w.edge[attr]!.add(key);
+      for (const id of targets.nodes) w.node[attr].add(id);
+      for (const key of targets.edges) w.edge[attr].add(key);
       continue;
     }
     const mapping = ATTR_FOR_ACTION[binding.action];
     if (!mapping) continue; // attract/expand — not a painter-boundary attribute
     const target = binding.target ?? "nodes";
     if (target === "nodes" || target === "both") {
-      for (const id of targets.nodes) w.node[mapping.attr]!.add(id);
+      for (const id of targets.nodes) w.node[mapping.attr].add(id);
     }
     if (target === "edges" || target === "both") {
-      for (const key of targets.edges) w.edge[mapping.attr]!.add(key);
+      for (const key of targets.edges) w.edge[mapping.attr].add(key);
     }
   }
 
   // A hidden member's hovered, selected and label state lights the hub that stands for it
   // (`withHubs`), so the hub's flags are witnessed by the member's binding.
   for (const attr of ["isHovered", "isActive", "label"] as const) {
-    w.node[attr] = withHubs(brain, w.node[attr]!);
+    w.node[attr] = withHubs(brain, w.node[attr]);
   }
 
   const violations: AuditViolation[] = [];
@@ -121,62 +121,62 @@ export const auditFrame = (
     const active = isEntityActive(attributes);
     if (
       active === false &&
-      !w.node.active!.has(id) &&
-      !isPrunedNodeWitnessed(brain, id, w.node.active!, w.edge.active!, pruneOrphans)
+      !w.node.active.has(id) &&
+      !isPrunedNodeWitnessed(brain, id, w.node.active, w.edge.active, pruneOrphans)
     ) {
       violations.push({ attr: "active", kind: "node", id });
     }
-    if (brain.graph.getNodeAttribute(id, "isDimmed") === true && !w.node.isDimmed!.has(id)) {
+    if (brain.graph.getNodeAttribute(id, "isDimmed") === true && !w.node.isDimmed.has(id)) {
       violations.push({ attr: "isDimmed", kind: "node", id });
     }
     if (
       brain.graph.getNodeAttribute(id, "isHighlighted") === true &&
-      !w.node.isHighlighted!.has(id)
+      !w.node.isHighlighted.has(id)
     ) {
       violations.push({ attr: "isHighlighted", kind: "node", id });
     }
-    if (brain.graph.getNodeAttribute(id, "isHovered") === true && !w.node.isHovered!.has(id)) {
+    if (brain.graph.getNodeAttribute(id, "isHovered") === true && !w.node.isHovered.has(id)) {
       violations.push({ attr: "isHovered", kind: "node", id });
     }
     if (
       brain.graph.getNodeAttribute(id, "isPreviewed") === true &&
-      !w.node.isPreviewed!.has(id)
+      !w.node.isPreviewed.has(id)
     ) {
       violations.push({ attr: "isPreviewed", kind: "node", id });
     }
     // isActive is witnessed by `system:selection-active`'s `select` binding.
-    if (brain.graph.getNodeAttribute(id, "isActive") === true && !w.node.isActive!.has(id)) {
+    if (brain.graph.getNodeAttribute(id, "isActive") === true && !w.node.isActive.has(id)) {
       violations.push({ attr: "isActive", kind: "node", id });
     }
   });
 
   brain.graph.forEachEdge((key) => {
-    if (brain.graph.getEdgeAttribute(key, "isDimmed") === true && !w.edge.isDimmed!.has(key)) {
+    if (brain.graph.getEdgeAttribute(key, "isDimmed") === true && !w.edge.isDimmed.has(key)) {
       violations.push({ attr: "isDimmed", kind: "edge", id: key });
     }
     if (
       brain.graph.getEdgeAttribute(key, "isHighlighted") === true &&
-      !w.edge.isHighlighted!.has(key)
+      !w.edge.isHighlighted.has(key)
     ) {
       violations.push({ attr: "isHighlighted", kind: "edge", id: key });
     }
-    if (brain.graph.getEdgeAttribute(key, "isHovered") === true && !w.edge.isHovered!.has(key)) {
+    if (brain.graph.getEdgeAttribute(key, "isHovered") === true && !w.edge.isHovered.has(key)) {
       violations.push({ attr: "isHovered", kind: "edge", id: key });
     }
     if (
       brain.graph.getEdgeAttribute(key, "isPreviewed") === true &&
-      !w.edge.isPreviewed!.has(key)
+      !w.edge.isPreviewed.has(key)
     ) {
       violations.push({ attr: "isPreviewed", kind: "edge", id: key });
     }
-    if (brain.graph.getEdgeAttribute(key, "isActive") === true && !w.edge.isActive!.has(key)) {
+    if (brain.graph.getEdgeAttribute(key, "isActive") === true && !w.edge.isActive.has(key)) {
       violations.push({ attr: "isActive", kind: "edge", id: key });
     }
   });
 
   // Every rendered label must trace to a `label`-action witness.
   for (const id of useLabelStore.getState().labels.keys()) {
-    if (!w.node.label!.has(id)) {
+    if (!w.node.label.has(id)) {
       violations.push({ attr: "label", kind: "node", id });
     }
   }

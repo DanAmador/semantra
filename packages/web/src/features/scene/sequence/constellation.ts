@@ -87,8 +87,8 @@ export const layoutConstellation = (
   const edges: ConstellationEdge[] = [];
   if (stats.edges > 0) {
     for (let i = 1; i < dots.length; i += 1) {
-      const from = dots[i - 1]!;
-      const to = dots[i]!;
+      const from = dots[i - 1];
+      const to = dots[i];
       edges.push({ x1: from.cx, y1: from.cy, x2: to.cx, y2: to.cy });
     }
   }

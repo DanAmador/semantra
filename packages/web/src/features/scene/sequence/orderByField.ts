@@ -149,15 +149,15 @@ const refreshOne = (sequence: QuerySequence): void => {
   const belowHandles = thresholds.values.map((_, index) => (slice && index > 0 ? handleFor(oldBelow[index], `${base}-${index + 1}-below`) : undefined));
   thresholds.values.forEach((value, index) => {
     const enabled = old[index]?.enabled ?? false;
-    named.upsert(hideFor(spec, value, index, handles[index]!, enabled));
-    if (belowHandles[index]) named.upsert(hideBelowFor(spec, index, belowHandles[index]!, enabled));
+    named.upsert(hideFor(spec, value, index, handles[index], enabled));
+    if (belowHandles[index]) named.upsert(hideBelowFor(spec, index, belowHandles[index], enabled));
   });
   for (const query of old.slice(count)) if (query) named.removeByHandle(query.handle);
   oldBelow.forEach((query, index) => {
     if (query && !belowHandles[index]) named.removeByHandle(query.handle);
   });
 
-  const blocks = thresholds.values.map((value, index) => blockFor(spec, value, index, handles[index]!, belowHandles[index]));
+  const blocks = thresholds.values.map((value, index) => blockFor(spec, value, index, handles[index], belowHandles[index]));
   const state = useSequenceStore.getState();
   const current = state.activeSequenceId === sequence.id ? state.currentBlockIndex : null;
   const next = { ...sequence, blocks };

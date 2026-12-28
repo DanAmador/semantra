@@ -105,7 +105,7 @@ const isPersonHeadNoun = (word: string): boolean =>
 const headNoun = (description: string): string | undefined => {
   const phrase = description.split(/\s+(?:by|in|of|from|for|at|on)\s+|[(,;]/i, 1)[0] ?? "";
   const words = phrase.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  while (words.length > 1 && /ed$/.test(words[words.length - 1]!)) words.pop();
+  while (words.length > 1 && /ed$/.test(words[words.length - 1])) words.pop();
   const last = words[words.length - 1];
   return last?.split("-").pop();
 };

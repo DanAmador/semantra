@@ -217,10 +217,10 @@ const tiedToGraphFile = (
   const others = paths
     .map((_, index) => index)
     .filter((index) => index !== graph)
-    .sort((a, b) => (paths[a]! < paths[b]! ? -1 : 1));
+    .sort((a, b) => (paths[a] < paths[b] ? -1 : 1));
   return {
-    openedFrom: { ...openedFrom, path: paths[graph]!, with: others.map((index) => paths[index]!) },
-    files: [graph, ...others].map((index) => dropped[index]!),
+    openedFrom: { ...openedFrom, path: paths[graph], with: others.map((index) => paths[index]) },
+    files: [graph, ...others].map((index) => dropped[index]),
   };
 };
 
@@ -244,8 +244,8 @@ const registerRead = (
   // One file keeps its own name (or the one it is given, a bundled sample's); files read together
   // take the name they give the model. The id always comes from the file names, never this name.
   const name =
-    files.length === 1 ? (first!.datasetName ?? fileStem(first!.name)) : (parsed.name ?? fileStem(first!.name));
-  const idName = files.length === 1 ? first!.name : name;
+    files.length === 1 ? (first.datasetName ?? fileStem(first.name)) : (parsed.name ?? fileStem(first.name));
+  const idName = files.length === 1 ? first.name : name;
   const text = files.map((file) => file.text).join("\u0000");
   const id = openedFrom ? openedDatasetId(idName, text, openedFrom) : importedDatasetId(idName, text);
   // The same files were imported before. If that Dataset has been read again since, with files

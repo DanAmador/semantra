@@ -58,7 +58,7 @@ const stopEntity = (context: QueryTextContext, path: PathSource | undefined, ind
   if (!path) return undefined;
   const stop = pathStopSources(path)[index];
   if (stop?.kind !== "byId" || stop.ids.length !== 1) return undefined;
-  const id = stop.ids[0]!;
+  const id = stop.ids[0];
   const label = context.entities.find((entity) => entity.id === id)?.label ?? id;
   return { id, label };
 };
@@ -81,8 +81,8 @@ export const readPathVerb = (
     return {
       kind: "fetch",
       host,
-      from: { text: alias[1]!.trim() },
-      to: { text: alias[2]!.trim() },
+      from: { text: alias[1].trim() },
+      to: { text: alias[2].trim() },
       ...(alias[3] ? { intent: alias[3] } : {}),
       alias: true,
       reason: "alias",
@@ -112,8 +112,8 @@ export const readPathVerb = (
   return {
     kind: "fetch",
     host,
-    from: { text: plain[1]!.trim(), ...(from ? { entity: from } : {}) },
-    to: { text: plain[2]!.trim(), ...(to ? { entity: to } : {}) },
+    from: { text: plain[1].trim(), ...(from ? { entity: from } : {}) },
+    to: { text: plain[2].trim(), ...(to ? { entity: to } : {}) },
     ...(intent ? { intent } : {}),
     alias: false,
     reason: drawn ? "no-route" : "not-drawn",

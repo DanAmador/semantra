@@ -170,7 +170,7 @@ export const NeighborComposer = ({
             <KeywordChip label={`+${depth} neighbor`} tone="amber" />
             <button
               type="button"
-              onClick={() => setDirection((d) => DIRECTIONS[(DIRECTIONS.indexOf(d) + 1) % 3]!)}
+              onClick={() => setDirection((d) => DIRECTIONS[(DIRECTIONS.indexOf(d) + 1) % 3])}
               title="Cycle direction"
               className="rounded border border-amber-500/30 bg-amber-950/30 px-1.5 py-0.5 font-mono text-[10px] text-amber-300 transition hover:border-amber-400/60"
             >

@@ -72,7 +72,7 @@ export const normalise = (text: string): string => text.replace(/^\uFEFF/, "").r
  * block is prose between two rules, so it stays in the body rather than being dropped.
  */
 const splitFrontmatter = (lines: string[]): { front: string[]; rest: string[] } => {
-  if (lines.length === 0 || !FRONTMATTER_RULE.test(lines[0]!)) return { front: [], rest: lines };
+  if (lines.length === 0 || !FRONTMATTER_RULE.test(lines[0])) return { front: [], rest: lines };
   const close = lines.findIndex((line, index) => index > 0 && FRONTMATTER_RULE.test(line));
   if (close === -1) return { front: [], rest: lines };
   const block = lines.slice(1, close);
@@ -105,7 +105,7 @@ export const unquoteScalar = (value: string): string => {
   let out = "";
   let at = 1;
   while (at < text.length) {
-    const char = text[at]!;
+    const char = text[at];
     if (quote === '"' && char === "\\") {
       const next = text[at + 1];
       if (next === undefined) return value;
@@ -181,14 +181,14 @@ const LIST_ITEM = /^\s*-[ \t]+(.*)$/;
 const frontmatterTags = (front: string[]): string[] => {
   const at = front.findIndex((line) => TAGS_KEY.test(line));
   if (at === -1) return [];
-  const rest = TAGS_KEY.exec(front[at]!)![1]!.trim();
+  const rest = TAGS_KEY.exec(front[at])![1].trim();
   let items: string[];
   if (rest === "") {
     items = [];
     for (const line of front.slice(at + 1)) {
       const item = LIST_ITEM.exec(line);
       if (!item) break;
-      items.push(item[1]!);
+      items.push(item[1]);
     }
   } else if (rest.startsWith("[")) {
     items = rest.replace(/^\[|\]$/g, "").split(",");
@@ -216,7 +216,7 @@ const frontmatterBlockers = (front: string[]): string => {
   for (const line of front.slice(at + 1)) {
     const item = LIST_ITEM.exec(line);
     if (!item) break;
-    const text = unquoteScalar(item[1]!.trim()).trim();
+    const text = unquoteScalar(item[1].trim()).trim();
     if (text.length > 0) items.push(text);
   }
   return items.join(", ");
@@ -232,7 +232,7 @@ const splitHeaderFields = (lines: string[]): { fields: Record<string, string>; f
   let index = 0;
   let seen = false;
   while (index < lines.length) {
-    const line = lines[index]!;
+    const line = lines[index];
     if (line.startsWith("## ")) break;
     if (line.trim() === "") {
       if (seen) break;
@@ -246,7 +246,7 @@ const splitHeaderFields = (lines: string[]): { fields: Record<string, string>; f
     const match = KEY_VALUE.exec(line.trim());
     if (!match) break;
     const value = match[2]?.trim();
-    if (value) fields[snake(match[1]!)] = value;
+    if (value) fields[snake(match[1])] = value;
     seen = true;
     index += 1;
   }
@@ -261,7 +261,7 @@ const splitHeaderFields = (lines: string[]): { fields: Record<string, string>; f
 const fenceOf = (line: string): string => {
   const match = FENCE.exec(line);
   if (!match) return "";
-  const marker = match[1]!;
+  const marker = match[1];
   return marker[0] === "`" && line.slice(match[0].length).includes("`") ? "" : marker;
 };
 
@@ -275,7 +275,7 @@ const fencedLines = (lines: string[]): boolean[] => {
       continue;
     }
     const trimmed = line.trim();
-    if (trimmed.length >= marker.length && trimmed === marker[0]!.repeat(trimmed.length)) marker = "";
+    if (trimmed.length >= marker.length && trimmed === marker[0].repeat(trimmed.length)) marker = "";
     inside.push(true);
   }
   return inside;
@@ -295,7 +295,7 @@ export const parseNote = (path: string, text: string): ParsedNote => {
     const match = KEY_VALUE.exec(line.trim());
     const value = match?.[2] ? unquoteScalar(match[2].trim()) : "";
     // `title: ""` is no title: Obsidian's parsed frontmatter has an empty string there, which is no field.
-    if (match && value) fields[snake(match[1]!)] = value;
+    if (match && value) fields[snake(match[1])] = value;
   }
   const blockers = frontmatterBlockers(front);
   if (blockers) fields.blocked_by = blockers;

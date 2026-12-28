@@ -68,7 +68,7 @@ const splitSubpath = (raw: string): { target: string; subpath?: string } => {
 
 /** A wikilink's target and its heading or block, with the alias dropped. */
 const wikiParts = (raw: string): { target: string; subpath?: string } => {
-  const { target, subpath } = splitSubpath(raw.split("|")[0]!);
+  const { target, subpath } = splitSubpath(raw.split("|")[0]);
   return { target: target.trim(), subpath };
 };
 
@@ -95,7 +95,7 @@ const LISTED_WIKILINK = /\[\[([^[\]\n]{1,500})\]\]/g;
 export const wikilinkRefs = (text: string): NoteRef[] => {
   const refs: NoteRef[] = [];
   for (const match of text.matchAll(LISTED_WIKILINK)) {
-    const { target, subpath } = wikiParts(match[1]!);
+    const { target, subpath } = wikiParts(match[1]);
     if (target.length > 0) refs.push({ kind: "wiki", target, ...(subpath ? { subpath } : {}) });
   }
   return refs;
@@ -124,7 +124,7 @@ export const noteRefs = (body: string): NoteRef[] => {
   const markdown = (pattern: RegExp, kind: "md" | "mdEmbed") => {
     for (const match of body.matchAll(pattern)) {
       // The fragment after `#` names a heading or a block in the note, not a different note.
-      const { target, subpath } = splitSubpath(match[1]!);
+      const { target, subpath } = splitSubpath(match[1]);
       if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
       if (!/\.md$/i.test(target)) continue;
       push(kind, target, subpath, match.index);
@@ -133,20 +133,20 @@ export const noteRefs = (body: string): NoteRef[] => {
   markdown(MD, "md");
   markdown(MD_EMBED, "mdEmbed");
   for (const match of body.matchAll(WIKI)) {
-    const { target, subpath } = wikiParts(match[1]!);
+    const { target, subpath } = wikiParts(match[1]);
     push("wiki", target, subpath, match.index);
   }
   for (const match of body.matchAll(EMBED)) {
-    const { target, subpath } = wikiParts(match[1]!);
+    const { target, subpath } = wikiParts(match[1]);
     push("embed", target, subpath, match.index);
   }
   // A `Blocked by: #610` line is a blocker, read below; left in, its `#610` would also read as a
   // `refers_to`, one ref made twice.
   const prose = body.replace(BLOCKED, "").replace(LINK_TARGET, "]");
-  for (const match of prose.matchAll(NUMBER)) push("number", match[1]!);
-  for (const match of prose.matchAll(TAG)) push("tag", match[1]!);
+  for (const match of prose.matchAll(NUMBER)) push("number", match[1]);
+  for (const match of prose.matchAll(TAG)) push("tag", match[1]);
   for (const match of body.matchAll(BLOCKED)) {
-    for (const number of blockerNumbers(match[1]!)) push("blocker", number);
+    for (const number of blockerNumbers(match[1])) push("blocker", number);
   }
   // In the order the test expects: by kind, then by where each was found.
   const order: NoteRefKind[] = ["md", "mdEmbed", "wiki", "embed", "number", "tag", "blocker"];
@@ -225,7 +225,7 @@ export const resolveRef = (ref: NoteRef, fromPath: string, index: VaultIndex): s
     if (index.byPath.has(fromRoot)) return fromRoot;
     if (target.includes("/")) return null;
     const named = index.byBasename.get(basename(target).toLowerCase());
-    return named?.length === 1 ? named[0]! : null;
+    return named?.length === 1 ? named[0] : null;
   }
   if (ref.kind === "number" || ref.kind === "blocker") return index.byNumber.get(ref.target)?.[0] ?? null;
   const target = ref.target.replace(/\.md$/i, "");

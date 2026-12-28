@@ -30,7 +30,7 @@ const sameColor = (a: string, b: string) => a.trim().toLowerCase() === b.trim().
 
 const migrateTypeColor = (color: string): string => {
   const index = LEGACY_NODE_TYPE_PALETTE.findIndex((legacy) => sameColor(legacy, color));
-  if (index >= 0) return SCENE_NODE_TYPE_PALETTE[index]!;
+  if (index >= 0) return SCENE_NODE_TYPE_PALETTE[index];
   if (sameColor(color, LEGACY_DEFAULT_NODE_COLOR)) return SCENE_DEFAULT_NODE_COLOR;
   return color;
 };

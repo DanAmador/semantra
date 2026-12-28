@@ -317,7 +317,7 @@ export const trimStore = async (store: CacheStoreName, maxEntries: number): Prom
   if (!stores) return;
 
   try {
-    const allKeys = (await keys(stores[store])) as string[];
+    const allKeys = (await keys(stores[store]));
     if (allKeys.length <= maxEntries) return;
 
     const envelopes = await getMany<StoredEnvelope<unknown>>(allKeys, stores[store]);

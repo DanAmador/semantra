@@ -83,7 +83,7 @@ export const planExpansionFan = ({
 
   let sectorStart = 0;
   groups.forEach(([, group], groupIndex) => {
-    const sectorSpan = availableSpan * (sectorWeights[groupIndex]! / totalWeight);
+    const sectorSpan = availableSpan * (sectorWeights[groupIndex] / totalWeight);
     group.forEach((item, itemIndex) => {
       const angle = sectorStart + (sectorSpan * (itemIndex + 0.5)) / group.length;
       const cosine = Math.cos(angle);

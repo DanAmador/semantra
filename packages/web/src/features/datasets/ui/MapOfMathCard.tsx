@@ -34,10 +34,10 @@ const MapGlyph = () => (
     {LINKS.map(([a, b]) => (
       <line
         key={`${a}-${b}`}
-        x1={AREAS[a]!.x}
-        y1={AREAS[a]!.y}
-        x2={AREAS[b]!.x}
-        y2={AREAS[b]!.y}
+        x1={AREAS[a].x}
+        y1={AREAS[a].y}
+        x2={AREAS[b].x}
+        y2={AREAS[b].y}
         stroke="currentColor"
         strokeOpacity={0.45}
         strokeWidth={1}

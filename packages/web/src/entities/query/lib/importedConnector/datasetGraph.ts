@@ -298,7 +298,7 @@ export const PROOF_MAP_MAPPING: Mapping = {
 
 /** Whether a Dataset was read from a proof map: its files are not JSON, and it is not read again with a Mapping. */
 export const isProofMapDataset = (dataset: { files: readonly { name: string }[] }): boolean =>
-  dataset.files.length === 1 && isProofMapFileName(dataset.files[0]!.name);
+  dataset.files.length === 1 && isProofMapFileName(dataset.files[0].name);
 
 /** Counts by name, most first. */
 const mostFirst = (counts: Map<string, number>): [string, number][] => [...counts].sort((a, b) => b[1] - a[1]);
@@ -319,20 +319,20 @@ const proofMapBlueprint = (graph: CompactGraph): { blueprint: Blueprint; stats: 
   const pairCounts = new Map<string, Map<string, number>>();
   const { out } = graph;
   for (let node = 0; node < graph.nodeCount; node += 1) {
-    const from = graph.nodeKind[node]!;
-    for (let slot = out.offsets[node]!; slot < out.offsets[node + 1]!; slot += 1) {
-      const relation = graph.linkKinds[out.kinds[slot]!]!;
+    const from = graph.nodeKind[node];
+    for (let slot = out.offsets[node]; slot < out.offsets[node + 1]; slot += 1) {
+      const relation = graph.linkKinds[out.kinds[slot]];
       relationCounts.set(relation, (relationCounts.get(relation) ?? 0) + 1);
       let pairs = pairCounts.get(relation);
       if (!pairs) pairCounts.set(relation, (pairs = new Map()));
-      const key = `${from} ${graph.nodeKind[out.targets[slot]!]!}`;
+      const key = `${from} ${graph.nodeKind[out.targets[slot]]}`;
       pairs.set(key, (pairs.get(key) ?? 0) + 1);
     }
   }
   const relations = mostFirst(relationCounts).map(([name, count]): BlueprintRelation => {
     const pairs = mostFirst(pairCounts.get(name) ?? new Map()).map(([key, pairCount]) => {
       const [from, to] = key.split(" ").map(Number);
-      return { from: graph.nodeKinds[from!]!, to: graph.nodeKinds[to!]!, count: pairCount };
+      return { from: graph.nodeKinds[from], to: graph.nodeKinds[to], count: pairCount };
     });
     return PROOF_MAP_CONTAINMENT.includes(name)
       ? { name, count, pairs, directed: true, character: "containment", parentEnd: "target" }
@@ -930,7 +930,7 @@ export const labelsWithPrefix = (dataset: ImportedDataset, prefix: string, limit
   const hits: string[] = [];
   // Scan a bounded window so a very common prefix never walks the whole index.
   for (let at = index.labelBound(prefix); at < order.length && hits.length < limit * 4; at += 1) {
-    const label = index.label(order[at]!).toLowerCase();
+    const label = index.label(order[at]).toLowerCase();
     if (!label.startsWith(prefix)) break;
     if (hits[hits.length - 1] !== label) hits.push(label);
   }

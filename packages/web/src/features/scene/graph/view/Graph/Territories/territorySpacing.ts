@@ -25,16 +25,16 @@ export const estimateTypicalSpacing = (
   const nearest: number[] = [];
 
   for (let s = 0; s < samples; s += 1) {
-    const from = slots[Math.floor(s * stride)]! * STRIDE;
-    const x = positions[from]!;
-    const y = positions[from + 1]!;
-    const z = positions[from + 2]!;
+    const from = slots[Math.floor(s * stride)] * STRIDE;
+    const x = positions[from];
+    const y = positions[from + 1];
+    const z = positions[from + 2];
     let best = Number.POSITIVE_INFINITY;
     for (let k = 0; k < count; k += 1) {
-      const to = slots[k]! * STRIDE;
-      const dx = positions[to]! - x;
-      const dy = positions[to + 1]! - y;
-      const dz = positions[to + 2]! - z;
+      const to = slots[k] * STRIDE;
+      const dx = positions[to] - x;
+      const dy = positions[to + 1] - y;
+      const dz = positions[to + 2] - z;
       const d2 = dx * dx + dy * dy + dz * dz;
       // Zero is the node itself (or a node stacked on it): not a neighbour.
       if (d2 > 0 && d2 < best) best = d2;
@@ -45,7 +45,7 @@ export const estimateTypicalSpacing = (
   if (nearest.length === 0) return null;
   nearest.sort((a, b) => a - b);
   const mid = nearest.length >> 1;
-  return nearest.length % 2 === 1 ? nearest[mid]! : (nearest[mid - 1]! + nearest[mid]!) / 2;
+  return nearest.length % 2 === 1 ? nearest[mid] : (nearest[mid - 1] + nearest[mid]) / 2;
 };
 
 /**

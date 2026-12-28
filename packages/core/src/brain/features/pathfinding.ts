@@ -91,7 +91,7 @@ const createActiveUndirectedView = <
 
   graph.forEachNode((nodeId, attributes) => {
     if (!isEntityActive(attributes)) return;
-    filtered.addNode(nodeId, { ...attributes } as N);
+    filtered.addNode(nodeId, { ...attributes });
   });
 
   graph.forEachEdge((edgeKey, attributes, source, target) => {
@@ -99,7 +99,7 @@ const createActiveUndirectedView = <
     if (filtered.hasNode(source) && filtered.hasNode(target)) {
       filtered.addUndirectedEdgeWithKey(edgeKey, source, target, {
         ...attributes,
-      } as L);
+      });
     }
   });
 
@@ -111,7 +111,7 @@ const getDefaultEdgeWeight = <
 >(
   _edgeKey: string,
   attributes: L
-): number => (attributes.weight as number | undefined) ?? 1.0;
+): number => (attributes.weight) ?? 1.0;
 
 const findBfsPath = <
   N extends SemanticNodeAttributes,
@@ -330,13 +330,13 @@ export function pathfindingFeature<
   L extends SemanticLinkAttributes
 >(core: BrainCore<N, L>): PathfindingFeatureAPI {
   const isNodeActive = (nodeId: string): boolean => {
-    const attributes = core.graph.getNodeAttributes(nodeId) as N | undefined;
+    const attributes = core.graph.getNodeAttributes(nodeId);
     if (!attributes) return false;
     return isEntityActive(attributes);
   };
 
   const isEdgeActive = (edgeKey: string): boolean => {
-    const attributes = core.graph.getEdgeAttributes(edgeKey) as L | undefined;
+    const attributes = core.graph.getEdgeAttributes(edgeKey);
     if (!attributes) return false;
     return isEntityActive(attributes);
   };

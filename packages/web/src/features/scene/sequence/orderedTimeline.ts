@@ -54,7 +54,7 @@ export const hideBelowFor = (spec: OrderedTimelineSpec, index: number, handle: s
   enabled,
   action: "hide",
   target: "nodes",
-  producer: { kind: "pipeline", source: spec.scope ?? all(), effectors: [filter(spec.orderBy, "<=", spec.values[index - 1]!)] },
+  producer: { kind: "pipeline", source: spec.scope ?? all(), effectors: [filter(spec.orderBy, "<=", spec.values[index - 1])] },
 });
 
 export const blockFor = (spec: OrderedTimelineSpec, value: string, index: number, handle: string, belowHandle?: string): QueryBlock => ({
@@ -84,7 +84,7 @@ export const buildOrderedTimeline = (spec: OrderedTimelineSpec): QuerySequence |
   });
   for (const hide of hides) useNamedQueryStore.getState().upsert(hide);
 
-  const blocks = spec.values.map((value, index) => blockFor(spec, value, index, hides[index]!.handle));
+  const blocks = spec.values.map((value, index) => blockFor(spec, value, index, hides[index].handle));
   const sequence: QuerySequence = { id: spec.id, title: spec.title, blocks, order: orderOf(spec) };
   useSequenceStore.getState().addSequence(sequence, { activate: true });
   openPanel("timeline", { unfold: false });

@@ -79,14 +79,14 @@ export const shownLine = (shown: VaultShown | null, folderPaths: (path: string) 
   const isFolder = (path: string) => !isFile(path) && folderPaths(path);
   const [first] = items;
   if (items.length === 1) {
-    const { path, label, alone } = first!;
+    const { path, label, alone } = first;
     if (isFolder(path)) return `The ${label} folder`;
     return alone ? nameOf(path, label) : `${nameOf(path, label)} and its links`;
   }
   const folders = items.filter(({ path }) => isFolder(path)).length;
   const files = items.filter(({ path }) => isFile(path)).length;
   // A tag or a bookmark group among them is neither: the first is named, the rest counted.
-  if (folders + files < items.length) return `${nameOf(first!.path, first!.label)} and ${items.length - 1} more`;
+  if (folders + files < items.length) return `${nameOf(first.path, first.label)} and ${items.length - 1} more`;
   const notes = `${files} ${files === 1 ? "note" : "notes"}`;
   const foldersSaid = `${folders} ${folders === 1 ? "folder" : "folders"}`;
   if (folders > 0) return files === 0 ? foldersSaid : `${notes} and ${foldersSaid}`;

@@ -159,7 +159,7 @@ export const WIKIDATA_PROPERTY_VOCABULARY: readonly {
 const findPropertyPivot = (text: string): { index: number; length: number; phrase: string } | undefined => {
   for (const phrase of WIKIDATA_PROPERTY_PHRASES) {
     const match = new RegExp(`\\b${escapeRegExp(phrase)}\\b`, "i").exec(text);
-    if (match) return { index: match.index, length: match[0]!.length, phrase };
+    if (match) return { index: match.index, length: match[0].length, phrase };
   }
   return undefined;
 };
@@ -177,7 +177,7 @@ const resolveObjectSlot = async (
   const numeric = NUMERIC_LITERAL_RE.exec(trimmed);
   if (numeric) {
     const [, op, value] = numeric;
-    return { kind: "literal", value: value!, ...(op ? { op: op as NumericMatchOp } : {}) };
+    return { kind: "literal", value: value, ...(op ? { op: op as NumericMatchOp } : {}) };
   }
   const entity = await resolveEntity(trimmed);
   if (!entity) { unresolved.push({ role: "entity", text: trimmed }); return undefined; }

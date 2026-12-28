@@ -88,11 +88,11 @@ export class SinkDragHandler implements InteractionHandler {
 
     switch (intent.type) {
       case "dragStart":
-        return this.handleDragStart(intent as DragStartIntent);
+        return this.handleDragStart(intent);
       case "dragUpdate":
-        return this.handleDragUpdate(intent as DragUpdateIntent);
+        return this.handleDragUpdate(intent);
       case "dragEnd":
-        return this.handleDragEnd(intent as DragEndIntent);
+        return this.handleDragEnd(intent);
       default:
         return false;
     }

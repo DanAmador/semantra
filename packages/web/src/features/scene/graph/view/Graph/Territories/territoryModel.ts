@@ -98,7 +98,7 @@ export const buildTerritoryModel = (
   const unitOfRegion = Int32Array.from(territories.regions, (region) => region.family);
   const shadeOfRegion = Int32Array.from(territories.regions, (region) => region.shade);
   const familyIndexByNode = new Map<string, number>();
-  for (const [nodeId, region] of territories.regionIndexByNode) familyIndexByNode.set(nodeId, unitOfRegion[region]!);
+  for (const [nodeId, region] of territories.regionIndexByNode) familyIndexByNode.set(nodeId, unitOfRegion[region]);
   const toneOf = new Map(outline.groups.map((group) => [group.id, group.tone]));
   const fixedColorOfUnit = territories.families.map((family) => {
     const given = colors[family.groupId];
@@ -183,9 +183,9 @@ export const territoryCardFor = (
   if (!subject) return null;
   const card = buildTerritoryCard(subject.name, visibleMembers(brain, model, subject.memberIds));
   if (target.kind === "region") return card;
-  const family = families[target.index]!;
+  const family = families[target.index];
   const inner = family.regions
-    .map((index) => regions[index]!)
+    .map((index) => regions[index])
     .filter((region) => region.groupId !== family.groupId);
   if (inner.length === 0) return card;
   return { ...card, inside: { count: inner.length, names: inner.slice(0, INSIDE_NAMES).map((region) => region.name) } };
@@ -219,7 +219,7 @@ export const territoryNameEntries = (model: TerritoryModel): TerritoryNameEntry[
       other: family.other,
     });
     for (const index of family.regions) {
-      const region = regions[index]!;
+      const region = regions[index];
       if (region.groupId === family.groupId) continue;
       entries.push({
         key: region.key,
@@ -290,7 +290,7 @@ export const territoryCardForGroup = (
   const card = buildTerritoryCard(group.label, visibleMembers(brain, model, ids));
   const inner = [...pointedRegions(model, groupId)]
     .sort((a, b) => a - b)
-    .map((index) => model.territories.regions[index]!)
+    .map((index) => model.territories.regions[index])
     .filter((region) => region.groupId !== groupId);
   if (inner.length === 0) return card;
   return { ...card, inside: { count: inner.length, names: inner.slice(0, INSIDE_NAMES).map((region) => region.name) } };

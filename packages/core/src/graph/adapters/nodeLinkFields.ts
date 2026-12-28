@@ -211,14 +211,14 @@ export const splitPartNames = (names: readonly (string | undefined)[]): (PartNam
     const shortest = Math.min(...words.map((list) => list.length));
     while (
       shared < shortest &&
-      words.every((list) => list[list.length - 1 - shared] === words[0]![words[0]!.length - 1 - shared])
+      words.every((list) => list[list.length - 1 - shared] === words[0][words[0].length - 1 - shared])
     ) {
       shared += 1;
     }
   }
   const stripped = new Map(
     raws.map((raw, index) => {
-      const kept = words[index]!.slice(0, words[index]!.length - shared).join("_");
+      const kept = words[index].slice(0, words[index].length - shared).join("_");
       return [raw, kept.length > 0 ? kept : raw] as const;
     }),
   );
@@ -284,7 +284,7 @@ export const detectEdgeIdField = (
   nodeIds: ReadonlySet<string>,
 ): string | null => {
   if (links.length === 0) return null;
-  const candidates = Object.keys(links[0]!).filter(
+  const candidates = Object.keys(links[0]).filter(
     (name) => !ENDPOINT_FIELDS.has(name) && idLike(name),
   );
   const usable = candidates.filter((name) => {

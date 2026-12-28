@@ -1,7 +1,4 @@
-import type {
-  BrainNodeAttributes,
-  GraphologyBrain,
-} from "@/entities/brain/model/graphologyBrain";
+import type { GraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import {
   connectorForNode,
   isConnectorNodeExpansionLoaded,
@@ -30,7 +27,7 @@ export const findExpandableNodeIds = (
 };
 
 const nodeSourceId = (brain: GraphologyBrain, nodeId: string): string => {
-  const attrs = brain.graph.getNodeAttributes(nodeId) as BrainNodeAttributes | undefined;
+  const attrs = brain.graph.getNodeAttributes(nodeId);
   return (attrs?.properties?.sourceId as string | undefined) ?? attrs?.sourceId ?? "";
 };
 

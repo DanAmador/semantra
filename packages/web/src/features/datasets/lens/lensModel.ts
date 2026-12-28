@@ -163,7 +163,7 @@ export const readLensArrowId = (id: string): LensArrowKey | null => {
     return null;
   }
   if (!Array.isArray(parsed) || !parsed.every((part) => typeof part === "string")) return null;
-  const [tag, ...rest] = parsed as string[];
+  const [tag, ...rest] = parsed;
   if (tag === "relation" && rest.length === 5) {
     const [relation, fromSource, fromKey, toSource, toKey] = rest as [string, string, string, string, string];
     return {
@@ -321,8 +321,8 @@ const separate = (bodies: readonly Body[], scale: number): boolean => {
   let moved = false;
   for (let i = 0; i < bodies.length; i += 1) {
     for (let j = i + 1; j < bodies.length; j += 1) {
-      const a = bodies[i]!;
-      const b = bodies[j]!;
+      const a = bodies[i];
+      const b = bodies[j];
       if (a.fixed && b.fixed) continue;
       const min = apartBy(a, b, scale);
       const along = direction(a.kind, b.kind, i + j + 1);
@@ -361,8 +361,8 @@ const settle = (bodies: readonly Body[], frame: LensRect, scale: number) => {
     dy.fill(0);
     for (let i = 0; i < count; i += 1) {
       for (let j = i + 1; j < count; j += 1) {
-        const a = bodies[i]!;
-        const b = bodies[j]!;
+        const a = bodies[i];
+        const b = bodies[j];
         const along = direction(a.kind, b.kind, i + j + 1);
         if (along.distance >= range) continue;
         const distance = Math.max(along.distance, 1);
@@ -375,10 +375,10 @@ const settle = (bodies: readonly Body[], frame: LensRect, scale: number) => {
     }
     const heat = start * (1 - round / SETTLE_ROUNDS);
     for (let i = 0; i < count; i += 1) {
-      const body = bodies[i]!;
+      const body = bodies[i];
       if (body.fixed) continue;
-      const fx = dx[i]! + (body.seed.x - body.kind.x) * ANCHOR;
-      const fy = dy[i]! + (body.seed.y - body.kind.y) * ANCHOR;
+      const fx = dx[i] + (body.seed.x - body.kind.x) * ANCHOR;
+      const fy = dy[i] + (body.seed.y - body.kind.y) * ANCHOR;
       const length = Math.hypot(fx, fy);
       if (length > 1e-9) {
         const step = Math.min(length, heat);
@@ -521,7 +521,7 @@ const arrowsFor = (
   for (const loops of selfLoops.values()) {
     if (loops.length <= MAX_SELF_LOOPS) continue;
     const folds = [...loops].sort(byCountThenId);
-    const kind = folds[0]!.from;
+    const kind = folds[0].from;
     const meanings = new Set(folds.map((arrow) => arrow.meaning));
     const id = lensFoldId(kind);
     out.push({
@@ -530,7 +530,7 @@ const arrowsFor = (
       from: kind,
       to: kind,
       count: folds.reduce((sum, arrow) => sum + arrow.count, 0),
-      meaning: meanings.size === 1 ? folds[0]!.meaning : "unknown",
+      meaning: meanings.size === 1 ? folds[0].meaning : "unknown",
       folded: folds.length,
       folds,
     });
@@ -607,7 +607,7 @@ export const lensLayout = (input: LensInput): LensLayout => {
     tone: dataset.tone,
     kinds: entries.map(({ ref, nodeIds }, index): LensKind => {
       const seen = centroids.get(refId(ref));
-      const at = seen ? fitted(seen) : packedPosition(columns[column]!, index, entries.length, frame);
+      const at = seen ? fitted(seen) : packedPosition(columns[column], index, entries.length, frame);
       return {
         sourceId: ref.sourceId,
         key: ref.key,
@@ -675,7 +675,7 @@ export const lensMembers = (input: LensInputGraph): LensMembers => {
     const nodeIds = new Set<string>();
     const linkKeys: string[] = [];
     for (const at of indices) {
-      const link = input.links[at]!;
+      const link = input.links[at];
       nodeIds.add(link.source);
       nodeIds.add(link.target);
       if (link.key !== undefined) linkKeys.push(link.key);

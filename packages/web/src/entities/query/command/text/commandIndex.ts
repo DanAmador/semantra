@@ -351,7 +351,7 @@ export const selectedSource = (context: QueryTextContext) => {
   }
   // Edge selections are represented in the index, but v1 text commands only lower
   // selected node ids (applyEffect target support isn't active yet).
-  return parts.length === 0 ? byId([]) : parts[0]!;
+  return parts.length === 0 ? byId([]) : parts[0];
 };
 
 const entityFuseCache = new WeakMap<CommandEntity[], Fuse<CommandSearchDocument>>();

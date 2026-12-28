@@ -81,7 +81,7 @@ export const algorithmGraphOf = (input: GroupingGraphInput, scope: ReadonlySet<s
   const sorted = Float64Array.from(packed).sort();
   const pairs: number[] = [];
   for (let at = 0; at < sorted.length; at += 1) {
-    const pair = sorted[at]!;
+    const pair = sorted[at];
     if (at > 0 && pair === sorted[at - 1]) continue;
     pairs.push(Math.floor(pair / order), pair % order);
   }

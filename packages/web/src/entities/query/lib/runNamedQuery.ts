@@ -56,7 +56,7 @@ export const runWithConcurrency = async <T>(
       while (cursor < items.length) {
         const index = cursor;
         cursor += 1;
-        await run(items[index]!, index);
+        await run(items[index], index);
       }
     }
   );

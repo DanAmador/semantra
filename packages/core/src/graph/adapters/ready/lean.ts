@@ -121,8 +121,8 @@ const usesInDegrees = (graph: CompactGraph): Uint32Array => {
   const { in: incoming } = graph;
   for (let node = 0; node < graph.nodeCount; node += 1) {
     let uses = 0;
-    for (let slot = incoming.offsets[node]!; slot < incoming.offsets[node + 1]!; slot += 1) {
-      if (isUses[incoming.kinds[slot]!]) uses += 1;
+    for (let slot = incoming.offsets[node]; slot < incoming.offsets[node + 1]; slot += 1) {
+      if (isUses[incoming.kinds[slot]]) uses += 1;
     }
     counts[node] = uses;
   }
@@ -136,12 +136,12 @@ const usesInDegrees = (graph: CompactGraph): Uint32Array => {
 export const mostUsedDeclarations = (graph: CompactGraph, count: number = LEAN_PATH_DEFAULTS.skipMostUsed): number[] => {
   const counts = usesInDegrees(graph);
   const top: number[] = [];
-  const before = (a: number, b: number) => counts[a]! > counts[b]! || (counts[a] === counts[b] && a < b);
+  const before = (a: number, b: number) => counts[a] > counts[b] || (counts[a] === counts[b] && a < b);
   for (let node = 0; node < graph.nodeCount; node += 1) {
     if (counts[node] === 0) continue;
-    if (top.length === count && !before(node, top[top.length - 1]!)) continue;
+    if (top.length === count && !before(node, top[top.length - 1])) continue;
     let at = top.length;
-    while (at > 0 && before(node, top[at - 1]!)) at -= 1;
+    while (at > 0 && before(node, top[at - 1])) at -= 1;
     top.splice(at, 0, node);
     if (top.length > count) top.pop();
   }

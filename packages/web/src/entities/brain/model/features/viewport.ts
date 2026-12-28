@@ -39,7 +39,7 @@ export function viewportFeature(
     let hasPoint = false;
 
     core.graph.forEachNode((nodeId, attributes) => {
-      const nodeAttrs = attributes as BrainNodeAttributes;
+      const nodeAttrs = attributes;
       if (nodePredicate && !nodePredicate(nodeId, nodeAttrs)) {
         return;
       }
@@ -70,8 +70,8 @@ export function viewportFeature(
     for (const nodeId of nodeIds) {
       if (!core.graph.hasNode(nodeId)) continue;
 
-      const nodeAttrs = core.graph.getNodeAttributes(nodeId) as BrainNodeAttributes | undefined;
-      const nodeIsActive = (nodeAttrs?.active as boolean | undefined) ?? true;
+      const nodeAttrs = core.graph.getNodeAttributes(nodeId);
+      const nodeIsActive = (nodeAttrs?.active) ?? true;
       if (!nodeIsActive) {
         continue;
       }
@@ -85,18 +85,18 @@ export function viewportFeature(
       for (const edgeKey of connectedEdges) {
         if (!core.graph.hasEdge(edgeKey)) continue;
 
-        const edgeAttrs = core.graph.getEdgeAttributes(edgeKey) as BrainLinkAttributes | undefined;
-        const edgeIsActive = (edgeAttrs?.active as boolean | undefined) ?? true;
+        const edgeAttrs = core.graph.getEdgeAttributes(edgeKey);
+        const edgeIsActive = (edgeAttrs?.active) ?? true;
         if (!edgeIsActive) {
           continue;
         }
 
         const [sourceId, targetId] = core.graph.extremities(edgeKey);
-        const sourceAttrs = core.graph.getNodeAttributes(sourceId) as BrainNodeAttributes | undefined;
-        const targetAttrs = core.graph.getNodeAttributes(targetId) as BrainNodeAttributes | undefined;
+        const sourceAttrs = core.graph.getNodeAttributes(sourceId);
+        const targetAttrs = core.graph.getNodeAttributes(targetId);
 
-        const sourceIsActive = (sourceAttrs?.active as boolean | undefined) ?? true;
-        const targetIsActive = (targetAttrs?.active as boolean | undefined) ?? true;
+        const sourceIsActive = (sourceAttrs?.active) ?? true;
+        const targetIsActive = (targetAttrs?.active) ?? true;
 
         if (sourceIsActive && targetIsActive) {
           edgeKeys.add(edgeKey);
@@ -112,7 +112,7 @@ export function viewportFeature(
     attributes: Partial<BrainNodeAttributes>
   ) => {
     if (!core.graph.hasNode(nodeId)) return;
-    core.mutate.updateNode(nodeId, attributes as Partial<BrainNodeAttributes>);
+    core.mutate.updateNode(nodeId, attributes);
   };
 
   const updateEdgeAttributes = (
@@ -120,7 +120,7 @@ export function viewportFeature(
     attributes: Partial<BrainLinkAttributes>
   ) => {
     if (!core.graph.hasEdge(edgeKey)) return;
-    core.mutate.updateEdge(edgeKey, attributes as Partial<BrainLinkAttributes>);
+    core.mutate.updateEdge(edgeKey, attributes);
   };
 
   const updateEachNode = (
@@ -145,7 +145,7 @@ export function viewportFeature(
         if (!edgeKind) return attrs;
 
         const desiredActive = !inactiveLinkKinds.has(edgeKind);
-        const currentActive = (attrs.active as boolean | undefined) ?? true;
+        const currentActive = (attrs.active) ?? true;
         if (currentActive === desiredActive) return attrs;
 
         return { ...attrs, active: desiredActive };

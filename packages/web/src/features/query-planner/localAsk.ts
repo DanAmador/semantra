@@ -128,7 +128,7 @@ const connectedOutcome = (
 
 const aroundOutcome = (ends: NameCandidate[], context: PlanCompileContext): PlannerOutcome => {
   const names = ends.map((end) => end.label).join(" and ");
-  const inner: Selector = ends.length === 1 ? entity(ends[0]!) : { op: "or", of: ends.map(entity) };
+  const inner: Selector = ends.length === 1 ? entity(ends[0]) : { op: "or", of: ends.map(entity) };
   const plan: Plan = {
     label: `Around ${names}`,
     explanation: "",
@@ -171,10 +171,10 @@ export const planLocally = async (
   const ends = endsOf(prompt, context);
   if (ends.length === 0) return { message: "I could not find a node in this Scene with a name in your question." };
   if (kind === "connected" && ends.length >= 2) {
-    return { outcome: connectedOutcome(ends[0]!, ends[1]!, options.sceneRoute) };
+    return { outcome: connectedOutcome(ends[0], ends[1], options.sceneRoute) };
   }
   if (kind === "connected" && STRONG_CONNECTED.test(prompt) && !AROUND.test(prompt) && /\b(between|path|route|from)\b/i.test(prompt)) {
-    return { message: `Name two nodes to connect. I found only ${ends[0]!.label}.` };
+    return { message: `Name two nodes to connect. I found only ${ends[0].label}.` };
   }
   return { outcome: aroundOutcome(ends.slice(0, 2), context) };
 };

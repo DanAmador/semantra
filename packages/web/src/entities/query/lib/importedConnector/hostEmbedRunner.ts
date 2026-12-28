@@ -92,7 +92,7 @@ export const createHostEmbedRunner = (
       console.info("Semantra: Similar worker started.");
       // What a Worker that fails to load its script says is only in this event, which the task runner drops.
       worker.addEventListener?.("error", (event) => {
-        const { message, filename, lineno } = event as ErrorEvent;
+        const { message, filename, lineno } = event;
         console.warn("Semantra: Similar's worker reported an error.", message, filename, lineno);
       });
       worker.addEventListener?.("messageerror", () => console.warn("Semantra: Similar's worker sent a message the page could not read."));

@@ -163,8 +163,8 @@ export const embedVault = async (
           const vector = meanNormalised(embedded);
           dims = vector.length;
           vectors[note.path] = encodeInt8(vector);
-          madeHere.set(note.key, vectors[note.path]!);
-          options.onVectors?.([{ digest: note.digest, vector: vectors[note.path]!, passages: embedded.map(encodeInt8) }]);
+          madeHere.set(note.key, vectors[note.path]);
+          options.onVectors?.([{ digest: note.digest, vector: vectors[note.path], passages: embedded.map(encodeInt8) }]);
         } catch (error) {
           if (options.signal?.aborted) throw error;
           if (isWorkerStopped(error)) {
@@ -184,7 +184,7 @@ export const embedVault = async (
   if (Object.keys(vectors).length === 0) return null;
   // Every vector is this model's: the key names the model and dtype, so a cached vector of another
   // model is never hit. With nothing embedded this run, the dimensions are read off a cached one.
-  if (dims === 0) dims = atob(Object.values(vectors)[0]!).length;
+  if (dims === 0) dims = atob(Object.values(vectors)[0]).length;
   // Each note's text digest, so the Scene finds the words it remembered for it (`termDocs.ts`): hashes, never prose.
   const digests = Object.fromEntries(todo.filter((note) => vectors[note.path] !== undefined).map((note) => [note.path, note.digest]));
   return { model: MODEL.model, dtype: MODEL.dtype, dims, encoding: "int8-base64", vectors, digests };

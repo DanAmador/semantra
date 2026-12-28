@@ -319,7 +319,7 @@ const labelEntry = (id: string, ids: string[]): TransientQueryEntry => ({
 const edgeHoverEndpoints = (brain: GraphologyBrain): string[] => {
   const keys = useHoverStore.getState().hoveredEdgeKeys;
   if (keys.size === 0) return [];
-  return edgeEndsOf(brain, [...keys][0]!) ?? [];
+  return edgeEndsOf(brain, [...keys][0]) ?? [];
 };
 
 /**

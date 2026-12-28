@@ -30,7 +30,7 @@ export const fileFor = (root: string, request: string | { url: string }): string
   const address = typeof request === "string" ? request : request.url;
   const match = HUB_ADDRESS.exec(address);
   if (!match) return null;
-  const parts = [...match[1]!.split("/"), match[2]!, ...match[3]!.split("/")];
+  const parts = [...match[1].split("/"), match[2], ...match[3].split("/")];
   // The address comes from the library, but a path that leaves the cache folder is never followed.
   if (parts.some((part) => part === "" || part === "." || part === ".." || part.includes("\\") || part.includes("\0"))) return null;
   const file = join(root, "models", ...parts);

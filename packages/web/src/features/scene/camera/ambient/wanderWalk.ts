@@ -16,7 +16,7 @@ export interface TrailState {
 export const EMPTY_TRAIL: TrailState = { current: null, stack: [], visited: new Set() };
 
 const pick = <T,>(items: readonly T[], random: () => number): T =>
-  items[Math.min(items.length - 1, Math.floor(random() * items.length))]!;
+  items[Math.min(items.length - 1, Math.floor(random() * items.length))];
 
 /**
  * Trails: a depth-first walk. From the current node to a neighbour not visited yet; at a dead end,

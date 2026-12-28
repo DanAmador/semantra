@@ -163,7 +163,7 @@ export const timelineThresholds = (
   const values = [...distinct];
   const days = values.map(dayNumber);
   if (values.length > 0 && days.every((day) => day !== null)) {
-    const dated = dateThresholds(days as number[], max, fixedUnit, writtenCut);
+    const dated = dateThresholds(days, max, fixedUnit, writtenCut);
     if (dated) return { ...dated, bucketed: false };
   }
   const numbers = values.map(asNumber);
@@ -178,7 +178,7 @@ export const timelineThresholds = (
   if (values.length <= max) return { values, bucketed: false };
   const picked: string[] = [];
   for (let index = 1; index <= max; index++) {
-    picked.push(values[Math.ceil((index * values.length) / max) - 1]!);
+    picked.push(values[Math.ceil((index * values.length) / max) - 1]);
   }
   return { values: [...new Set(picked)], bucketed: true };
 };

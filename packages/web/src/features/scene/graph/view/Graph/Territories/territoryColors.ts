@@ -114,7 +114,7 @@ const toHex = (channels: readonly number[]): string =>
 
 const mixHex = (hex: string, toward: readonly number[], amount: number): string => {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return toHex(channels.map((c, i) => c + (toward[i]! - c) * amount));
+  return toHex(channels.map((c, i) => c + (toward[i] - c) * amount));
 };
 
 /**
@@ -124,7 +124,7 @@ const mixHex = (hex: string, toward: readonly number[], amount: number): string 
  */
 export const territoryColorHex = (hueIndex: number): string => {
   const size = TERRITORY_PALETTE.length;
-  const base = TERRITORY_PALETTE[((hueIndex % size) + size) % size]!;
+  const base = TERRITORY_PALETTE[((hueIndex % size) + size) % size];
   const tier = Math.floor(Math.max(0, hueIndex) / size);
   if (tier === 0) return base;
   const amount = Math.min(0.7, 0.3 * Math.ceil(tier / 2) - (tier % 2 === 0 ? 0.1 : 0));
@@ -154,8 +154,8 @@ const normalizeAdjacency = (adjacency: readonly (readonly number[])[]): Set<numb
   adjacency.forEach((neighbours, i) => {
     for (const j of neighbours) {
       if (!Number.isInteger(j) || j < 0 || j >= count || j === i) continue;
-      sets[i]!.add(j);
-      sets[j]!.add(i);
+      sets[i].add(j);
+      sets[j].add(i);
     }
   });
   return sets;
@@ -172,23 +172,23 @@ const smallestLastOrder = (sets: readonly Set<number>[]): number[] => {
   const degree = sets.map((set) => set.size);
   const maxDegree = degree.reduce((max, d) => Math.max(max, d), 0);
   const buckets = Array.from({ length: maxDegree + 1 }, () => new Set<number>());
-  degree.forEach((d, i) => buckets[d]!.add(i));
+  degree.forEach((d, i) => buckets[d].add(i));
   const removed = new Uint8Array(count);
   const order: number[] = [];
 
   for (let step = 0; step < count; step += 1) {
     let d = 0;
-    while (buckets[d]!.size === 0) d += 1;
+    while (buckets[d].size === 0) d += 1;
     let next = Number.POSITIVE_INFINITY;
-    for (const candidate of buckets[d]!) if (candidate < next) next = candidate;
-    buckets[d]!.delete(next);
+    for (const candidate of buckets[d]) if (candidate < next) next = candidate;
+    buckets[d].delete(next);
     removed[next] = 1;
     order.push(next);
-    for (const neighbour of sets[next]!) {
+    for (const neighbour of sets[next]) {
       if (removed[neighbour]) continue;
-      buckets[degree[neighbour]!]!.delete(neighbour);
-      degree[neighbour]! -= 1;
-      buckets[degree[neighbour]!]!.add(neighbour);
+      buckets[degree[neighbour]].delete(neighbour);
+      degree[neighbour] -= 1;
+      buckets[degree[neighbour]].add(neighbour);
     }
   }
   return order;
@@ -226,7 +226,7 @@ export const assignTerritoryHues = (
   const usage = new Array<number>(paletteSize).fill(0);
   const take = (group: number, hue: number) => {
     hues[group] = hue;
-    if (hue < paletteSize) usage[hue]! += 1;
+    if (hue < paletteSize) usage[hue] += 1;
   };
 
   // Keep what still fits, in index order (largest groups first).
@@ -235,7 +235,7 @@ export const assignTerritoryHues = (
       const previous = previousHues[group];
       if (previous === undefined || !Number.isInteger(previous) || previous < 0) continue;
       let clashes = false;
-      for (const neighbour of sets[group]!) {
+      for (const neighbour of sets[group]) {
         if (hues[neighbour] === previous) {
           clashes = true;
           break;
@@ -247,15 +247,15 @@ export const assignTerritoryHues = (
 
   const order = smallestLastOrder(sets);
   for (let k = order.length - 1; k >= 0; k -= 1) {
-    const group = order[k]!;
-    if (hues[group]! >= 0) continue;
+    const group = order[k];
+    if (hues[group] >= 0) continue;
     const taken = new Set<number>();
-    for (const neighbour of sets[group]!) if (hues[neighbour]! >= 0) taken.add(hues[neighbour]!);
+    for (const neighbour of sets[group]) if (hues[neighbour] >= 0) taken.add(hues[neighbour]);
 
     let pick = -1;
     for (let hue = 0; hue < paletteSize; hue += 1) {
       if (taken.has(hue)) continue;
-      if (pick === -1 || usage[hue]! < usage[pick]!) pick = hue;
+      if (pick === -1 || usage[hue] < usage[pick]) pick = hue;
     }
     if (pick === -1) {
       pick = paletteSize;

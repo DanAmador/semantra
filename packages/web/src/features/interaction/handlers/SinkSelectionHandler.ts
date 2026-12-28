@@ -1,4 +1,4 @@
-import type { AllIntents, SelectEndIntent } from "@/features/interaction/intents";
+import type { AllIntents } from "@/features/interaction/intents";
 import type { InteractionHandler } from "@/features/interaction/InteractionRegistry";
 import type { SelectedSinkTarget } from "@/features/interaction/state/sinkSelectionStore";
 
@@ -31,7 +31,7 @@ export class SinkSelectionHandler implements InteractionHandler {
     const sinkSelectionState = this.getSinkSelectionState();
     const sinkSelectionActions = this.getSinkSelectionActions();
 
-    const selectIntent = intent as SelectEndIntent;
+    const selectIntent = intent;
     const target = selectIntent.target;
 
     if (target.type === "gravitySink" && target.id) {

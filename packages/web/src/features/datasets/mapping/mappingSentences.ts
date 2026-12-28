@@ -105,7 +105,7 @@ export const fillSentence = (template: string, slots: Readonly<Record<string, Se
   let at = 0;
   for (const match of template.matchAll(/\{(\w+)\}/g)) {
     parts.push(text(template.slice(at, match.index)));
-    const name = match[1]!;
+    const name = match[1];
     const value = Object.hasOwn(slots, name) ? slots[name] : undefined;
     if (value === undefined) parts.push(text(match[0]));
     else if (Array.isArray(value)) parts.push(...(value as readonly Segment[]));

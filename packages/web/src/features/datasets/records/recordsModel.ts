@@ -447,7 +447,7 @@ export const rowSearch = (rows: readonly RecordRow[], columns: readonly RecordCo
       foldForSearch(columns.map((column) => searchText(cellValue(row, column))).join("\u0001")),
     );
     const texts = haystacks;
-    return rows.filter((_, index) => texts[index]!.includes(needle));
+    return rows.filter((_, index) => texts[index].includes(needle));
   }) as RowSearch;
   search.columnMatching = (row, candidates, text) => {
     const needle = foldForSearch(text.trim());

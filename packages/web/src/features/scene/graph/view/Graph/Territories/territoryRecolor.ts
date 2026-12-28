@@ -81,7 +81,7 @@ const regionColors = (
   fixedColorOfUnit?: readonly (string | null)[],
 ): string[] =>
   Array.from({ length: regionCount }, (_unused, region) => {
-    const unit = unitOfGroup ? unitOfGroup[region]! : region;
+    const unit = unitOfGroup ? unitOfGroup[region] : region;
     const base = fixedColorOfUnit?.[unit] ?? territoryColorHex(unitHues[unit] ?? 0);
     return territoryShadeHex(base, shadeOfGroup?.[region] ?? 0);
   });
@@ -102,8 +102,8 @@ const unitAdjacency = (
     for (const other of neighbours) {
       const b = unitOfGroup[other];
       if (b === undefined || b < 0 || b >= unitCount || a === b) continue;
-      sets[a]!.add(b);
-      sets[b]!.add(a);
+      sets[a].add(b);
+      sets[b].add(a);
     }
   });
   return sets.map((set) => [...set].sort((x, y) => x - y));
@@ -163,7 +163,7 @@ function* recolorSteps(snapshot: RecolorSnapshot): Generator<void, RecolorResult
     groupKeys.map((key) => snapshot.previousHueByKey.get(key)),
   );
   const hueByKey = new Map<string, number>();
-  groupKeys.forEach((key, unit) => hueByKey.set(key, hues[unit]!));
+  groupKeys.forEach((key, unit) => hueByKey.set(key, hues[unit]));
   const colors = regionColors(hues, regionCount, unitOfGroup, shadeOfGroup, fixedColorOfUnit);
   return { hues, hueByKey, colors, linearColors: colors.map((hex) => new Color(hex)) };
 }

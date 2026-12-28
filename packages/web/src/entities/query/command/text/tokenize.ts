@@ -119,7 +119,7 @@ export const tokenize = (input: string): GrammarToken[] => {
         text: ref[0],
         start: pos,
         end,
-        value: ref[1]!,
+        value: ref[1],
       });
       pos = end;
       continue;
@@ -134,8 +134,8 @@ export const tokenize = (input: string): GrammarToken[] => {
         text: prefixed[0],
         start: pos,
         end,
-        key: prefixed[1]!.toLowerCase(),
-        value: unquote(prefixed[2]!),
+        key: prefixed[1].toLowerCase(),
+        value: unquote(prefixed[2]),
       });
       pos = end;
       continue;
@@ -150,7 +150,7 @@ export const tokenize = (input: string): GrammarToken[] => {
         text: depth[0],
         start: pos,
         end,
-        value: depth[1]!,
+        value: depth[1],
       });
       pos = end;
       continue;
@@ -183,7 +183,7 @@ export const tokenize = (input: string): GrammarToken[] => {
         text: operator[0],
         start: pos,
         end,
-        value: operator[1]!.toLowerCase(),
+        value: operator[1].toLowerCase(),
       });
       pos = end;
       continue;
@@ -300,7 +300,7 @@ export const foldNeighborCluster = (
   tokens: GrammarToken[],
   i: number
 ): NeighborCluster => {
-  const token = tokens[i]!;
+  const token = tokens[i];
   let depth = 1;
   let direction = "both";
   let start = token.start;
@@ -311,13 +311,13 @@ export const foldNeighborCluster = (
   const prevDepth = depthFromToken(prev);
   if (prevDepth !== null) {
     depth = prevDepth;
-    start = prev!.start;
+    start = prev.start;
   }
 
   // Trailing params: `+2 neighbor out`, `neighbor depth:2 dir:in`.
   let j = i + 1;
   while (j < tokens.length) {
-    const next = tokens[j]!;
+    const next = tokens[j];
     const nextDepth = depthFromToken(next);
     const nextDir = directionFromToken(next);
     if (nextDepth !== null) {

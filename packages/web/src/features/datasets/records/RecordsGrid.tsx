@@ -274,7 +274,7 @@ const Offer = ({ row, status, onShow }: { row: RecordRow; status: RowSceneStatus
     case "shown":
       return button(RECORDS_COPY.show, showName);
     case "folded": {
-      const group = status.groups.length === 1 ? status.groups[0]!.group : null;
+      const group = status.groups.length === 1 ? status.groups[0].group : null;
       return (
         <span data-offer="folded" className="block">
           {button(RECORDS_COPY.show, showName)}
@@ -367,7 +367,7 @@ export const RecordsGrid = ({
   const widths = useMemo(() => {
     const natural = columnWidths(columns, tableRows, compact);
     if (viewWidth > 0 && natural.length > 1) {
-      natural[0] = Math.min(natural[0]!, Math.max(PINNED_MIN_WIDTH, Math.round(viewWidth * PINNED_MAX_SHARE)));
+      natural[0] = Math.min(natural[0], Math.max(PINNED_MIN_WIDTH, Math.round(viewWidth * PINNED_MAX_SHARE)));
     }
     return natural;
   }, [columns, tableRows, compact, viewWidth]);
@@ -425,7 +425,7 @@ export const RecordsGrid = ({
       return;
     }
     const next = Math.min(rows.length - 1, index);
-    setActive((current) => ({ header: false, rowId: rows[next]!.id, column: current.column }));
+    setActive((current) => ({ header: false, rowId: rows[next].id, column: current.column }));
     reveal(next);
   };
 
@@ -436,10 +436,10 @@ export const RecordsGrid = ({
     const scroller = scrollRef.current;
     if (!scroller || next === 0) return;
     const left = widths.slice(0, next).reduce((sum, width) => sum + width, 0);
-    const pinned = widths[0]!;
+    const pinned = widths[0];
     if (left - pinned < scroller.scrollLeft) scroller.scrollLeft = left - pinned;
-    else if (left + widths[next]! > scroller.scrollLeft + scroller.clientWidth) {
-      scroller.scrollLeft = left + widths[next]! - scroller.clientWidth;
+    else if (left + widths[next] > scroller.scrollLeft + scroller.clientWidth) {
+      scroller.scrollLeft = left + widths[next] - scroller.clientWidth;
     }
   };
 
@@ -459,7 +459,7 @@ export const RecordsGrid = ({
   };
   const sortBy = (index: number) => {
     setActive((current) => ({ header: true, rowId: current.rowId, column: index }));
-    onSort(columns[index]!.id);
+    onSort(columns[index].id);
     scrollRef.current?.focus({ preventScroll: true });
   };
 

@@ -29,7 +29,6 @@ import { useGraphVisualRuntime } from "@/features/scene/graph/runtime/GraphVisua
 import { useGraphVisualStyleStore } from "@/features/scene/graph/style/graphVisualStyleStore";
 import { lookedNodeStyle } from "@/features/scene/graph/style/sceneLook";
 import type { NodeObject } from "@/shared/types/graphData";
-import type { GraphVisualState } from "@/shared/types/visualState";
 
 interface GraphFrameSyncProps {
   nodeApiRef: MutableRefObject<NodeGeometryApi | null>;
@@ -100,7 +99,7 @@ export const GraphFrameSync = ({
         labelScale,
         // A stop of a shown path wears the signal ring (#236).
         ring: accumulator.isNodePathStop(nodeId) ? 1 : 0,
-        state: state as GraphVisualState,
+        state: state,
       };
     },
     [accumulatorRef]
@@ -128,8 +127,8 @@ export const GraphFrameSync = ({
 
       // Projection dim/hide arrives through the endpoints' brain attributes (main
       // derivation pass); no focus-store branch here.
-      const sourceHidden = (sourceAttrs?.active as boolean | undefined) === false;
-      const targetHidden = (targetAttrs?.active as boolean | undefined) === false;
+      const sourceHidden = (sourceAttrs?.active) === false;
+      const targetHidden = (targetAttrs?.active) === false;
       const isHidden = sourceHidden || targetHidden;
 
       // Path-gesture dim arrives through the endpoints' brain `isDimmed` attribute too.
@@ -189,12 +188,8 @@ export const GraphFrameSync = ({
       const graph = brain.graph;
       graph.forEachEdge((edgeKey, rawAttrs, source, target) => {
         const attrs = rawAttrs as unknown as Record<string, unknown>;
-        const sourceAttrs = graph.getNodeAttributes(source) as
-          | Record<string, unknown>
-          | undefined;
-        const targetAttrs = graph.getNodeAttributes(target) as
-          | Record<string, unknown>
-          | undefined;
+        const sourceAttrs = graph.getNodeAttributes(source);
+        const targetAttrs = graph.getNodeAttributes(target);
         const endpointHidden =
           sourceAttrs?.active === false || targetAttrs?.active === false;
         const endpointDimmed =

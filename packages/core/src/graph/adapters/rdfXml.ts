@@ -76,7 +76,7 @@ const decode = (text: string, entities: ReadonlyMap<string, string>): string =>
 const declaredEntities = (doctype: string): Map<string, string> => {
   const entities = new Map<string, string>();
   for (const match of doctype.matchAll(/<!ENTITY\s+([A-Za-z_][\w.-]*)\s+(?:"([^"]*)"|'([^']*)')\s*>/g)) {
-    entities.set(match[1]!, match[2] ?? match[3] ?? "");
+    entities.set(match[1], match[2] ?? match[3] ?? "");
   }
   // An entity's value may name an entity declared before it.
   for (const [name, value] of entities) entities.set(name, decode(value, entities));
@@ -106,7 +106,7 @@ const readTag = (body: string, entities: ReadonlyMap<string, string>): OpenTag =
   const qname = /^[^\s/>]+/.exec(inner)?.[0] ?? "";
   const attrs: [string, string][] = [];
   for (const match of inner.slice(qname.length).matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
-    attrs.push([match[1]!, decode(match[2] ?? match[3] ?? "", entities)]);
+    attrs.push([match[1], decode(match[2] ?? match[3] ?? "", entities)]);
   }
   return { qname, attrs, selfClosing };
 };
@@ -223,7 +223,7 @@ const parseXml = (source: string, documentBase: string): XmlElement => {
       at = end + 1;
     }
   }
-  if (stack.length > 0) throw new RdfParseError(`The file ends before <${stack[stack.length - 1]!.qname}> is closed.`);
+  if (stack.length > 0) throw new RdfParseError(`The file ends before <${stack[stack.length - 1].qname}> is closed.`);
   if (!root) throw new RdfParseError("The file has no XML in it.");
   return root;
 };
@@ -309,7 +309,7 @@ export const parseRdfXml = (text: string, baseIri = ""): RdfTriple[] => {
       return;
     }
     if (children.length > 0) {
-      triples.push({ subject, predicate, object: nodeElement(children[0]!) });
+      triples.push({ subject, predicate, object: nodeElement(children[0]) });
       return;
     }
     const resource = element.attrs.get(`${RDF}resource`);

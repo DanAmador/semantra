@@ -80,7 +80,7 @@ export const matchReadyMapping = (
 ): { ready: ReadyMapping; files: GraphFile[] } | null => {
   for (const candidate of ready) {
     if (candidate.shape.length !== files.length) continue;
-    const order = orders(files).find((ordered) => ordered.every((file, index) => fits(file.json, candidate.shape[index]!)));
+    const order = orders(files).find((ordered) => ordered.every((file, index) => fits(file.json, candidate.shape[index])));
     if (order) return { ready: candidate, files: order };
   }
   return null;

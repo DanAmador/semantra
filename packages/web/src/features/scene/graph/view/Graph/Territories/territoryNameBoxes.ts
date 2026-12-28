@@ -27,7 +27,7 @@ export const useTerritoryNameBoxesStore = create<TerritoryNameBoxState>(() => ({
 const sameBoxes = (a: readonly TerritoryNameBox[], b: readonly TerritoryNameBox[]): boolean =>
   a.length === b.length &&
   a.every((box, index) => {
-    const other = b[index]!;
+    const other = b[index];
     return box.x0 === other.x0 && box.x1 === other.x1 && box.y0 === other.y0 && box.y1 === other.y1;
   });
 

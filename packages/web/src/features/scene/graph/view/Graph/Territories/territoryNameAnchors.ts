@@ -42,8 +42,8 @@ export const measureNameAnchors = ({
 }: NameAnchorInput): Float32Array => {
   const anchors = new Float32Array(groupCount * NAME_ANCHOR_STRIDE);
   const groupOf = (slot: number): number => {
-    const region = groupOfSlot[slot]!;
-    if (!(region >= 0) || !seedsTerritory(positions[slot * POSITION_STRIDE + 3]!, slotKeeps?.[slot] === 1)) return -1;
+    const region = groupOfSlot[slot];
+    if (!(region >= 0) || !seedsTerritory(positions[slot * POSITION_STRIDE + 3], slotKeeps?.[slot] === 1)) return -1;
     const group = remap ? (remap[region] ?? -1) : region;
     return group >= 0 && group < groupCount ? group : -1;
   };
@@ -53,14 +53,14 @@ export const measureNameAnchors = ({
     if (group < 0) continue;
     const o = slot * POSITION_STRIDE;
     const a = group * NAME_ANCHOR_STRIDE;
-    anchors[a] += positions[o]!;
-    anchors[a + 1] += positions[o + 1]!;
-    anchors[a + 2] += positions[o + 2]!;
+    anchors[a] += positions[o];
+    anchors[a + 1] += positions[o + 1];
+    anchors[a + 2] += positions[o + 2];
     anchors[a + 4] += 1;
   }
   for (let group = 0; group < groupCount; group += 1) {
     const a = group * NAME_ANCHOR_STRIDE;
-    const count = anchors[a + 4]!;
+    const count = anchors[a + 4];
     if (count > 0) {
       anchors[a] /= count;
       anchors[a + 1] /= count;
@@ -74,14 +74,14 @@ export const measureNameAnchors = ({
     if (group < 0) continue;
     const o = slot * POSITION_STRIDE;
     const a = group * NAME_ANCHOR_STRIDE;
-    distances[group]!.push(
-      Math.hypot(positions[o]! - anchors[a]!, positions[o + 1]! - anchors[a + 1]!, positions[o + 2]! - anchors[a + 2]!),
+    distances[group].push(
+      Math.hypot(positions[o] - anchors[a], positions[o + 1] - anchors[a + 1], positions[o + 2] - anchors[a + 2]),
     );
   }
   distances.forEach((list, group) => {
     if (list.length === 0) return;
     list.sort((x, y) => x - y);
-    const spread = list[Math.min(list.length - 1, Math.floor(list.length * SPREAD_PERCENTILE))]!;
+    const spread = list[Math.min(list.length - 1, Math.floor(list.length * SPREAD_PERCENTILE))];
     anchors[group * NAME_ANCHOR_STRIDE + 3] = spread + pad;
   });
   return anchors;
@@ -112,19 +112,19 @@ export const projectNameAnchor = (
   out?: ScreenAnchor,
 ): ScreenAnchor | null => {
   const a = group * NAME_ANCHOR_STRIDE;
-  if (!(anchors[a + 4]! > 0)) return null;
-  const x = anchors[a]!;
-  const y = anchors[a + 1]!;
-  const z = anchors[a + 2]!;
+  if (!(anchors[a + 4] > 0)) return null;
+  const x = anchors[a];
+  const y = anchors[a + 1];
+  const z = anchors[a + 2];
   const e = viewProjection;
-  const w = e[3]! * x + e[7]! * y + e[11]! * z + e[15]!;
+  const w = e[3] * x + e[7] * y + e[11] * z + e[15];
   if (w <= MIN_CLIP_W) return null;
-  const ndcX = (e[0]! * x + e[4]! * y + e[8]! * z + e[12]!) / w;
-  const ndcY = (e[1]! * x + e[5]! * y + e[9]! * z + e[13]!) / w;
+  const ndcX = (e[0] * x + e[4] * y + e[8] * z + e[12]) / w;
+  const ndcY = (e[1] * x + e[5] * y + e[9] * z + e[13]) / w;
   const target = out ?? { x: 0, y: 0, radius: 0 };
   target.x = (ndcX * 0.5 + 0.5) * viewport.width;
   target.y = (0.5 - ndcY * 0.5) * viewport.height;
-  target.radius = (anchors[a + 3]! * projectionScaleY * viewport.height) / (2 * w);
+  target.radius = (anchors[a + 3] * projectionScaleY * viewport.height) / (2 * w);
   return target;
 };
 
@@ -177,7 +177,7 @@ export const nameCandidatesFor = (
       key: entry.key,
       text: entry.text,
       tier: entry.tier,
-      count: source[index * NAME_ANCHOR_STRIDE + 4]!,
+      count: source[index * NAME_ANCHOR_STRIDE + 4],
       x: spot.x,
       y: spot.y,
       radius: spot.radius,
@@ -202,10 +202,10 @@ const REST_TOLERANCE = 2e-4;
  * Rotation terms compare absolutely; translation terms relative to the camera's distance.
  */
 export const viewsClose = (a: ArrayLike<number>, b: ArrayLike<number>, tolerance = REST_TOLERANCE): boolean => {
-  const distance = Math.max(1, Math.hypot(a[12]!, a[13]!, a[14]!));
+  const distance = Math.max(1, Math.hypot(a[12], a[13], a[14]));
   for (let i = 0; i < 16; i += 1) {
-    const scale = i === 12 || i === 13 || i === 14 ? distance : Math.max(1, Math.abs(a[i]!));
-    if (Math.abs(a[i]! - b[i]!) > tolerance * scale) return false;
+    const scale = i === 12 || i === 13 || i === 14 ? distance : Math.max(1, Math.abs(a[i]));
+    if (Math.abs(a[i] - b[i]) > tolerance * scale) return false;
   }
   return true;
 };

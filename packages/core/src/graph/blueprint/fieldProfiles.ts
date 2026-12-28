@@ -120,7 +120,7 @@ const pathStart = (value: string): string | null => {
     // `https://x` has an empty segment: a web address, not a path.
     if (segment.length === 0) return null;
   }
-  return segments[0]!;
+  return segments[0];
 };
 
 const bump = (counts: Map<string, number>, key: string): void => {
@@ -196,7 +196,7 @@ const dominantType = (tally: FieldTally): FieldType => {
   for (let index = 1; index < TYPE_ORDER.length; index += 1) {
     if ((tally.typeCounts[index] ?? 0) > (tally.typeCounts[best] ?? 0)) best = index;
   }
-  return TYPE_ORDER[best]!;
+  return TYPE_ORDER[best];
 };
 
 /** The kind most hits point at; ties go to the name that sorts first. */

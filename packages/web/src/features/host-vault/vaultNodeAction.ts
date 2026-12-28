@@ -64,7 +64,7 @@ export const openNoteOnModClick = (
   const host = getHost();
   if (!host.openNote || keys.shift || !(onApple() ? keys.meta : keys.ctrl)) return false;
   const { brain } = useGraphStore.getState();
-  const type = brain.graph.hasNode(nodeId) ? (brain.graph.getNodeAttribute(nodeId, "type") as string | undefined) : undefined;
+  const type = brain.graph.hasNode(nodeId) ? (brain.graph.getNodeAttribute(nodeId, "type")) : undefined;
   const path = vaultNodePath(nodeId);
   if (path === null || vaultNodeActionKind(nodeId, type) !== "open-note" || foldHubOf(brain, nodeId)) return false;
   openVaultPath(host, path, new MouseEvent("click", { ctrlKey: keys.ctrl, altKey: keys.alt, metaKey: keys.meta }));

@@ -684,9 +684,9 @@ export class BatchedEdgesMaterial extends ShaderMaterial {
     const source = attribute.array as Float32Array;
     const count = Math.min(attribute.count, size * size);
     for (let slot = 0; slot < count; slot += 1) {
-      const r = source[slot * 3]!;
-      const g = source[slot * 3 + 1]!;
-      const b = source[slot * 3 + 2]!;
+      const r = source[slot * 3];
+      const g = source[slot * 3 + 1];
+      const b = source[slot * 3 + 2];
       data[slot * 4] = r;
       data[slot * 4 + 1] = g;
       data[slot * 4 + 2] = b;

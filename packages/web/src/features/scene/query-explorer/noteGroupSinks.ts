@@ -74,7 +74,7 @@ const layOutByMeaning = (groups: readonly { id: string; center: Float32Array }[]
   const placed = [...settled.values()];
   let closest = Infinity;
   for (let i = 0; i < placed.length; i += 1) {
-    for (let j = i + 1; j < placed.length; j += 1) closest = Math.min(closest, distance(placed[i]!, placed[j]!));
+    for (let j = i + 1; j < placed.length; j += 1) closest = Math.min(closest, distance(placed[i], placed[j]));
   }
   const scale = Math.max(1, (2 * radius * SINK_GAP) / closest);
   return new Map(

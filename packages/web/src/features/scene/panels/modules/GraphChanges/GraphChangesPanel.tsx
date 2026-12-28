@@ -151,7 +151,7 @@ export const GraphChangesPanel = ({ panelId: _panelId }: FloatingPanelProps) => 
         id: `${entityType}-${payload.key}-${Date.now()}-${Math.random()}`,
         entityType,
         key: payload.key,
-        changeType: payload.type as GraphChange["changeType"],
+        changeType: payload.type,
         changedAttributes: names,
         attributeValues: values,
         timestamp: Date.now(),

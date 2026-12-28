@@ -23,8 +23,8 @@ const fromPath = (path: string, deeper: boolean): { owner: string; repo: string 
   const parts = path.split("/").filter((part) => part !== "");
   // A bare `owner/repo` is exactly two parts; a GitHub page may go deeper (a branch, a pull).
   if (parts.length < 2 || (!deeper && parts.length !== 2)) return null;
-  const owner = parts[0]!;
-  const repo = parts[1]!.replace(/\.git$/i, "");
+  const owner = parts[0];
+  const repo = parts[1].replace(/\.git$/i, "");
   if (!OWNER.test(owner) || !NAME.test(repo) || repo === "." || repo === "..") return null;
   return { owner, repo };
 };
@@ -36,8 +36,8 @@ export const parseRepositoryAddress = (text: string): RepositoryAddress => {
   // The SSH clone address: `git@host:owner/repo.git`.
   const scp = /^[\w.-]+@([\w.-]+):(.+)$/.exec(address);
   if (scp) {
-    if (!GITHUB_HOSTS.has(scp[1]!.toLowerCase())) return { problem: "not-github" };
-    return fromPath(scp[2]!, false) ?? { problem: "not-a-repository" };
+    if (!GITHUB_HOSTS.has(scp[1].toLowerCase())) return { problem: "not-github" };
+    return fromPath(scp[2], false) ?? { problem: "not-a-repository" };
   }
 
   // A URL, with or without its scheme (`github.com/owner/repo`).

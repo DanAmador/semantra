@@ -127,12 +127,12 @@ const readBandsPhrase = (tokens: readonly KeyToken[]): { bands: GroupingBands | 
   const words = tokens.map((token) => (token.quoted ? "\u0000" : token.text.toLowerCase()));
   if (words[0] !== "in") return { bands: null, problem: MESSAGES.oneWordPerKey };
   const bandWord = words.at(-1);
-  const method = words.length === 4 ? BAND_METHOD_WORDS[words[2]!] : undefined;
+  const method = words.length === 4 ? BAND_METHOD_WORDS[words[2]] : undefined;
   if ((words.length !== 3 && words.length !== 4) || (bandWord !== "bands" && bandWord !== "band") || (words.length === 4 && !method)) {
     return { bands: null, problem: MESSAGES.bandsShape };
   }
   const count = Number(words[1]);
-  if (!/^\d+$/.test(words[1]!)) return { bands: null, problem: MESSAGES.bandsShape };
+  if (!/^\d+$/.test(words[1])) return { bands: null, problem: MESSAGES.bandsShape };
   if (!isBandCount(count)) return { bands: null, problem: MESSAGES.bandCount };
   return { bands: { count, ...(method === "equal-counts" ? { method } : {}) }, problem: null };
 };
@@ -170,12 +170,12 @@ const splitKeys = (text: string): KeyToken[][] => {
   const keys: KeyToken[][] = [[]];
   for (const match of text.matchAll(TOKEN_RE)) {
     const quoted = match[1] !== undefined;
-    const tokenText = quoted ? match[1]! : match[2]!;
+    const tokenText = quoted ? match[1] : match[2];
     if (!quoted && tokenText.toLowerCase() === "then") {
       keys.push([]);
       continue;
     }
-    keys[keys.length - 1]!.push({ text: tokenText, quoted });
+    keys[keys.length - 1].push({ text: tokenText, quoted });
   }
   return keys;
 };
@@ -195,7 +195,7 @@ const wordLength = (tokens: readonly KeyToken[], words: readonly string[]): numb
   for (const word of words) {
     const parts = word.toLowerCase().split(" ");
     if (parts.length <= longest || parts.length > tokens.length) continue;
-    if (parts.every((part, index) => !tokens[index]!.quoted && tokens[index]!.text.toLowerCase() === part)) longest = parts.length;
+    if (parts.every((part, index) => !tokens[index].quoted && tokens[index].text.toLowerCase() === part)) longest = parts.length;
   }
   return longest;
 };
@@ -258,7 +258,7 @@ export const parseGroupingText = (text: string, options: GroupingTextOptions = {
     return { steps: null, ...(typing ? { bands: null, problem: null } : phrase) };
   });
   const wordTokens = keyTokens.map((tokens, index) =>
-    phrases[index]!.bands || phrases[index]!.steps ? tokens.slice(0, lengths[index]) : tokens
+    phrases[index].bands || phrases[index].steps ? tokens.slice(0, lengths[index]) : tokens
   );
   const keyWords = wordTokens.map((tokens) => tokens.map((token) => token.text).join(" ").trim());
   const quotedKeys = wordTokens.map((tokens) => tokens.some((token) => token.quoted));
@@ -267,7 +267,7 @@ export const parseGroupingText = (text: string, options: GroupingTextOptions = {
     return { ...(scope ? { scope } : {}), hasBy: true, tail: "", keyWords: [], diagnostics };
   }
   keyTokens.forEach((tokens, index) => {
-    const problem = phrases[index]!.problem;
+    const problem = phrases[index].problem;
     if (tokens.length === 0) {
       diagnostics.push(error(index === 0 ? MESSAGES.keyAfterBy : MESSAGES.keyAfterThen));
     } else if (problem !== null) {

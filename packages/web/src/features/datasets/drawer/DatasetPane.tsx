@@ -60,7 +60,7 @@ export const DatasetPane = ({
   // after the drawer closed and opened again (#202).
   const picked = useRecordsViewStore((state) => state.views[row.sourceId]?.paneTab ?? null);
   const setPicked = (id: string) => useRecordsViewStore.getState().pickPaneTab(row.sourceId, id);
-  const tab = tabs.find((candidate) => candidate.id === picked) ?? tabs[0]!;
+  const tab = tabs.find((candidate) => candidate.id === picked) ?? tabs[0];
   const panelId = useId();
   const drop = useDatasetRowDrop(row);
   return (

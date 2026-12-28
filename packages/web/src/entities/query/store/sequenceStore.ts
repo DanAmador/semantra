@@ -304,7 +304,7 @@ export const useSequenceStore = create<SequenceStoreState>((set) => ({
       if (targetIndex < 0 || targetIndex >= sequence.blocks.length) return {};
 
       const blocks = [...sequence.blocks];
-      const moved = blocks[index]!;
+      const moved = blocks[index];
       blocks[index] = blocks[targetIndex]!;
       blocks[targetIndex] = moved;
 
@@ -332,7 +332,7 @@ export const useSequenceStore = create<SequenceStoreState>((set) => ({
     set((state) => {
       const index = state.sequences.findIndex((s) => s.id === sequenceId);
       if (index === -1) return {};
-      const previous = state.sequences[index]!;
+      const previous = state.sequences[index];
 
       const sequences =
         next === null

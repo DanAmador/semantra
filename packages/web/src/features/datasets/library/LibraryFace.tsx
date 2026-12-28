@@ -188,7 +188,7 @@ export const LibraryFace = ({
     groups
       .flatMap((group) => group.entries)
       .filter((entry) => entry.type === "connector")
-      .map((entry, index) => [entry.id, datasetTone(CONNECTOR_TONES[index % CONNECTOR_TONES.length]!)]),
+      .map((entry, index) => [entry.id, datasetTone(CONNECTOR_TONES[index % CONNECTOR_TONES.length])]),
   );
   return (
     <div ref={rootRef} data-library="" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-2.5 pb-3 pt-2.5">

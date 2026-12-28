@@ -71,6 +71,6 @@ export const outlineGroupLabel = (
   if (!path || path.length === 0) return null;
   const labelOf = new Map(outline.groups.map((group) => [group.id, group.label]));
   const labels = path.map((groupId) => labelOf.get(groupId) ?? groupId);
-  return { label: labels[labels.length - 1]!, path: labels.join(" / ") };
+  return { label: labels[labels.length - 1], path: labels.join(" / ") };
 };
 
