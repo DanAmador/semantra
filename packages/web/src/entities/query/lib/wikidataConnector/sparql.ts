@@ -45,6 +45,10 @@ export interface SparqlResultsJson {
  * stays human-parseable. Values flow through `asString`, which already handles the
  * `{ value }` cell shape.
  */
+/** The rows of a SPARQL answer. */
+export const readSparqlRows = async (response: Response): Promise<SparqlRow[]> =>
+  simplifyBindings((await response.json()) as SparqlResultsJson);
+
 export const simplifyBindings = (raw: SparqlResultsJson): SparqlRow[] =>
   (raw.results?.bindings ?? []).map((binding) => {
     const row: SparqlRow = {};

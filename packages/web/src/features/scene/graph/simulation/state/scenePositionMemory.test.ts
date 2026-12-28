@@ -50,7 +50,7 @@ describe("position memory in simulationCreate (#75)", () => {
   beforeEach(() => {
     useGraphStore.setState({ brain: createGraphologyBrain() });
     useSimulationStore.setState({
-      simulation: null,
+      
       nodeLookup: new Map(),
       simulationVersion: 0,
       simulationLayout: null,
@@ -152,7 +152,7 @@ describe("held nodes in simulationCreate (#109)", () => {
   beforeEach(() => {
     useGraphStore.setState({ brain: createGraphologyBrain() });
     useSimulationStore.setState({
-      simulation: null,
+      
       nodeLookup: new Map(),
       simulationVersion: 0,
       simulationLayout: null,

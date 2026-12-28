@@ -1,6 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { BufferGeometry, InstancedMesh, Scene } from "three";
+import { BufferGeometry, InstancedMesh, Scene, type Vector2 } from "three";
 
 import {
   InstancedNodesPickingMaterial,
@@ -114,7 +114,7 @@ export const useNodeGpuPicking = () => {
     pickingMesh.matrix.copy(realMesh.matrixWorld);
     pickingMesh.matrixWorldNeedsUpdate = true;
     // The id buffer is the canvas's size: the pass measures each pixel's distance to a node's centre in it.
-    pickingMaterial.uniforms.uViewport.value.set(size.width, size.height);
+    (pickingMaterial.uniforms.uViewport.value as Vector2).set(size.width, size.height);
     // A finger only picks here while it draws a path (`hoverPickingKit`): give it a fingertip.
     pickingMaterial.uniforms.uPickFloorPx.value = NODE_PICK_FLOOR_PX[getPointerCapability()];
 

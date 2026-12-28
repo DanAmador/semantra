@@ -1,11 +1,12 @@
 import { liveGroupingLine } from "@/entities/query/command/groupingCommands";
-import { isNoteGroupsQuery } from "@/entities/query/model/noteGroups";
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
+import { isNoteGroupsQuery } from "@/entities/query/model/noteGroups";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { frameArrival } from "@/features/scene/camera/arrivalFraming";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state/simulationStore";
 import { useSceneObstructionsStore } from "@/features/shell/obstructions/sceneObstructions";
 import { getHost } from "@/shared/host/currentHost";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 /** Quiet time after the last change of size or grouping before the graph is fitted. */
 export const HOST_FIT_SETTLE_MS = 250;

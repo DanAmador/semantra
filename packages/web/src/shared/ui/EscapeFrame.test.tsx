@@ -64,12 +64,6 @@ describe("the panes built on the frame", () => {
       }
     };
     walk(src);
-    // Outside this ticket's files: RecordsGrid, SaveMapping and SentenceChips still need a reason
-    // (semantra/ui-audit/247). Shrink this list as they get one; never grow it.
-    expect(missing.sort()).toEqual([
-      "features/datasets/mapping/SaveMapping.tsx:85",
-      "features/datasets/mapping/SentenceChips.tsx:102",
-      "features/datasets/records/RecordsGrid.tsx:148",
-    ]);
+    expect(missing.sort()).toEqual([]);
   });
 });

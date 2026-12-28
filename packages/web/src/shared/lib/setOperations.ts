@@ -28,7 +28,7 @@ export function applySetOp<T>(
     return mode === "remove" ? current : new Set<T>();
   }
 
-  const source = items instanceof Set ? items : new Set(items);
+  const source: ReadonlySet<T> = Array.isArray(items) ? new Set(items) : items;
   if (mode === "replace") {
     return new Set(source);
   }

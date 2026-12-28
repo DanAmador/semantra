@@ -1,6 +1,7 @@
 import { refitIfStillFitted } from "@/features/scene/camera/fitCameraToGraph";
 import { framingInsetsFromObstructions } from "@/features/scene/camera/freeAreaFraming";
 import { useSceneObstructionsStore, type SceneObstructions } from "@/features/shell/obstructions/sceneObstructions";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 /** Quiet time after the last change before the graph is fitted again (a window drag fires many). */
 export const REFIT_SETTLE_MS = 120;

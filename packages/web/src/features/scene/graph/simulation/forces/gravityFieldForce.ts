@@ -6,7 +6,7 @@ import type { KinematicVector3Like } from "@/shared/lib/three";
 import type { GravitySinkDescriptor } from "@/shared/types/forces";
 export type { GravitySinkDescriptor } from "@/shared/types/forces";
 // Re-export factory so scene-internal callers don't need to update imports.
-export { createOriginGravitySink } from "@/shared/lib/sinks";
+export { createOriginGravitySink } from "@/shared/lib/originGravitySink";
 
 
 interface GravityFieldForceOptions<Node> {

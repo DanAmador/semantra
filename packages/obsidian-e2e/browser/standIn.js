@@ -548,6 +548,9 @@ class Plugin {
   saveData = async (data) => store("plugin-data", data);
 }
 
+/** What `Platform` says of the computer. */
+const Platform = { isMacOS: navigator.userAgent.includes("Mac"), isIosApp: false };
+
 const Keymap = {
   isModEvent: (event) => {
     if (!event) return false;
@@ -649,7 +652,7 @@ document.addEventListener("pointerover", ({ target }) => {
 document.addEventListener("pointerdown", dropLabel, true);
 
 const modules = {
-  obsidian: { addIcon, ItemView, Keymap, Modal, Notice, Plugin, PluginSettingTab, Setting, getAllTags: allTags, normalizePath: (path) => path.replace(/^\/+|\/+$/g, ""), parseLinktext },
+  obsidian: { addIcon, ItemView, Keymap, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, getAllTags: allTags, normalizePath: (path) => path.replace(/^\/+|\/+$/g, ""), parseLinktext },
   // The plugin asks for these at load and uses them only on a vault with a folder on disk.
   fs: { promises: {} },
   os: { hostname: () => "browser" },

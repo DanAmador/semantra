@@ -8,7 +8,7 @@
 
 import { createProgressReporter, type EmbedProgress } from "./embedProgress";
 
-type Library = typeof import("@huggingface/transformers");
+type Library = Pick<typeof import("@huggingface/transformers"), "env" | "pipeline">;
 type Extract = (text: string) => Promise<Float32Array>;
 
 export interface EmbedModel {

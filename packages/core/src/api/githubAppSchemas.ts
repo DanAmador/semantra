@@ -25,7 +25,7 @@ export const GithubAppTokenBodySchema = z.object({
    */
   codeVerifier: z.string().trim().min(43).max(128).optional(),
   /** The callback URL the code was sent to; GitHub checks it matches. */
-  redirectUri: z.string().url().max(500),
+  redirectUri: z.url().max(500),
 });
 
 export const GithubAppRefreshBodySchema = z.object({

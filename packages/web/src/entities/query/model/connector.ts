@@ -73,16 +73,16 @@ export interface NodeContextAction {
   /** The pointer gesture on the node that does the same ("⌘ Click"), shown in its menu row. */
   hint?: string;
   /** A label that depends on the node ("Open on github.com"); `label` is the fallback. */
-  labelFor?(node: BrainNodeAttributes): string;
+  labelFor?: (node: BrainNodeAttributes) => string;
   /**
    * The web address the action opens, for an `"open"` action that opens one. Where it returns a
    * value the Inspector draws a real link (a new tab, middle and right click work); the host's
    * `openExternal`, when it has one, opens it instead of the browser.
    */
-  href?(node: BrainNodeAttributes): string | null;
+  href?: (node: BrainNodeAttributes) => string | null;
   /** Whether the node menu offers it on this node; absent means on every node the connector owns. */
-  appliesTo?(node: BrainNodeAttributes): boolean;
-  run(ctx: NodeContextActionContext): void;
+  appliesTo?: (node: BrainNodeAttributes) => boolean;
+  run: (ctx: NodeContextActionContext) => void;
 }
 
 export interface NodeContextActionContext {
@@ -207,29 +207,29 @@ export interface ConnectorFileImport {
    * Parses and registers the file; throws an Error whose message is written for end users.
    * `datasetName` names the source when the file's own name should not (a bundled sample).
    */
-  importFile(file: ImportableFile & { datasetName?: string }, options?: FileImportOptions): ImportedSourceDescriptor;
+  importFile: (file: ImportableFile & { datasetName?: string }, options?: FileImportOptions) => ImportedSourceDescriptor;
   /**
    * Parses files that describe one model (a liaison graph and its metadata) and registers them
    * as one source; `null` when they don't, so the caller imports each on its own. Throws like
    * `importFile`.
    */
-  importTogether?(files: readonly ImportableFile[], options?: FileImportOptions): ImportedSourceDescriptor | null;
+  importTogether?: (files: readonly ImportableFile[], options?: FileImportOptions) => ImportedSourceDescriptor | null;
   /** `importFile`, reading off the main thread where it can (a Worker), so a big file never freezes the page. */
-  importFileOffThread?(
+  importFileOffThread?: (
     file: ImportableFile & { datasetName?: string },
     options?: FileImportOptions,
-  ): Promise<ImportedSourceDescriptor>;
+  ) => Promise<ImportedSourceDescriptor>;
   /** `importTogether`, reading off the main thread where it can. */
-  importTogetherOffThread?(
+  importTogetherOffThread?: (
     files: readonly ImportableFile[],
     options?: FileImportOptions,
-  ): Promise<ImportedSourceDescriptor | null>;
+  ) => Promise<ImportedSourceDescriptor | null>;
   /** Sources imported this session, in import order. Same array until something changes. */
-  listSources(): readonly ImportedSourceDescriptor[];
+  listSources: () => readonly ImportedSourceDescriptor[];
   /** Notifies after an import or removal (for `useSyncExternalStore`). */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /** Drops an imported source's data from this session (detach it first). */
-  remove(sourceId: string): void;
+  remove: (sourceId: string) => void;
 }
 
 // Full, data-only contract for a data-source connector. No React/JSX enters this module:
@@ -337,66 +337,66 @@ export interface ConnectorDefinition {
   // ---- methods ----
   // The one execution seam: every connector operation arrives here as a typed plan, no
   // second dispatch path and no source-string switch.
-  executeRemoteQuery(
+  executeRemoteQuery: (
     plan: RemoteQueryPlan,
     options?: RemoteQueryExecOptions
-  ): Promise<RemoteQueryResult>;
-  supportsRemoteOperation(operation: RemoteOperation["kind"]): boolean;
+  ) => Promise<RemoteQueryResult>;
+  supportsRemoteOperation: (operation: RemoteOperation["kind"]) => boolean;
 
   // Describe the runtime job this plan mints, or null/undefined for none. The shared
   // `executeRemoteQuery` wrapper calls this before dispatching to mint/finish one LocalJob;
   // it's the only seam connectors use to opt into one-job-per-run.
-  describeRemoteJob?(plan: RemoteQueryPlan): RuntimeJobSpec | null;
+  describeRemoteJob?: (plan: RemoteQueryPlan) => RuntimeJobSpec | null;
 
   /** Single-owner: exactly one connector owns a given node. */
-  ownsNode(node: BrainNodeAttributes): boolean;
+  ownsNode: (node: BrainNodeAttributes) => boolean;
 
   /** Stamp provenance after a result is materialized. */
-  onMaterialize?(result: RemoteQueryResult): void;
+  onMaterialize?: (result: RemoteQueryResult) => void;
   /** Undo a materialized run. */
-  revert?(runId: string): void;
+  revert?: (runId: string) => void;
 
   // Parse-time command candidates contributed to the shared candidate engine; `parseCommandText`
   // merges these so connector verbs live in the connector, not the parser. Synchronous; for
   // async live search use {@link ConnectorDefinition.searchEntities}.
-  suggestCommands?(input: string, ctx: QueryTextContext): CommandCandidate[];
+  suggestCommands?: (input: string, ctx: QueryTextContext) => CommandCandidate[];
 
   // Live, abortable entity search for the palette; client-fetch connectors implement this to
   // contribute candidates that mint remote lookup plans. `source` is the host binding the
   // palette resolved; omitted means return no candidates rather than rows that fail on Enter.
-  searchEntities?(input: {
+  searchEntities?: (input: {
     query: string;
     signal: AbortSignal;
     source?: { sourceId: string; sourceName: string };
-  }): Promise<CommandCandidate[]>;
+  }) => Promise<CommandCandidate[]>;
 
   // Deterministically resolve one human term to connector references, so `parseRemoteQuery`
   // never imports a connector directly. Returns best-first; distinct from {@link searchEntities},
   // which returns palette candidates rather than plan vocabulary.
-  resolveEntities?(input: {
+  resolveEntities?: (input: {
     query: string;
     signal?: AbortSignal;
     /** The bound source to search in (#262); a connector holding many (files) searches only it. */
     sourceId?: string;
-  }): Promise<ResolvedEntity[]>;
+  }) => Promise<ResolvedEntity[]>;
 
   // Resolve a `find <type> where <filter>` phrase into typed predicates; the property dictionary
   // is connector-private, so this is a connector method, not parser logic.
-  resolveMatchTerms?(input: {
+  resolveMatchTerms?: (input: {
     type: string;
     filters: ReadonlyArray<{ field: string; value: string; op?: NumericMatchOp }>;
     signal?: AbortSignal;
-  }): Promise<MatchTermResolution>;
+  }) => Promise<MatchTermResolution>;
 
   // Resolve a verb-less triple by pivoting on the connector's bounded property vocabulary:
   // pivot on the longest known phrase; the other slot's state decides how a bare-word subject
   // reads (entity when object is open, type when bound).
-  resolveTripleTerms?(input: { text: string; signal?: AbortSignal }): Promise<TripleResolution>;
+  resolveTripleTerms?: (input: { text: string; signal?: AbortSignal }) => Promise<TripleResolution>;
 
   // Score this source's in-scene nodes against query text (embedding similarity), gated by the
   // "semantic" capability. Distinct from executeRemoteQuery: returns per-node scores over
   // existing scene nodes, not a materialized subgraph. Each connector owns its own embedding backend.
-  semanticSearch?(input: {
+  semanticSearch?: (input: {
     target: SourceTarget;
     queryText: string;
     limit: number;
@@ -405,21 +405,21 @@ export interface ConnectorDefinition {
     /** Optional entity anchor for local semantic layout decisions. */
     anchorNodeId?: string;
     signal?: AbortSignal;
-  }): Promise<{ matches: { nodeId: string; score: number }[] }>;
+  }) => Promise<{ matches: { nodeId: string; score: number }[] }>;
 
   // Whether one of its Datasets stores meaning, for a connector whose Datasets differ: the one
   // that reads files has the "semantic" capability, and only a file that carries vectors (a
   // Corpus's) offers it. Absent: every Dataset of a connector with the capability does.
-  storesMeaning?(sourceId: string): boolean;
+  storesMeaning?: (sourceId: string) => boolean;
 }
 
 export interface ConnectorMeaningWatch {
   /** Changes whenever the vectors this source scores against change (arrive, or are made whole). */
-  revision(sourceId: string): number;
+  revision: (sourceId: string) => number;
   /** Whether vectors are on the way for a source that stores none yet: a sink then waits, not "scored 0". */
-  pending(sourceId: string): boolean;
+  pending: (sourceId: string) => boolean;
   /** Called after `revision` or `pending` of any source may have changed. Returns how to stop. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 /**

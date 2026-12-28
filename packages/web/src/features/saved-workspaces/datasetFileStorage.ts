@@ -10,6 +10,8 @@
 import type { Mapping } from "@semantra/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { sendRequest } from "@/shared/api/network";
+
 /** Private, owner-only: saved Workspaces. */
 export const WORKSPACE_FILES_BUCKET = "workspace-files";
 /** Public read: share links. Only a signed-in Account uploads. */
@@ -118,7 +120,7 @@ export const readPrivateFileText = async (client: SupabaseClient, path: string):
 /** Reads a share link's file back from the public bucket: no session needed. */
 export const readSharedFileText = async (client: SupabaseClient, path: string): Promise<string> => {
   const { publicUrl } = client.storage.from(SHARED_FILES_BUCKET).getPublicUrl(path).data;
-  const response = await fetch(publicUrl);
+  const response = await sendRequest(publicUrl);
   if (!response.ok) throw new DatasetFileError(`Couldn't download an imported file (${response.status}).`);
   return gunzip(await response.blob());
 };

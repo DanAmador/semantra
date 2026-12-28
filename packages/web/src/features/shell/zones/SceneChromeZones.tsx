@@ -91,6 +91,8 @@ export const SceneChromeZones = ({ chrome }: { chrome: SceneChrome }) => {
       <div
         ref={rootRef}
         {...{ [SCENE_ZONES_ATTR]: "" }}
+        // The plugin's stylesheet lifts the Filters card above the layout pill where there is one.
+        data-has-simulation={chrome.simulation == null ? undefined : ""}
         // The bottom row sizes to its content only while the screen has that much left under the top
         // row and the band. Past that it is held to what is left, and the Filters card scrolls
         // inside it instead of pushing off the screen (#200).

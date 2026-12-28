@@ -2,6 +2,7 @@ import { useDatasetsDrawerStore } from "@/features/datasets/drawer/datasetsDrawe
 import { findFacePanes } from "@/features/datasets/drawer/datasetsPlaces";
 import { whenSceneShows } from "@/features/workspace-pages/overview/sceneReturn";
 import { inAppScope } from "@/shared/host/appScope";
+import { requestAnimationFrame } from "@/shared/lib/timers";
 
 /**
  * How long the pane holds focus against the Scene's own, in frames: about a second. A first boot

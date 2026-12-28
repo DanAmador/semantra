@@ -15,6 +15,9 @@
  * skipped, so a genuinely broken build shows the error screen instead of looping.
  */
 
+import { sendRequest } from "@/shared/api/network";
+import { setTimeout } from "@/shared/lib/timers";
+
 export const STALE_BUILD_RELOAD_KEY = "semantra:stale-build-reload-at";
 export const STALE_BUILD_RELOAD_COOLDOWN_MS = 10_000;
 // The error fallback commits, then the very first probe can come back almost instantly
@@ -106,7 +109,7 @@ const writeLastReload = (deps: Pick<StaleBuildRecoveryDeps, "storage" | "history
 
 const browserDeps = (): StaleBuildRecoveryDeps => ({
   appIsServed: async () => {
-    const response = await fetch(import.meta.env.BASE_URL, { method: "HEAD", cache: "no-store" });
+    const response = await sendRequest(import.meta.env.BASE_URL, { method: "HEAD", cache: "no-store" });
     return response.ok;
   },
   reload: () => window.location.reload(),
@@ -122,7 +125,7 @@ const browserDeps = (): StaleBuildRecoveryDeps => ({
   historyState: (() => {
     try {
       return {
-        read: () => window.history.state,
+        read: () => window.history.state as unknown,
         write: (state: unknown) => window.history.replaceState(state, ""),
       };
     } catch {

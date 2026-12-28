@@ -49,14 +49,12 @@ import {
   type LinkHolding,
 } from "@/features/scene/graph/simulation/lib/linkWeights";
 import type {
-  SimulationNode,
   SimulationStoreState,
 } from "@/features/scene/graph/simulation/state";
 import type { SimulationConfigState } from "@/shared/store";
 import type { GraphProjection } from "@/shared/types/graphData";
 
 type SimulationRuntimeState = SimulationStoreState;
-type SimulationInstance = NonNullable<SimulationRuntimeState["simulation"]>;
 type BrainInstance = GraphologyBrain;
 
 export interface CollectedForceFrameInputs {
@@ -122,13 +120,11 @@ const FORCE_PRESET = BUILT_IN_PRESETS.find((preset) => preset.id === "force")!;
 const placedFellBack = new WeakSet<object>();
 
 export const collectForceFrameInputs = ({
-  sim,
   projectionRef,
   brain,
   runtime,
   config,
 }: {
-  sim: SimulationInstance;
   projectionRef: MutableRefObject<
     GraphProjection<BrainNodeAttributes, BrainLinkAttributes>
   >;
@@ -194,9 +190,7 @@ export const collectForceFrameInputs = ({
     validNodeIds.add(nodeId);
   });
 
-  const simulationNodeIds = new Set(
-    (sim.nodes() as unknown as SimulationNode[]).map((node) => String(node.id)),
-  );
+  const simulationNodeIds = new Set(nodeLookup.keys());
   const resolvedLinks = resolveAndFilterLinks({
     links,
     nodeLookup,

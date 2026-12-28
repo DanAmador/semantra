@@ -41,8 +41,7 @@ export const useGpuPixelReader = (pickingScene: Scene): GpuPixelReader => {
         magFilter: NearestFilter,
         type: UnsignedByteType,
       }),
-    // Sized imperatively below; only allocate once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- made once; its size is set below
     [],
   );
 

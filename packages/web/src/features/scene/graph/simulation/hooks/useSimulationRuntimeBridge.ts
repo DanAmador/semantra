@@ -9,14 +9,14 @@ import { useSimulationStore } from "@/features/scene/graph/simulation/state";
 /** Orchestrates simulation buffers, plan builders, and constraint posts to the worker. */
 export const useSimulationRuntimeBridge = () => {
   const { simulationTopologyVersionRef } = useGraphProjectionRuntime();
-  const { simulation } = useSimulationStore(
+  const { simulationLayout } = useSimulationStore(
     useShallow((state) => ({
-      simulation: state.simulation,
+      simulationLayout: state.simulationLayout,
     })),
   );
 
   const simulationState = useSimulationState({
-    simulation,
+    simulationLayout,
     simulationTopologyVersion: simulationTopologyVersionRef.current,
   });
 

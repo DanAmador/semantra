@@ -19,14 +19,14 @@
  * path; a body that touches one other gets exactly d3's push.
  */
 
-type Body = {
+interface Body {
   x?: number;
   y?: number;
   z?: number;
   vx?: number;
   vy?: number;
   vz?: number;
-};
+}
 
 type RadiusAccessor<Node> = number | ((node: Node, index: number, nodes: Node[]) => number);
 
@@ -205,9 +205,18 @@ export const createGridCollideForce = <Node extends Body>(
               let z = zi - slotZ[m] - slotVz[m];
               let l = x * x + y * y + z * z;
               if (l >= r * r) continue;
-              if (x === 0) (x = jiggle(random)), (l += x * x);
-              if (dims > 1 && y === 0) (y = jiggle(random)), (l += y * y);
-              if (dims > 2 && z === 0) (z = jiggle(random)), (l += z * z);
+              if (x === 0) {
+                x = jiggle(random);
+                l += x * x;
+              }
+              if (dims > 1 && y === 0) {
+                y = jiggle(random);
+                l += y * y;
+              }
+              if (dims > 2 && z === 0) {
+                z = jiggle(random);
+                l += z * z;
+              }
               l = Math.sqrt(l);
               l = ((r - l) / l) * strength;
               rj *= rj;

@@ -15,6 +15,7 @@ import {
   NODE_STRIDE,
 } from "@/features/scene/graph/simulation/buffers/simulationBuffers";
 import { D3SimulationAdapter } from "@/features/scene/graph/simulation/worker/d3Adapter/d3SimulationAdapter";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 const PUBLISH_INTERVAL_MS = 1000 / 30;
 const MAX_CATCH_UP_STEPS = 3;

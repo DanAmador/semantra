@@ -5,10 +5,16 @@
  */
 
 /**
+ * Obsidian's own folder at the vault's root. The default name: a vault that renamed it is read by the
+ * plugin, which asks Obsidian; the browser and the command line have no Obsidian to ask.
+ */
+export const OBSIDIAN_FOLDER = ".obsidian";
+
+/**
  * Folders that hold no notes. Every dotfolder is skipped as well, `.obsidian` and `.trash` among
  * them; the one file read out of a dotfolder is Obsidian's bookmarks (`BOOKMARKS_FILE`).
  */
-export const SKIPPED_FOLDERS: ReadonlySet<string> = new Set([".obsidian", ".trash", "node_modules"]);
+export const SKIPPED_FOLDERS: ReadonlySet<string> = new Set([OBSIDIAN_FOLDER, ".trash", "node_modules"]);
 
 /**
  * How many folders deep a walk goes. No real vault nests this far; a symlink that loops back on

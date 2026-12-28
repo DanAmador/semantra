@@ -22,6 +22,7 @@ import { evaluatePipelineCached } from "@/features/scene/derivation/pipelineReso
 import { setLineEnabled } from "@/features/scene/query-explorer/registry/queryLineCommands";
 import { assertNever } from "@/shared/lib/assertNever";
 import { isEntityActive } from "@/shared/lib/graphAttrHelpers";
+import { requestAnimationFrame, setTimeout } from "@/shared/lib/timers";
 import { useCoalescedCallback } from "@/shared/lib/useCoalescedCallback";
 
 /**
@@ -160,8 +161,7 @@ export const useRowSceneStatus = (row: RecordRow | undefined, sourceId: string):
   useGraphEvents(row ? { structuralChange: bump } : {});
   return useMemo(
     () => (row ? rowSceneStatus(row, sourceId, { brain, queries }) : null),
-    // `revision` stands for the graph's contents: `brain.graph` is one object that changes in place.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` stands for the graph's contents: `brain.graph` is one object that changes in place
     [row, sourceId, brain, queries, revision],
   );
 };
@@ -171,7 +171,7 @@ export type ShowOutcome = { shown: true } | { shown: false; why: string };
 
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => {
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => resolve());
+    if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") requestAnimationFrame(() => resolve());
     else setTimeout(resolve, 16);
   });
 

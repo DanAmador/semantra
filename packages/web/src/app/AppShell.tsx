@@ -16,6 +16,7 @@ import { isLocalOnly } from "@/shared/auth/localOnly";
 import { ROUTES } from "@/shared/config/routes";
 import { isEmbedded } from "@/shared/host/currentHost";
 import { cn } from "@/shared/lib/utils";
+import { ConfirmDialog } from "@/shared/ui/askToConfirm";
 import { Toaster } from "@/shared/ui/primitives/sonner";
 import { TooltipProvider } from "@/shared/ui/primitives/tooltip";
 
@@ -144,6 +145,7 @@ export const AppShell = () => {
         </div>
       </div>
       <Toaster />
+      <ConfirmDialog />
       {OpenInSemantraDialog && isEmbedded() ? (
         <Suspense fallback={null}>
           <OpenInSemantraDialog />

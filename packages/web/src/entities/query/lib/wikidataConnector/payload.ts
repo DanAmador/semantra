@@ -20,6 +20,7 @@ import type { RawGraphPayload } from "@/entities/brain/model/graphologyBrain";
 import { buildProvenancedNode } from "@/entities/query/lib/connectorSceneAdapter";
 import type { PathResult } from "@/entities/query/lib/wikidataPathfinder";
 import type { MatchPredicate, ResolvedEntity, ResolvedProperty } from "@/entities/query/model/remoteQuery";
+import { sendRequest } from "@/shared/api/network";
 
 
 const createNode = (
@@ -321,7 +322,7 @@ export const buildSeedPayload = async (
     props: ["labels", "descriptions", "sitelinks", "claims"],
   });
   const headers = wikimediaHeaders("application/json");
-  const response = await fetch(url, { headers, signal });
+  const response = await sendRequest(url, { headers, signal });
   if (!response.ok) {
     throw new Error(`Wikidata entity lookup failed (${response.status})`);
   }

@@ -62,8 +62,8 @@ export interface VectorIndexFile extends HostVectorIndex {
 const keyOf = (stat: FileStat | null): string => (stat ? `${stat.size}:${stat.mtimeMs}:${stat.ino ?? ""}` : "none");
 const markerKeyOf = (marker: IndexMarker | null): string => (marker ? `${marker.host}:${marker.pid}:${marker.since}:${marker.done}:${marker.total}` : "none");
 const everySetInterval = (tick: () => Promise<void>, ms: number): (() => void) => {
-  const id = setInterval(() => void tick(), ms);
-  return () => clearInterval(id);
+  const id = window.setInterval(() => void tick(), ms);
+  return () => window.clearInterval(id);
 };
 
 /**

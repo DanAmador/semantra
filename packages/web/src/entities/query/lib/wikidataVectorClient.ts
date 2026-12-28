@@ -27,10 +27,13 @@ import {
   scoreKeyPrefix,
 } from "@/entities/query/lib/embedding/queryScoreCache";
 import * as backoffGate from "@/shared/api/backoffGate";
+import { sendRequest } from "@/shared/api/network";
 import { queryClient } from "@/shared/api/queryClient";
 import { wikidataVectorRootKey, wikidataVectorScoreQueryKey } from "@/shared/api/queryKeys";
 import * as requestScheduler from "@/shared/api/requestScheduler";
+import { abortErrorOf } from "@/shared/lib/abortError";
 import { normalizeForCompare } from "@/shared/lib/formatting";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 
 const VECTOR_SERVICE_BASE_URL = "https://wd-vectordb.wmcloud.org";
@@ -263,7 +266,7 @@ const mergeSignals = (
 const delay = (ms: number, signal?: AbortSignal): Promise<void> =>
   new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(signal.reason);
+      reject(abortErrorOf(signal));
       return;
     }
     const timer = setTimeout(() => {
@@ -272,7 +275,7 @@ const delay = (ms: number, signal?: AbortSignal): Promise<void> =>
     }, ms);
     const onAbort = () => {
       clearTimeout(timer);
-      reject(signal?.reason);
+      reject(abortErrorOf(signal));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
   });
@@ -461,7 +464,7 @@ export const scoreWikidataSimilarity = async ({
   lang = DEFAULT_LANG,
   signal,
   timeoutMs = DEFAULT_TIMEOUT_MS,
-  fetchImpl = fetch,
+  fetchImpl = sendRequest,
 }: ScoreWikidataSimilarityParams): Promise<WikidataSimilarityScore[]> => {
   const normalizedQuery = normalizeIntent(query);
   // Dedupe + GLOBAL sort: a stable, order-independent id set means the same
@@ -548,7 +551,7 @@ export const ensureEntityVectors = async ({
   lang = DEFAULT_LANG,
   signal,
   timeoutMs = DEFAULT_TIMEOUT_MS,
-  fetchImpl = fetch,
+  fetchImpl = sendRequest,
 }: EnsureEntityVectorsParams): Promise<Map<string, Float32Array>> => {
   const uniqueIds = normalizeIdSet(ids);
   if (uniqueIds.length === 0) return new Map();

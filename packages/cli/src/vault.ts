@@ -1,7 +1,7 @@
 import { promises as fsp, type Dirent, type Stats } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
-import { BOOKMARKS_FILE, isNoteFile, MAX_DEPTH, MAX_NOTE_BYTES, readVault, skipsFolder, type VaultBundle, type VaultFile } from "@semantra/core";
+import { BOOKMARKS_FILE, isNoteFile, MAX_DEPTH, MAX_NOTE_BYTES, OBSIDIAN_FOLDER, readVault, skipsFolder, type VaultBundle, type VaultFile } from "@semantra/core";
 
 /**
  * The vault folder, read with `node:fs` the way the browser's handle walk reads it (core's `walkRules`
@@ -25,7 +25,7 @@ export const findVaultRoot = async (start: string): Promise<string> => {
   const origin = resolve(start);
   for (let folder = origin; ; folder = dirname(folder)) {
     try {
-      if ((await fsp.stat(join(folder, ".obsidian"))).isDirectory()) return folder;
+      if ((await fsp.stat(join(folder, OBSIDIAN_FOLDER))).isDirectory()) return folder;
     } catch {
       // No .obsidian here: look one folder up.
     }

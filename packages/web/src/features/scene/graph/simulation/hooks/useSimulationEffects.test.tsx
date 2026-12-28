@@ -131,7 +131,7 @@ beforeEach(async () => {
   useGraphStore.getState().resetScene();
   await useGraphStore.getState().ingest(PAYLOAD, { sourceId: "sample" });
   pulse = vi.fn();
-  useSimulationStore.setState({ layoutMode: "cluster", simulation: null, pulseSimulation: pulse });
+  useSimulationStore.setState({ layoutMode: "cluster", simulationLayout: null, pulseSimulation: pulse });
   useSimulationConfigStore.setState({ heldNodeIds: new Set() });
 });
 

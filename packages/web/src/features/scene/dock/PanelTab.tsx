@@ -1,5 +1,5 @@
 import type { IDockviewPanelHeaderProps } from "dockview-react";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import { THIN_GROUP_ID } from "./panelIds";
 import { tabIcon, tabsFit } from "./tabTitles";
@@ -33,6 +33,10 @@ export const PanelTab = ({ api, containerApi }: IDockviewPanelHeaderProps) => {
     const subscription = api.onDidGroupChange(syncGroup);
     return () => subscription.dispose();
   }, [api]);
+  // The rail's look is the whole group's (dockTheme.css): the group element says so for its tabs and their strip.
+  useLayoutEffect(() => {
+    api.group.element?.toggleAttribute("data-thin-rail", api.group.id === THIN_GROUP_ID);
+  }, [api, groupId]);
   useEffect(() => {
     const syncFront = () => setFront(isFrontPanel(api));
     syncFront();
@@ -71,6 +75,7 @@ export const PanelTab = ({ api, containerApi }: IDockviewPanelHeaderProps) => {
     <div
       className="dv-default-tab"
       data-thin-rail-tab={thinSide ? "" : undefined}
+      data-no-close-mark={showClose ? undefined : ""}
       data-icon-only-tab={!thinSide && !showWord ? "" : undefined}
       title={showWord ? undefined : title}
       onPointerDown={(event) => {

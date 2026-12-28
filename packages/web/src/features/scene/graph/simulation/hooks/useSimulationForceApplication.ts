@@ -61,9 +61,9 @@ export const useSimulationForceApplication = ({
       brain: state.brain,
     })),
   );
-  const { simulation } = useSimulationStore(
+  const { simulationLayout } = useSimulationStore(
     useShallow((state) => ({
-      simulation: state.simulation,
+      simulationLayout: state.simulationLayout,
     })),
   );
 
@@ -77,11 +77,9 @@ export const useSimulationForceApplication = ({
   } = useSimulationControllers(simulationState);
 
   const applyForces = useCallback(() => {
-    const sim = simulation;
-    if (!sim) return;
+    if (!simulationLayout) return;
 
     const collected = collectForceFrameInputs({
-      sim,
       projectionRef,
       brain,
       runtime: useSimulationStore.getState(),
@@ -214,7 +212,7 @@ export const useSimulationForceApplication = ({
       simulationState.structureChangedRef.current = false;
     }
   }, [
-    simulation,
+    simulationLayout,
     projectionRef,
     nodeScalesRef,
     brain,

@@ -29,6 +29,8 @@ jobs:
       - name: The release has notes
         run: test -s "docs/releases/${GITHUB_REF_NAME}.md"
       - run: pnpm install --frozen-lockfile
+      - name: Obsidian's store review finds nothing new
+        run: pnpm run check:obsidian
       - run: pnpm run build
       - name: Release files are exactly the three the store installs
         run: node packages/obsidian-plugin/scripts/checkDist.mjs public

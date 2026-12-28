@@ -5,6 +5,7 @@ import { GraphImportError, importGraphFile, type ImportedGraph } from "./importG
 import { importedConnector } from "@/entities/query/lib/importedConnector";
 import { fileStem } from "@/entities/query/lib/importedConnector/identity";
 import type { FileImportOptions, ImportedSourceDescriptor } from "@/entities/query/model/connector";
+import { sendRequest } from "@/shared/api/network";
 
 /**
  * Sample graphs shipped as static assets under `public/samples/`, fetched only when
@@ -92,7 +93,7 @@ const fetchedBytes = (text: string): number => new TextEncoder().encode(text).by
  */
 export const importSampleGraph = async (
   sample: SampleGraph = GRAPHIFY_SAMPLE,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch = sendRequest,
   options?: FileImportOptions,
 ): Promise<ImportedGraph> => {
   let text: string;
@@ -120,7 +121,7 @@ export const importSampleGraph = async (
  */
 export const refetchSampleGraph = async (
   sample: SampleGraph,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch = sendRequest,
 ): Promise<ImportedSourceDescriptor> => {
   const response = await fetchImpl(sampleGraphUrl(sample));
   if (!response.ok) throw new Error(String(response.status));

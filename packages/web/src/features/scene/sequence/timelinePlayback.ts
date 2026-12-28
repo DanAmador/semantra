@@ -4,6 +4,7 @@ import { visitBlock } from "./visitBlock";
 
 import { activeSequenceOf, useSequenceStore } from "@/entities/query/store/sequenceStore";
 import { prefersReducedMotion } from "@/shared/lib/motion";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 export type PlaybackSpeed = "slow" | "normal" | "fast";
 

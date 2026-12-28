@@ -14,7 +14,7 @@ import { getHost } from "@/shared/host/currentHost";
  */
 const pathEndNodes = (brain: GraphologyBrain, source: PathSource, route: ReadonlySet<string>): Set<string> => {
   const stops = pathStopSources(source);
-  const ends = stops.length > 1 ? [stops[0]!, stops[stops.length - 1]!] : stops;
+  const ends = stops.length > 1 ? [stops[0], stops[stops.length - 1]] : stops;
   const named = new Set<string>();
   for (const stop of ends) {
     for (const nodeId of evaluatePipelineCached(brain, stop, []).nodes) if (route.has(nodeId)) named.add(nodeId);

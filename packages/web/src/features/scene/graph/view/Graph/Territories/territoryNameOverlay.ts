@@ -3,6 +3,7 @@ import { territoryNameBox, type PlacedTerritoryName, type TerritoryNameEntry, ty
 import type { SceneTheme } from "@/features/scene/canvas/sceneTheme";
 import { subscribeSceneTheme } from "@/features/scene/canvas/useSceneTheme";
 import type { NameBox } from "@/features/scene/graph/view/Graph/hoveredNameBoxes";
+import { newElement } from "@/shared/lib/dom";
 
 /**
  * The territory names' DOM layer (#124), owned by the territory layer and laid over the canvas.
@@ -79,6 +80,8 @@ interface NameElement {
   entry: TerritoryNameEntry;
   element: HTMLButtonElement;
   shown: boolean;
+  /** How solid it is while shown. */
+  opacity: number;
   /** Where it was last placed or moved to, for keeping clear of a hovered node's name. */
   at: Pick<PlacedTerritoryName, "tier" | "x" | "y" | "fontSize"> | null;
   /** Hidden because it would draw across a hovered node's name (#224). */
@@ -107,7 +110,7 @@ export class TerritoryNameOverlay {
       this.colors = territoryNameColors(theme);
       for (const name of this.elements.values()) this.styleColors(name);
     });
-    const root = document.createElement("div");
+    const root = newElement("div", parent);
     root.dataset.territoryNames = "";
     Object.assign(root.style, {
       position: "absolute",
@@ -148,7 +151,7 @@ export class TerritoryNameOverlay {
     for (const name of this.elements.values()) {
       if (!name.through || this.isUnderPointer(name.element)) continue;
       name.through = false;
-      if (name.shown) name.element.style.pointerEvents = "auto";
+      this.styleShown(name);
     }
   }
 
@@ -184,16 +187,15 @@ export class TerritoryNameOverlay {
       const style = element.element.style;
       style.transform = transformOf(name.x, name.y);
       style.fontSize = `${name.fontSize}px`;
-      style.opacity = String(name.opacity);
+      element.opacity = name.opacity;
       if (cameUp) element.through = this.isUnderPointer(element.element);
-      style.pointerEvents = element.through ? "none" : "auto";
+      this.styleShown(element);
     }
     for (const [key, element] of this.elements) {
       if (shown.has(key) || !element.shown) continue;
       element.shown = false;
       element.through = false;
-      element.element.style.opacity = "0";
-      element.element.style.pointerEvents = "none";
+      this.styleShown(element);
     }
   }
 
@@ -259,7 +261,7 @@ export class TerritoryNameOverlay {
     if (existing) return existing;
     const entry = this.entries.get(key);
     if (!entry) return null;
-    const element = document.createElement("button");
+    const element = newElement("button", this.root);
     element.type = "button";
     // The legend in the Filters card's Groups tab (#129) is the keyboard route; names are for the pointer.
     element.tabIndex = -1;
@@ -287,7 +289,7 @@ export class TerritoryNameOverlay {
       textDecorationThickness: "1.5px",
       textUnderlineOffset: "3px",
     });
-    const name: NameElement = { entry, element, shown: false, at: null, cleared: false, through: false };
+    const name: NameElement = { entry, element, shown: false, opacity: 1, at: null, cleared: false, through: false };
     this.writeText(name);
     this.styleTier(name);
     this.styleColors(name);
@@ -312,7 +314,7 @@ export class TerritoryNameOverlay {
     element.replaceChildren(document.createTextNode(entry.text));
     element.setAttribute("aria-label", `${entry.text}, ${entry.count} ${entry.count === 1 ? "node" : "nodes"}`);
     if (entry.tier !== "inner") return;
-    const count = document.createElement("span");
+    const count = newElement("span", element);
     count.dataset.territoryNameCount = "";
     count.textContent = String(entry.count);
     Object.assign(count.style, {
@@ -326,10 +328,16 @@ export class TerritoryNameOverlay {
     element.appendChild(count);
   }
 
+  /** A name out of sight is see-through and lets the pointer by; one in sight takes it, unless it came up under it. */
+  private styleShown({ element, shown, opacity, through }: NameElement): void {
+    element.style.opacity = shown ? String(opacity) : "0";
+    element.style.pointerEvents = shown && !through ? "auto" : "none";
+  }
+
   private styleTier({ entry, element }: NameElement): void {
     element.style.textTransform = entry.tier === "inner" ? "none" : "uppercase";
     element.style.letterSpacing = LETTER_SPACING[entry.tier];
-    this.styleHot({ entry, element, shown: false, at: null, cleared: false, through: false });
+    this.styleHot({ entry, element, shown: false, opacity: 1, at: null, cleared: false, through: false });
   }
 
   private styleHot({ entry, element }: NameElement): void {

@@ -166,7 +166,7 @@ describe("the host vault over the shared vector index (ticket 031)", () => {
       };
     });
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
     embedsLike();
   });
   afterEach(() => {

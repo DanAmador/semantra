@@ -1,5 +1,7 @@
 import type { MouseEvent } from "react";
 
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
+
 /**
  * Focus after a way back to the Scene (#204). The link that was pressed is on a page that goes out
  * of reach the moment the Scene shows, so focus would fall to the document and a keyboard would

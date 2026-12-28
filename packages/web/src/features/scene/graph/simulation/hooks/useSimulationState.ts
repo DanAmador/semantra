@@ -7,7 +7,7 @@ type SimulationRuntimeState = SimulationStoreState;
 
 export interface SimulationForceRefs {
   structureChangedRef: MutableRefObject<boolean>;
-  prevSimulationRef: MutableRefObject<SimulationRuntimeState["simulation"]>;
+  prevSimulationRef: MutableRefObject<SimulationRuntimeState["simulationLayout"]>;
   latestApplyForcesRef: MutableRefObject<() => void>;
   lastHandledTopologyVersionRef: MutableRefObject<number>;
   pipelineEpochRef: MutableRefObject<number>;
@@ -21,14 +21,14 @@ export interface SimulationForceRefs {
 }
 
 export const useSimulationState = ({
-  simulation,
+  simulationLayout,
   simulationTopologyVersion,
 }: {
-  simulation: SimulationRuntimeState["simulation"];
+  simulationLayout: SimulationRuntimeState["simulationLayout"];
   simulationTopologyVersion: number;
 }): SimulationForceRefs => {
   const structureChangedRef = useRef(false);
-  const prevSimulationRef = useRef(simulation);
+  const prevSimulationRef = useRef(simulationLayout);
   const latestApplyForcesRef = useRef<() => void>(() => {});
   const lastHandledTopologyVersionRef = useRef(simulationTopologyVersion);
   const pipelineEpochRef = useRef<number>(-1);

@@ -21,7 +21,7 @@ import {
   type PathOutcome,
 } from "@semantra/core";
 
-import { nodeLinkIndex, proofMapIndex, type DatasetIndex } from "./datasetIndex";
+import { nodeLinkIndex, proofMapIndex, type DatasetIndex , Adjacent } from "./datasetIndex";
 import { importedSceneId, parseImportedSceneId, type ImportedDatasetId } from "./identity";
 import { NODE_SIZE_SHARE_PROPERTY, nodeSizeShares } from "./nodeSizes";
 import { declaredBlueprintOf, type SizedGraphFile } from "./readTasks";
@@ -32,7 +32,6 @@ import type { LoadWithin } from "@/entities/query/model/remoteQuery";
 import { now } from "@/shared/lib/deterministicClock";
 
 export type { Adjacent, DatasetIndex } from "./datasetIndex";
-import type { Adjacent } from "./datasetIndex";
 
 /**
  * The file node an opened file's Dataset hangs under (065): a file of a folder's Dataset (a dropped
@@ -324,13 +323,13 @@ const proofMapBlueprint = (graph: CompactGraph): { blueprint: Blueprint; stats: 
       const relation = graph.linkKinds[out.kinds[slot]];
       relationCounts.set(relation, (relationCounts.get(relation) ?? 0) + 1);
       let pairs = pairCounts.get(relation);
-      if (!pairs) pairCounts.set(relation, (pairs = new Map()));
+      if (!pairs) pairCounts.set(relation, (pairs = new Map<string, number>()));
       const key = `${from} ${graph.nodeKind[out.targets[slot]]}`;
       pairs.set(key, (pairs.get(key) ?? 0) + 1);
     }
   }
   const relations = mostFirst(relationCounts).map(([name, count]): BlueprintRelation => {
-    const pairs = mostFirst(pairCounts.get(name) ?? new Map()).map(([key, pairCount]) => {
+    const pairs = mostFirst(pairCounts.get(name) ?? new Map<string, number>()).map(([key, pairCount]) => {
       const [from, to] = key.split(" ").map(Number);
       return { from: graph.nodeKinds[from], to: graph.nodeKinds[to], count: pairCount };
     });
@@ -496,7 +495,7 @@ const memberCountCache = new WeakMap<ImportedDataset, Map<number, number>>();
 
 const memberCountOf = (dataset: ImportedDataset, node: number): number => {
   let cache = memberCountCache.get(dataset);
-  if (!cache) memberCountCache.set(dataset, (cache = new Map()));
+  if (!cache) memberCountCache.set(dataset, (cache = new Map<number, number>()));
   const known = cache.get(node);
   if (known !== undefined) return known;
   const childrenOf = childrenOfNode(dataset);

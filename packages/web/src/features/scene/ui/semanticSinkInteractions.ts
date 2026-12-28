@@ -23,12 +23,13 @@ import {
   type SemanticSinkPatch,
   type SemanticSinkShellPatch,
 } from "@/features/scene/ui/semanticSinkModel";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import {
   resolveSemanticSinkColor,
   toSemanticSinkColorHex,
   resolveRadius01,
 } from "@/shared/lib/sinks";
-import { sinkNames } from "@/shared/lib/sinkNames";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 import { useSimulationConfigStore } from "@/shared/store";
 import type { ProjectionFrame } from "@/shared/types/simulation";
 

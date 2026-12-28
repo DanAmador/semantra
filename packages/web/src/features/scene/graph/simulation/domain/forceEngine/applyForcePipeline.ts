@@ -1,4 +1,4 @@
-import type { Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force-3d";
+import type { Force, Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force-3d";
 
 import type {
   D3Force,
@@ -144,7 +144,6 @@ export const applyForcePipeline = <Node extends SimulationNodeDatum, Link extend
         force: nextForce,
       });
     }
-    const setForce = sim.force as (name: string, force: D3Force | null) => Simulation<Node, Link>;
-    setForce(spec.id, nextForce);
+    sim.force(spec.id, nextForce as Force<Node, Link> | null);
   }
 };

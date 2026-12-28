@@ -99,7 +99,7 @@ export const LoginPage = () => {
   useEffect(() => {
     if (returnRead.current) return;
     returnRead.current = true;
-    const cleanAddress = () => navigate({ pathname: ROUTES.login }, { replace: true, state: location.state });
+    const cleanAddress = () => navigate({ pathname: ROUTES.login }, { replace: true, state: location.state as unknown });
     if (providerReturn.error) {
       cleanAddress();
       return;

@@ -1,0 +1,22 @@
+[
+  {
+    "rule": "no-restricted-globals",
+    "file": "packages/web/src/shared/api/network.ts",
+    "reason": "Every request leaves through this one line. Obsidian's requestUrl cannot stop a request or stream an answer, and the same code runs as a website and in Workers, where it does not exist."
+  },
+  {
+    "rule": "no-restricted-globals",
+    "file": "packages/web/src/shared/host/browserStorage.ts",
+    "reason": "The website has no vault, so it keeps things in the browser's localStorage. The plugin reads this only to take over what older versions kept for all vaults; everything else goes through Obsidian's own storage."
+  },
+  {
+    "rule": "obsidianmd/hardcoded-config-path",
+    "file": "packages/core/src/graph/vault/walkRules.ts",
+    "reason": "The website and the command line read a vault folder without Obsidian running, so they cannot ask for its name. The plugin does ask Obsidian (configDir)."
+  },
+  {
+    "rule": "obsidianmd/no-global-this",
+    "file": "packages/cli/src/hideProcess.ts",
+    "reason": "The command line runs in Node, which has no window to name."
+  }
+]

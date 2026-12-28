@@ -443,7 +443,7 @@ const readKinds = (input: LensInputGraph) => {
   for (const node of input.nodes) {
     if (!datasetOrder.has(node.sourceId) || kindOfNode.has(node.id)) continue;
     let ofDataset = entryOf.get(node.sourceId);
-    if (!ofDataset) entryOf.set(node.sourceId, (ofDataset = new Map()));
+    if (!ofDataset) entryOf.set(node.sourceId, (ofDataset = new Map<string, { ref: LensKindRef; nodeIds: string[] }>()));
     let entry = ofDataset.get(node.kind);
     if (!entry) {
       entry = { ref: { sourceId: node.sourceId, key: node.kind }, nodeIds: [] };
@@ -477,9 +477,9 @@ const arrowsFor = (
   const ids = new Map<LensKindRef, Map<LensKindRef, Map<string, string>>>();
   const arrowIdOf = (relation: string, from: LensKindRef, to: LensKindRef): string => {
     let fromIds = ids.get(from);
-    if (!fromIds) ids.set(from, (fromIds = new Map()));
+    if (!fromIds) ids.set(from, (fromIds = new Map<LensKindRef, Map<string, string>>()));
     let pairIds = fromIds.get(to);
-    if (!pairIds) fromIds.set(to, (pairIds = new Map()));
+    if (!pairIds) fromIds.set(to, (pairIds = new Map<string, string>()));
     let id = pairIds.get(relation);
     if (id === undefined) pairIds.set(relation, (id = lensArrowId(relation, from, to)));
     return id;

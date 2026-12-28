@@ -1,12 +1,12 @@
-import type { Effector, Source } from "./derivedQuery"; // eslint-disable-line import/order -- import/order misgroups this file's mixed ./ + @/ + re-export layout; the rule both requires and forbids the group separator here, so it can't be satisfied per-file.
-export { isSerializableQuery } from "./queryOrigin";
-
+import type { Effector, Source } from "./derivedQuery";
 import type { GroupingProducer } from "./grouping";
 import { remoteResultId, type RemoteQueryPlan } from "./remoteQuery";
 import type { SemanticQueryScope } from "./semanticQuery";
 import type { BindingAction } from "./unifiedQuery";
 
 import type { RawGraphPayload } from "@/entities/brain/model/graphologyBrain";
+
+export { isSerializableQuery } from "./queryOrigin";
 
 // A NamedQuery is anything that produces a result, the composable unit the set algebra operates
 // over. Recursion is carried by references (`@handle` lowers to `byQueryResult`): a pipeline

@@ -9,6 +9,9 @@ interface ImportMetaEnv {
   readonly VITE_SERVER_URL?: string;
   readonly VITE_PROJECT_ID?: string;
   readonly VITE_AUTH_MODE?: "stub" | "supabase";
+  /** The development stub account's own id and email. */
+  readonly VITE_STUB_USER_ID?: string;
+  readonly VITE_STUB_USER_EMAIL?: string;
   readonly VITE_SUPABASE_URL?: string;
   /** Supabase's current key name (`sb_publishable_…`). Preferred. */
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;

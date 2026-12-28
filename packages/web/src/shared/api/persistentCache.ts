@@ -8,6 +8,8 @@ import { createStore, get, set, del, getMany, setMany, delMany, keys, type UseSt
 
 import { idbAvailable } from "./idbAvailable";
 
+import { setTimeout } from "@/shared/lib/timers";
+
 /**
  * Abandoned DB names, deleted once, best-effort: the v1 shared DB, and the unprefixed v2 per-store DBs
  * (Obsidian shares one IndexedDB space between plugins, so every name carries "semantra"). Not migrated: a cache.
@@ -80,7 +82,7 @@ let idbStores: Record<CacheStoreName, UseStore> | null = null;
 const deleteLegacyDatabase = (): void => {
   try {
     if (!idbAvailable()) return;
-    for (const name of LEGACY_DB_NAMES) globalThis.indexedDB.deleteDatabase(name);
+    for (const name of LEGACY_DB_NAMES) indexedDB.deleteDatabase(name);
   } catch {
     // Never throw, this is opportunistic housekeeping, not a correctness path.
   }
@@ -163,7 +165,7 @@ export const getCachedMany = async <T>(
   if (keysToGet.length === 0) return [];
 
   const l1 = l1Maps[store];
-  const results: (T | undefined)[] = new Array(keysToGet.length).fill(undefined);
+  const results: (T | undefined)[] = keysToGet.map(() => undefined);
   const missingIndices: number[] = [];
   const missingKeys: string[] = [];
 
@@ -337,9 +339,8 @@ export const trimStore = async (store: CacheStoreName, maxEntries: number): Prom
 
 /** `requestIdleCallback` when available, else `setTimeout(fn, 0)`. */
 const scheduleIdle = (fn: () => void): void => {
-  const ric = globalThis.requestIdleCallback;
-  if (typeof ric === "function") {
-    ric(fn);
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(fn);
   } else {
     setTimeout(fn, 0);
   }

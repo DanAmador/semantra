@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,73 +22,50 @@ function checkout(t, styles) {
     join(root, "packages/core/tsconfig.json"),
     JSON.stringify({ compilerOptions: { strict: true, lib: ["ES2022", "DOM"], types: [], noEmit: true }, include: ["src"] }),
   );
-  const counts = join(root, "counts.json");
-  const write = (n) =>
-    writeFileSync(
-      join(root, FILE),
-      `export function paint(el: HTMLElement): void {\n${'  el.style.color = "red";\n'.repeat(n)}}\n`,
-    );
-  write(styles);
+  const kept = join(root, "kept.json");
+  writeFileSync(join(root, FILE), `export function paint(el: HTMLElement): void {\n${'  el.style.color = "red";\n'.repeat(styles)}}\n`);
   const run = (...args) => {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [script, "--root", root, "--counts", counts, ...args], {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [script, "--root", root, "--kept", kept, ...args], {
       encoding: "utf8",
     });
     return { status, out: stdout + stderr };
   };
-  const recorded = () => JSON.parse(readFileSync(counts, "utf8"));
-  return { write, run, recorded, counts };
+  return { root, run, kept };
 }
 
-test("a new finding fails, and --update does not take it in", (t) => {
-  const { write, run, recorded } = checkout(t, 1);
-  assert.equal(run("--update").status, 0);
-  assert.deepEqual(recorded(), { kept: [], counts: { [RULE]: { [FILE]: 1 } } });
-  assert.equal(run().status, 0);
-
-  write(2);
-  for (const args of [[], ["--update"]]) {
-    const { status, out } = run(...args);
-    assert.equal(status, 1, out);
-    assert.match(out, new RegExp(`UP: ${RULE} ${FILE} 1 -> 2`));
-    assert.match(out, new RegExp(`${FILE}:3  ${RULE}`));
-  }
-  assert.equal(recorded().counts[RULE][FILE], 1);
-});
-
-test("a lowered count passes, is printed, and --update records it", (t) => {
-  const { write, run, recorded } = checkout(t, 2);
-  run("--update");
-  write(1);
-  const { status, out } = run();
-  assert.equal(status, 0, out);
-  assert.match(out, new RegExp(`down: ${RULE} ${FILE} 2 -> 1`));
-  assert.equal(recorded().counts[RULE][FILE], 2);
-
-  assert.equal(run("--update").status, 0);
-  assert.equal(recorded().counts[RULE][FILE], 1);
-});
-
-test("--rule fails on a finding until it is kept, then names it with its reason", (t) => {
-  const { run, recorded, counts } = checkout(t, 1);
-  run("--update");
-  const failing = run("--rule", RULE);
+test("a finding fails until it is kept, then it is named with its reason", (t) => {
+  const { run, kept } = checkout(t, 1);
+  const failing = run();
   assert.equal(failing.status, 1, failing.out);
+  assert.match(failing.out, new RegExp(`${FILE}:2  ${RULE}`));
+  assert.match(failing.out, /failed: 1 findings not on the kept list/);
 
-  const kept = [{ rule: RULE, file: FILE, reason: "the colour is the user's own" }];
-  writeFileSync(counts, JSON.stringify({ ...recorded(), kept }));
-  const passing = run("--rule", RULE);
+  writeFileSync(kept, JSON.stringify([{ rule: RULE, file: FILE, reason: "the colour is the user's own" }]));
+  const passing = run();
   assert.equal(passing.status, 0, passing.out);
   assert.match(passing.out, new RegExp(`kept: ${RULE} ${FILE} \\(1\\): the colour is the user's own`));
 });
 
 test("--rule runs only the named rules, and refuses a name that is no rule", (t) => {
-  const { run, recorded } = checkout(t, 1);
-  run("--update");
+  const { run } = checkout(t, 1);
   const other = run("--rule", "obsidianmd/no-global-this");
   assert.equal(other.status, 0, other.out);
   assert.doesNotMatch(other.out, new RegExp(RULE));
 
-  const misspelt = run("--rule", "obsidianmd/no-such-thing", "--update");
+  const misspelt = run("--rule", "obsidianmd/no-such-thing");
   assert.equal(misspelt.status, 2, misspelt.out);
-  assert.equal(recorded().counts[RULE][FILE], 1);
+});
+
+test("--rule css finds what the store flags in a stylesheet, and leaves clean rules and comments alone", (t) => {
+  const { run, root } = checkout(t, 1);
+  const sheet = join(root, "packages/core/src/a.css");
+  writeFileSync(sheet, "/* :has( !important @tailwind */\n.a { color: red; }\n@media print { .a { color: blue; } }\n");
+  const clean = run("--rule", "css");
+  assert.equal(clean.status, 0, clean.out);
+
+  writeFileSync(sheet, "@tailwind base;\n.a:has(.b) { color: red; }\n.a { color: red !important; }\n.a { top: 0; top: 1px; }\n");
+  const { status, out } = run("--rule", "css");
+  assert.equal(status, 1, out);
+  for (const line of [1, 2, 3, 4]) assert.match(out, new RegExp(`packages/core/src/a.css:${line}  css`));
+  assert.match(out, /failed: 4 findings/);
 });

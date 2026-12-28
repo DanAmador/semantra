@@ -6,7 +6,7 @@ import {
   buildBatchExpandQuery,
   DEFAULT_LIMIT,
   MAX_EXPAND_BATCH,
-  simplifyBindings,
+  readSparqlRows,
   type ExpandDirection,
   type SparqlRow,
 } from "./sparql";
@@ -14,6 +14,7 @@ import { wdqsFetch } from "./wdqsFetch";
 
 import { queryClient } from "@/shared/api/queryClient";
 import { wikidataExpandQueryKey } from "@/shared/api/queryKeys";
+import { setTimeout } from "@/shared/lib/timers";
 
 /**
  * Request-coalescing loader for one-hop neighbour rows — the "bin queries to
@@ -82,7 +83,7 @@ const runChunk = async (
   const response = await wdqsFetch(url, {
     headers: { Accept: "application/sparql-results+json" },
   });
-  return groupRowsByItem(simplifyBindings(await response.json()));
+  return groupRowsByItem(await readSparqlRows(response));
 };
 
 const flush = () => {

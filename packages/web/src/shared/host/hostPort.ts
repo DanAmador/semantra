@@ -11,8 +11,8 @@ export type Unsubscribe = () => void;
 
 /** A value the host keeps and may change: read it now, or hear each change. */
 export interface HostValue<T> {
-  get(): T;
-  subscribe(listener: (value: T) => void): Unsubscribe;
+  get: () => T;
+  subscribe: (listener: (value: T) => void) => Unsubscribe;
 }
 
 /** A host is a name: the two known ones, or any other a later host brings. */
@@ -63,9 +63,9 @@ export type HostCommand =
 
 export interface HostDrops {
   /** During dragover: does this drag carry vault items this host can name? Cheap and synchronous. */
-  canRead(event: DragEvent): boolean;
+  canRead: (event: DragEvent) => boolean;
   /** On drop: the vault items dragged, or null when there are none. */
-  read(event: DragEvent): HostItems | null;
+  read: (event: DragEvent) => HostItems | null;
 }
 
 /** What reading the shared vector index found (ticket 031). */
@@ -102,25 +102,25 @@ export type HostVectorClaim = { status: "claimed" } | { status: "busy"; marker: 
  */
 export interface HostVectorIndex {
   /** The index as the file holds it now. Parses again only when the file's size or time moved. */
-  read(): Promise<HostVectorRead>;
+  read: () => Promise<HostVectorRead>;
   /**
    * Adds the entries this writer made or touched (by the digest of the text): a fresh read, a merge, a prune,
    * a temp file, a rename and a read-back. Does nothing while the host keeps no index (`skipped`, `off`).
    */
-  save(delta: Readonly<Record<string, VectorEntry>>): Promise<HostVectorSave>;
+  save: (delta: Readonly<Record<string, VectorEntry>>) => Promise<HostVectorSave>;
   /**
    * Hears the index folder change, from a poll of the two files' sizes and times (every few seconds, and only
    * while someone listens). Our own saves and our own marker are not changes.
    */
-  watch(listener: (change: HostVectorChange) => void): Unsubscribe;
+  watch: (listener: (change: HostVectorChange) => void) => Unsubscribe;
   /** Makes this writer's marker, `wx`: of two writers that start together one gets it. Writes nothing while the host keeps no index. */
-  claim(): Promise<HostVectorClaim>;
+  claim: () => Promise<HostVectorClaim>;
   /** Records progress on the marker this writer holds. A no-op without one. */
-  beat(done: number, total: number): Promise<void>;
+  beat: (done: number, total: number) => Promise<void>;
   /** Removes this writer's marker, if it still is ours. */
-  release(): Promise<void>;
+  release: () => Promise<void>;
   /** The fresh marker of another writer, or null. Never our own. */
-  others(): Promise<IndexMarker | null>;
+  others: () => Promise<IndexMarker | null>;
 }
 
 /**
@@ -143,7 +143,7 @@ export interface HostVaultSource {
    */
   vectorIndex?: HostVectorIndex;
   /** Where the note `source` links to the note `target` (vault paths); null when it does not. */
-  linkPassage?(source: string, target: string): Promise<HostLinkPassage | null>;
+  linkPassage?: (source: string, target: string) => Promise<HostLinkPassage | null>;
 }
 
 /**
@@ -151,11 +151,11 @@ export interface HostVaultSource {
  * throw where the store is refused; the app reads and writes through `hostStorage.ts`, which allows for it.
  */
 export interface HostStorage {
-  get(key: string): string | null;
-  set(key: string, value: string): void;
-  remove(key: string): void;
+  get: (key: string) => string | null;
+  set: (key: string, value: string) => void;
+  remove: (key: string) => void;
   /** The keys that hold a value. */
-  keys(): string[];
+  keys: () => string[];
 }
 
 /** What the host offers for signing in. */
@@ -165,7 +165,7 @@ export interface HostAuth {
    * through `obsidian://semantra?do=auth&code=`, handed to the app, which trades it for a session
    * with the verifier it kept. The only way such a code reaches the app.
    */
-  onAuthReturn?(listener: (code: string) => void): Unsubscribe;
+  onAuthReturn?: (listener: (code: string) => void) => Unsubscribe;
 }
 
 /** What the host offers for files it keeps beside the app. */
@@ -181,24 +181,24 @@ export interface HostAssets {
    * and says how far it is through `onProgress` (bytes loaded of bytes in all the files it fetches).
    * A person who said no is a `SimilarDeclinedError` (`hostEmbed.ts`), not a failure.
    */
-  readAsset?(name: string, onProgress?: (loaded: number, total: number) => void): Promise<ArrayBuffer>;
+  readAsset?: (name: string, onProgress?: (loaded: number, total: number) => void) => Promise<ArrayBuffer>;
   /**
    * The host fetched files it did not have (the person turned Similar on in the host's settings): a
    * feature that gave up for want of them may try again.
    */
-  onAssetsReady?(listener: () => void): Unsubscribe;
+  onAssetsReady?: (listener: () => void) => Unsubscribe;
   /**
    * The person asked for something Similar does ("Similar notes"). A host where Similar was turned off
    * may ask them again from here on, its own question first; anywhere else nothing changes.
    */
-  allowSimilar?(): void;
+  allowSimilar?: () => void;
 }
 
 /** The person's answer about Similar, and the host's settings where it is changed. */
 export interface HostSimilar {
   /** "ask": not answered yet. "on": yes. "off": no. */
-  mode(): "ask" | "on" | "off";
-  openSettings(): void;
+  mode: () => "ask" | "on" | "off";
+  openSettings: () => void;
 }
 
 export interface HostPort extends HostVaultSource, HostAuth, HostAssets {
@@ -221,19 +221,21 @@ export interface HostPort extends HostVaultSource, HostAuth, HostAssets {
    * Open the host's own settings on Semantra's tab. A host that has one is the only place for
    * settings: the app's Settings page is then not reachable (obsidian-launch 315).
    */
-  openSettings?(): void;
+  openSettings?: () => void;
   /** The host asks the app to do something: Show in Semantra, a Local view, the whole vault. */
-  onCommand(listener: (command: HostCommand) => void): Unsubscribe;
+  onCommand: (listener: (command: HostCommand) => void) => Unsubscribe;
   /** Open a note; `event` is the click on the action that asked, so the host reads its modifiers. */
-  openNote?(path: string, event: MouseEvent | null): void;
+  /** The computer is an Apple one: its open-this gesture is ⌘, not Ctrl. */
+  apple?: boolean;
+  openNote?: (path: string, event: MouseEvent | null) => void;
   /** Preview a note: `event` is the real pointer event, `anchor` an element in the host's document. */
-  hoverNote?(path: string, event: MouseEvent, anchor: HTMLElement): void;
+  hoverNote?: (path: string, event: MouseEvent, anchor: HTMLElement) => void;
   /**
    * Open an address outside the app, in the system browser. A host may refuse an address that is
    * not https ({@link isHttpsAddress}), so a caller offers it only https ones and lets the browser
    * or `window.open` follow the rest; never `preventDefault` first and then hand it an http one.
    */
-  openExternal?(url: string): void;
+  openExternal?: (url: string) => void;
 }
 
 /** Whether an address is https: the only kind a host's `openExternal` may open. */
@@ -269,8 +271,8 @@ export const createHostValue = <T>(initial: T): HostValue<T> & { set(value: T): 
 };
 
 export interface HostCommands {
-  onCommand(listener: (command: HostCommand) => void): Unsubscribe;
-  emit(command: HostCommand): void;
+  onCommand: (listener: (command: HostCommand) => void) => Unsubscribe;
+  emit: (command: HostCommand) => void;
 }
 
 /**

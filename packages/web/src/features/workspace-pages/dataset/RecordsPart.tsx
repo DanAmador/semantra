@@ -28,6 +28,7 @@ import { datasetPageHref, datasetPagePart, datasetPageTable } from "@/features/w
 import { DATASET_PAGE_COPY } from "@/features/workspace-pages/datasetPageCopy";
 import type { DatasetCardModel } from "@/features/workspace-pages/overview/overviewModel";
 import { whenSceneShows } from "@/features/workspace-pages/overview/sceneReturn";
+import { requestAnimationFrame } from "@/shared/lib/timers";
 import { cn } from "@/shared/lib/utils";
 
 const COPY = DATASET_PAGE_COPY.records;

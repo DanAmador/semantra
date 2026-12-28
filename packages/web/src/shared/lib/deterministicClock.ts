@@ -13,6 +13,8 @@
  * Naming mirrors the existing seam in `shared/api/backoffGate.ts`.
  */
 
+import { clearTimeout, setTimeout } from "./timers";
+
 export type TimerHandle = ReturnType<typeof setTimeout>;
 
 let nowFn: () => number = () => Date.now();

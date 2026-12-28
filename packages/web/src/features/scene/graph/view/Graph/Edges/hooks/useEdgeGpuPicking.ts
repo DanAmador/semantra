@@ -4,8 +4,8 @@ import { Mesh, Scene } from "three";
 
 import { decodeNodeSlotFromPixel } from "../../Nodes/InstancedNodesPickingMaterial";
 import { BatchedEdgesPickingMaterial } from "../BatchedEdgesPickingMaterial";
-import { clearlyNearestSlot, EDGE_PICK_REACH_PX } from "../edgePickWindow";
 import { EdgeState } from "../edgeConstants";
+import { clearlyNearestSlot, EDGE_PICK_REACH_PX } from "../edgePickWindow";
 
 import type { EdgeBufferApi } from "./useEdgeBuffers";
 
@@ -21,6 +21,12 @@ import {
   useGpuPixelReader,
 } from "@/features/scene/graph/view/Graph/hoverPickingKit";
 import { useLabelStore } from "@/shared/store/labelStore";
+
+/**
+ * What a pick takes from the visible material. Links bundle as drawn (the same Group table and strength),
+ * and a route is picked as wide as it draws (the same floor and band, in the same pixels).
+ */
+const AS_DRAWN = ["groupTable", "bundling", "groupedLinks", "viewportHeight", "routeFloorPx", "routeOutlinePx"] as const;
 
 const EDGE_PICK_INTERVAL_MS = 75;
 
@@ -42,7 +48,7 @@ export const useEdgeGpuPicking = (bufferApi: EdgeBufferApi) => {
         mesh.frustumCulled = false;
         pickingScene.add(mesh);
         return mesh;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- made once; each pick points the mesh at the current buffer
     }, [pickingScene, pickingMaterial]);
 
     // Edge hover only arms a pick while edge-label-on-hover is on.
@@ -78,14 +84,10 @@ export const useEdgeGpuPicking = (bufferApi: EdgeBufferApi) => {
         const pool = nodeGpuPoolRef.current;
         pickingMaterial.uniforms.nodePositionTexture.value = pool.positionTexture;
         pickingMaterial.uniforms.nodeTextureSize.value = pool.textureSize;
-        // Links bundle as drawn: the same Group table and strength as the visible material.
-        pickingMaterial.uniforms.groupTable.value = bufferApi.material.uniforms.groupTable.value;
-        pickingMaterial.uniforms.bundling.value = bufferApi.material.uniforms.bundling.value;
-        pickingMaterial.uniforms.groupedLinks.value = bufferApi.material.uniforms.groupedLinks.value;
-        // A route is picked as wide as it draws: the same floor and band, in the same pixels.
-        pickingMaterial.uniforms.viewportHeight.value = bufferApi.material.uniforms.viewportHeight.value;
-        pickingMaterial.uniforms.routeFloorPx.value = bufferApi.material.uniforms.routeFloorPx.value;
-        pickingMaterial.uniforms.routeOutlinePx.value = bufferApi.material.uniforms.routeOutlinePx.value;
+        for (const name of AS_DRAWN) {
+            const drawn: unknown = bufferApi.material.uniforms[name].value;
+            pickingMaterial.uniforms[name].value = drawn;
+        }
 
         // For the right-click, links are as thin on screen as they look, so distance means something.
         pickingMaterial.uniforms.screenHeight.value = clearly ? getThree().size.height : 0;

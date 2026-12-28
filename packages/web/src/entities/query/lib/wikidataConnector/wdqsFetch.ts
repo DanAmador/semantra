@@ -22,7 +22,10 @@
  */
 
 import * as backoffGate from "@/shared/api/backoffGate";
+import { sendRequest } from "@/shared/api/network";
 import * as requestScheduler from "@/shared/api/requestScheduler";
+import { abortErrorOf } from "@/shared/lib/abortError";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 /** Thrown when WDQS rate-limits us twice in a row (429/503, retried once, still failing). */
 export class WdqsThrottledError extends Error {
@@ -78,7 +81,7 @@ const parseRetryAfterSeconds = (header: string | null): number => {
 const delay = (ms: number, signal?: AbortSignal): Promise<void> =>
   new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(signal.reason);
+      reject(abortErrorOf(signal));
       return;
     }
     const timer = setTimeout(() => {
@@ -87,7 +90,7 @@ const delay = (ms: number, signal?: AbortSignal): Promise<void> =>
     }, ms);
     const onAbort = () => {
       clearTimeout(timer);
-      reject(signal?.reason);
+      reject(abortErrorOf(signal));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
   });
@@ -112,7 +115,7 @@ export const wdqsFetch = async (
   // the slot is freed on every exit — success, retry-throttle, or typed throw.
   const release = await requestScheduler.acquire(WDQS_HOST, init?.signal ?? undefined);
   try {
-    const response = await fetch(url, init);
+    const response = await sendRequest(url, init);
     if (response.ok) return response;
 
     if (isUpstreamUnavailable(response.status)) {
@@ -127,7 +130,7 @@ export const wdqsFetch = async (
       backoffGate.report(WDQS_HOST, waitSeconds * 1000, "429");
       await delay(waitSeconds * 1000, init?.signal ?? undefined);
 
-      const retryResponse = await fetch(url, init);
+      const retryResponse = await sendRequest(url, init);
       if (retryResponse.ok) return retryResponse;
 
       if (isThrottled(retryResponse.status)) {

@@ -21,6 +21,7 @@ import {
   selectClusterLineKey,
 } from "@/features/scene/graph/simulation/lib/hierarchy/clusterGrouping";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state";
+import { requestAnimationFrame } from "@/shared/lib/timers";
 import { useCoalescedCallback } from "@/shared/lib/useCoalescedCallback";
 import { useSimulationConfigStore } from "@/shared/store";
 
@@ -38,13 +39,13 @@ export const useSimulationEffects = ({
   const { simulationTopologyVersionRef } = useGraphProjectionRuntime();
   const simulationTopologyVersion = simulationTopologyVersionRef.current;
 
-  const { enabled, layoutMode, updateSimulationVersion, simulation } =
+  const { enabled, layoutMode, updateSimulationVersion, simulationLayout } =
     useSimulationStore(
       useShallow((state) => ({
         enabled: state.enabled,
         layoutMode: state.layoutMode,
         updateSimulationVersion: state.updateSimulationVersion,
-        simulation: state.simulation,
+        simulationLayout: state.simulationLayout,
       })),
     );
 
@@ -71,15 +72,15 @@ export const useSimulationEffects = ({
 
   // Apply forces on worker setup or simulation configuration/layout switches
   useEffect(() => {
-    const simulationChanged = simulationState.prevSimulationRef.current !== simulation;
-    const simulationCreated = simulationState.prevSimulationRef.current === null && simulation !== null;
+    const simulationChanged = simulationState.prevSimulationRef.current !== simulationLayout;
+    const simulationCreated = simulationState.prevSimulationRef.current === null && simulationLayout !== null;
 
     if (simulationCreated || simulationChanged) {
       applyForces();
     }
-    simulationState.prevSimulationRef.current = simulation;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `applyForces` intentionally excluded: this effect re-applies forces only when the simulation instance changes, invoking the latest applyForces via closure.
-  }, [simulation, simulationState.prevSimulationRef]);
+    simulationState.prevSimulationRef.current = simulationLayout;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `applyForces` intentionally excluded: this effect re-applies forces only when the motion is started anew, invoking the latest applyForces via closure.
+  }, [simulationLayout, simulationState.prevSimulationRef]);
 
   // Apply forces when pipeline inputs or settings epoch changes.
   useEffect(() => {

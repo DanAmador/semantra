@@ -75,7 +75,7 @@ export const useComposedQuery = (): ComposedQuery => {
   );
 
   const runTop = useCallback(
-    async (apply: Extract<QueryCommand, { kind: "applyEffect" }>) => {
+    (apply: Extract<QueryCommand, { kind: "applyEffect" }>) => {
       if (apply.source) {
         evaluate(apply.source, apply.effectors ?? []);
       }
@@ -102,7 +102,7 @@ export const useComposedQuery = (): ComposedQuery => {
   );
 
   const runOperand = useCallback(
-    (nq: NamedQuery) => evaluate(byQueryResult(resultIdForNamedQuery(nq)), []),
+    (nq: NamedQuery) => void evaluate(byQueryResult(resultIdForNamedQuery(nq)), []),
     [evaluate]
   );
 

@@ -9,6 +9,7 @@ import {
 } from "./sceneObstructions";
 
 import { SCENE_CHROME_ATTR, SCENE_ZONE_ATTR, type SceneChromeId, type SceneZoneId } from "@/features/shell/zones/sceneZones";
+import { cancelAnimationFrame, requestAnimationFrame } from "@/shared/lib/timers";
 
 /** Marks the zones grid's rows, for measuring. */
 export const SCENE_ROW_ATTR = "data-scene-row";

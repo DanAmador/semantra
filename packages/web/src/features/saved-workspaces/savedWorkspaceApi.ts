@@ -204,7 +204,7 @@ export const listSavedWorkspaces = async (): Promise<SavedWorkspaceSummary[]> =>
     .from(TABLE)
     .select("id, name, updated_at")
     .order("updated_at", { ascending: false })
-    .returns<Row[]>();
+    .overrideTypes<Row[], { merge: false }>();
   if (error) throw classify(error, "Couldn't list Workspaces");
   return (data ?? []).map(toSummary);
 };

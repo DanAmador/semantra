@@ -23,11 +23,17 @@
   min-width: 0;
 }
 /* Over the Scene's overlay (z 1) and dockview's resize handle (z 99), which both lie outside the Scene's column.
-   `!important`: dockview writes left and width on the element itself. */
+   dockview writes left and width on the group's box itself: a static box ignores its left, and the least and most
+   width win over the width. The app marks the box while the group is open (markOpenSide).
+   `:not(#\#)`: dockview's own rules are built with it, and these have to outrank them. */
 @container semantra-pane (max-width: 479.98px) {
-  .semantra-root .dv-view:has(> .dv-edge-group:not(.dv-edge-collapsed)) {
-    left: 0 !important;
-    width: 100% !important;
+  .semantra-root:not(#\#) .dv-split-view-container .dv-view-container > .dv-view[data-open-side] {
+    position: static;
+    min-width: 100%;
+    max-width: 100%;
+  }
+  .semantra-root:not(#\#) .dv-split-view-container .dv-view-container > .dv-view[data-open-side] > .dv-edge-group {
+    position: relative;
     z-index: 100;
   }
 }
@@ -78,7 +84,7 @@
 
 /* While the pane says what it shows (ticket 318), toasts stand above that line: a narrow pane has no
    room beside it, and one that stays (Similar starting) would cover its way back. */
-.semantra-root:not(#\#):has([data-vault-shown]) [data-sonner-toaster][data-y-position="bottom"] {
+.semantra-root:not(#\#)[data-vault-line-shown] [data-sonner-toaster][data-y-position="bottom"] {
   bottom: calc(var(--semantra-shown-clearance, 180px) + 8px);
 }
 
@@ -109,7 +115,7 @@
   .semantra-root:not(#\#) [data-scene-chrome="run-feedback"] [role="status"] > span {
     white-space: normal;
   }
-  .semantra-root:not(#\#) [data-scene-zones]:has([data-scene-chrome="simulation"]) [data-scene-zone="bottom-left"] {
+  .semantra-root:not(#\#) [data-scene-zones][data-has-simulation] [data-scene-zone="bottom-left"] {
     padding-bottom: 56px;
   }
 }
@@ -132,12 +138,13 @@
   --no-tooltip: true;
 }
 
-/* In a narrow pane a message's button wraps below its words, whole, so it can be pressed. */
-.semantra-root:not(#\#) [data-sonner-toast]:has(> [data-button]) {
+/* In a narrow pane a message's button wraps below its words, whole, so it can be pressed. A message without a button
+   has one item that fills the row, so it looks the same. */
+.semantra-root:not(#\#) [data-sonner-toast] {
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-.semantra-root:not(#\#) [data-sonner-toast]:has(> [data-button]) > [data-content] {
+.semantra-root:not(#\#) [data-sonner-toast] > [data-content] {
   flex: 1 1 12ch;
 }
 /* Obsidian's button rules leave the label flush with the button's edges. */

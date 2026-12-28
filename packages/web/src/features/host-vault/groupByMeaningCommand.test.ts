@@ -66,7 +66,7 @@ describe("Group notes by meaning, the host's command", () => {
     vault = createHostValue<VaultIndexSnapshot | null>(null);
     commands = createHostCommands();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
     vi.spyOn(toast, "info");
     vi.mocked(embedRest).mockImplementation(
       () =>

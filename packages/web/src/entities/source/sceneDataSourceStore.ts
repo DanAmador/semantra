@@ -397,7 +397,7 @@ export const useSceneDataSourceStore = create<SceneDataSourceState>((set, get) =
     },
 
     clearAll: () => {
-      useGraphStore.getState().ingest({ nodes: [], links: [] }, { replace: true });
+      void useGraphStore.getState().ingest({ nodes: [], links: [] }, { replace: true });
       useSourceBindingStore.getState().clearAll();
       useSourceRuntimeStore.getState().clearAll();
       maybeScheduleOrphanSweep();

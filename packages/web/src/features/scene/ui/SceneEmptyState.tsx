@@ -11,6 +11,7 @@ import { useEmptySceneOfferSlot } from "@/features/scene/ui/emptySceneOfferSlot"
 import { useSceneObstructionsStore } from "@/features/shell/obstructions/sceneObstructions";
 import { useActiveJobs } from "@/features/workspace/hooks/useActiveJobs";
 import { usePointerCapability } from "@/shared/hooks/usePointerCapability";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 import { cn } from "@/shared/lib/utils";
 
 /**

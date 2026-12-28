@@ -5,6 +5,7 @@ import { Vector3 } from "three";
 import { useGraphStore } from "@/entities/brain/store";
 import { subscribeSceneTheme } from "@/features/scene/canvas/useSceneTheme";
 import { heightLayoutFor, type HeightBand } from "@/features/scene/graph/simulation/lib/heightBy";
+import { newElement } from "@/shared/lib/dom";
 import { useSimulationConfigStore } from "@/shared/store";
 
 /** "5 · Hubs". */
@@ -25,7 +26,7 @@ export const writeBandNames = (
   bands.forEach((band, index) => {
     let element = root.children[index] as HTMLElement | undefined;
     if (!element) {
-      element = document.createElement("div");
+      element = newElement("div", root);
       Object.assign(element.style, {
         position: "absolute",
         left: "8px",
@@ -36,9 +37,9 @@ export const writeBandNames = (
         font: "500 12px/1.4 system-ui, sans-serif",
         whiteSpace: "nowrap",
       });
-      element.append(document.createElement("span"), document.createElement("span"));
-      (element.lastChild as HTMLElement).style.opacity = "0.6";
-      (element.lastChild as HTMLElement).style.marginLeft = "6px";
+      const countOf = newElement("span", root);
+      countOf.className = "ml-[6px] opacity-60";
+      element.append(newElement("span", root), countOf);
       root.appendChild(element);
     }
     const [name, count] = [element.firstChild as HTMLElement, element.lastChild as HTMLElement];
@@ -66,7 +67,7 @@ export const HeightBandNames = () => {
   useEffect(() => {
     const parent = gl.domElement.parentElement;
     if (!on || !parent) return;
-    const root = document.createElement("div");
+    const root = newElement("div", parent);
     root.dataset.heightBandNames = "";
     Object.assign(root.style, { position: "absolute", inset: "0", overflow: "hidden", pointerEvents: "none" });
     const unsubscribe = subscribeSceneTheme((theme) => {

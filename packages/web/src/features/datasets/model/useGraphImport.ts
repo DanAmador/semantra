@@ -7,6 +7,7 @@ import { GRAPHIFY_SAMPLE, importSampleGraph, type SampleGraph } from "./sampleGr
 import type { FileImportOptions } from "@/entities/query/model/connector";
 import { embeddingWords, leftOutWords } from "@/features/obsidian-connector/obsidianCopy";
 import { bringInVault } from "@/features/obsidian-connector/vaultSync";
+import { sendRequest } from "@/shared/api/network";
 import { jobRuntime, type RuntimeJobProgress } from "@/shared/jobs/jobRuntime";
 import { errorMessage } from "@/shared/lib/errors";
 
@@ -191,7 +192,7 @@ export const useGraphImport = () => {
 
   const importSample = useCallback(
     (sample: SampleGraph = GRAPHIFY_SAMPLE, options?: FileImportOptions) =>
-      run(sample.buttonLabel, async (says) => madeOf(says, await importSampleGraph(sample, fetch, options))),
+      run(sample.buttonLabel, async (says) => madeOf(says, await importSampleGraph(sample, sendRequest, options))),
     [run],
   );
 

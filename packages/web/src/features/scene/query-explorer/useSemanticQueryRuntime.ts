@@ -443,7 +443,7 @@ export const useSemanticQueryRuntime = ({
     }
     // brain.version is deliberately not a dependency: setRows triggers derivation, which
     // bumps brain.version, which would self-trigger an infinite loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `brain.version` would make this effect start itself again without end
   }, [brain, jobs, waitingSources, debouncedSemanticDescriptors, queryResultsKey]);
 
   const errorBySinkId = useMemo(() => {

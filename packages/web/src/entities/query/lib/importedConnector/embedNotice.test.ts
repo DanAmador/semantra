@@ -21,7 +21,7 @@ const MB = 1_000_000;
 
 describe("the Similar start notice", () => {
   beforeEach(() => {
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
   afterEach(() => vi.restoreAllMocks());
@@ -131,7 +131,7 @@ describe("the Similar start notice", () => {
     notice.progress({ kind: "download", loaded: 1 * MB, total: 135 * MB });
     notice.progress({ kind: "download", loaded: 2 * MB, total: 135 * MB });
     notice.progress({ kind: "ready", ms: 812 });
-    const lines = vi.mocked(console.info).mock.calls.map((call) => call.join(" "));
+    const lines = vi.mocked(console.debug).mock.calls.map((call) => call.join(" "));
     expect(lines).toEqual([
       "Semantra: Similar model load started (Xenova/m, q8).",
       "Semantra: Similar is downloading its model (about 135 MB).",
@@ -162,7 +162,7 @@ describe("noticed", () => {
 
 describe("the Similar notice while the vault's notes are read", () => {
   beforeEach(() => {
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
   afterEach(() => vi.restoreAllMocks());
@@ -270,7 +270,7 @@ describe("the Similar notice while the vault's notes are read", () => {
 
 describe("the Similar notice in the public edition (ticket 037)", () => {
   beforeEach(() => {
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
   afterEach(() => vi.restoreAllMocks());
@@ -334,7 +334,7 @@ describe("the Similar notice in the public edition (ticket 037)", () => {
 
 describe("another writer is indexing the vault (ticket 031)", () => {
   beforeEach(() => {
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
   afterEach(() => vi.restoreAllMocks());

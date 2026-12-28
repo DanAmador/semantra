@@ -41,10 +41,8 @@ export const vaultNodeActionKind = (sceneId: string, nodeType: string | undefine
   return null;
 };
 
-const onApple = (): boolean => /Mac|iPhone|iPad/.test(globalThis.navigator?.userAgent ?? "");
-
 /** Obsidian's own gesture for opening, as this computer names it: ⌘ on a Mac, Ctrl elsewhere. */
-export const openClickLabel = (): string => (onApple() ? "⌘ Click" : "Ctrl Click");
+export const openClickLabel = (): string => (getHost().apple ? "⌘ Click" : "Ctrl Click");
 
 const openVaultPath = (host: HostPort, path: string, event: MouseEvent | null): void => {
   if (!host.openNote) return;
@@ -62,7 +60,7 @@ export const openNoteOnModClick = (
   keys: { shift: boolean; ctrl: boolean; alt: boolean; meta: boolean },
 ): boolean => {
   const host = getHost();
-  if (!host.openNote || keys.shift || !(onApple() ? keys.meta : keys.ctrl)) return false;
+  if (!host.openNote || keys.shift || !(getHost().apple ? keys.meta : keys.ctrl)) return false;
   const { brain } = useGraphStore.getState();
   const type = brain.graph.hasNode(nodeId) ? (brain.graph.getNodeAttribute(nodeId, "type")) : undefined;
   const path = vaultNodePath(nodeId);

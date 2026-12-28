@@ -21,6 +21,7 @@ import {
   type LocalJobKind,
   type LocalJobResult,
 } from "@/shared/jobs/useLocalJobStore";
+import { clearInterval, clearTimeout, setInterval, setTimeout } from "@/shared/lib/timers";
 
 /**
  * Read-only projection of three work-in-flight surfaces (`useJobsRuntime`,

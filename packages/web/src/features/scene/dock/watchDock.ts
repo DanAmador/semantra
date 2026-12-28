@@ -3,7 +3,7 @@ import type { DockviewApi } from "dockview-react";
 import { flushSave, followEdgeGroups, scheduleSave, useDockStore } from "./dockStore";
 import { holdClosedWidth, holdSideMinimums } from "./sideMinimums";
 import { holdTabTitles } from "./tabTitles";
-import { watchThinGroup } from "./thinSide";
+import { markOpenSide, watchThinGroup } from "./thinSide";
 import type { PanelId } from "./panelIds";
 import type { PanelDefinition } from "./panelRegistry";
 
@@ -22,7 +22,9 @@ export const watchDock = (api: DockviewApi): (() => void) => {
   const edges = followEdgeGroups(api, (group) => {
     const stopThin = watchThinGroup(api, group, () => live);
     // A Thin side group folding fires no Layout change: the store and the save hear it here.
+    markOpenSide(api, group);
     const stopFold = group.onDidCollapsedChange(() => {
+      markOpenSide(api, group);
       sync();
       scheduleSave();
     });

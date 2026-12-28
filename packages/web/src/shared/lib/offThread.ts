@@ -6,9 +6,8 @@
  * already written for people.
  */
 
-// Task inputs and outputs are plain data, one per task: `any` only at this generic boundary.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type TaskTable = Record<string, (input: any) => unknown>;
+/** Tasks by name. Inputs and outputs are plain data, one kind per task: `never` lets each task name its own. */
+export type TaskTable = Record<string, (input: never) => unknown>;
 
 interface TaskRequest {
   id: number;
@@ -62,14 +61,14 @@ const toTaskError = (error: unknown): TaskError => ({
 
 /** The worker side: answer each request by running its task, once a task that promises has settled. */
 export const serveTasks = (tasks: TaskTable, port: Port = self as unknown as Port): void => {
-  port.onmessage = async (event: MessageEvent) => {
+  const answerTo = async (event: MessageEvent): Promise<void> => {
     const { id, task, input } = event.data as TaskRequest;
     let response: TaskResponse;
     let transfer: Transferable[] = [];
     try {
       const run = tasks[task];
       if (!run) throw new Error(`No task named "${task}".`);
-      const answer = await run(input);
+      const answer = await run(input as never);
       if (answer instanceof Transferring) transfer = answer.transfer;
       response = { id, ok: true, value: unwrap(answer) };
     } catch (error) {
@@ -78,6 +77,7 @@ export const serveTasks = (tasks: TaskTable, port: Port = self as unknown as Por
     if (transfer.length > 0) port.postMessage(response, transfer);
     else port.postMessage(response);
   };
+  port.onmessage = (event) => void answerTo(event);
 };
 
 /** The worker side: say how a task is getting on, to the runner's `onProgress`. */

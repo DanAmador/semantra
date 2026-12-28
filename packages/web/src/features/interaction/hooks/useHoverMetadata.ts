@@ -5,6 +5,7 @@ import { useGraphStore } from "@/entities/brain/store";
 import { useHoverStore } from "@/entities/brain/store/hoverStore";
 import { connectorForNode } from "@/entities/query/lib/connectorRuntime";
 import { isWikidataId } from "@/entities/query/lib/wikidataConnector/ids";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 /** Debounce before firing the hover metadata fetch (skips flick-through hovers). */
 const HOVER_METADATA_DEBOUNCE_MS = 250;

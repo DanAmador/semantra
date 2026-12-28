@@ -6,8 +6,10 @@ import tailwindcss from "tailwindcss";
 import { defineConfig, loadEnv, transformWithEsbuild, type Plugin } from "vite";
 
 import { privateConnectorPacksPlugin } from "./privateConnectorBuild.js";
+import { oneCopy } from "./scripts/oneCopy";
 import { accountEnvSet } from "./scripts/pluginBuildEnv";
 import { scopeToRoot } from "./scripts/scopeToRoot";
+import { trimShaders } from "./scripts/trimShaders";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -64,6 +66,7 @@ const minifyLibrary = (): Plugin => ({
         target: "es2022",
         format: "esm",
         sourcemap: false,
+        charset: "utf8",
       });
       chunk.code = out.code;
       chunk.map = null;
@@ -106,7 +109,7 @@ export default defineConfig(({ mode }) => {
   }
   return {
     // The plugin's app includes no private Connector.
-    plugins: [inlineWorkersOnly(), react(), minifyLibrary(), privateConnectorPacksPlugin([])],
+    plugins: [inlineWorkersOnly(), oneCopy(), trimShaders(), react(), minifyLibrary(), privateConnectorPacksPlugin([])],
     envDir: here("./plugin-env"),
     // The host serves no static files, so `public/` (the tab's popout page, samples, service worker) stays out.
     publicDir: false,

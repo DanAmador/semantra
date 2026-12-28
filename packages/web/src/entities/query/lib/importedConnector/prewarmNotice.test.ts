@@ -26,7 +26,7 @@ describe("a model prewarm that fails (Task 15)", () => {
 
   it("is said on the Similar notice, once, with its reason, and is not swallowed", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
     library.pipeline.mockRejectedValue(new Error("Unsupported model type: bert"));
     const { prewarmMeaning } = await import("./meaning");
     prewarmMeaning(dataset);

@@ -252,7 +252,7 @@ export const ShareDialog = ({
               >
                 Cancel
               </Button>
-              <Button size="sm" onClick={runShare} disabled={pending || needsConfirmation}>
+              <Button size="sm" onClick={() => void runShare()} disabled={pending || needsConfirmation}>
                 {pending ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

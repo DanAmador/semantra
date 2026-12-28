@@ -50,7 +50,7 @@ describe("the host vault's meaning (ticket 022)", () => {
     askVaultMeaning();
     vault = createHostValue<VaultIndexSnapshot | null>(null);
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
   });
   afterEach(() => {
     forgetHostVault();
@@ -220,7 +220,7 @@ describe("the host vault's meaning (ticket 022)", () => {
     await vi.waitFor(() => expect(replaceVaultBundle).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(embedRest).toHaveBeenCalledOnce();
-    expect(console.info).not.toHaveBeenCalledWith("Semantra: the vault's meaning is ready", expect.anything());
+    expect(console.debug).not.toHaveBeenCalledWith("Semantra: the vault's meaning is ready", expect.anything());
     stop();
   });
 
@@ -230,7 +230,7 @@ describe("the host vault's meaning (ticket 022)", () => {
     const stop = startHostVaultSync(withFiles());
     vault.set(snapshot());
     await vi.waitFor(() => expect(replaceVaultBundle).toHaveBeenCalledOnce());
-    expect(console.info).not.toHaveBeenCalledWith("Semantra: the vault's meaning is ready", expect.anything());
+    expect(console.debug).not.toHaveBeenCalledWith("Semantra: the vault's meaning is ready", expect.anything());
     // The next edit leaves only the bad note missing: no new pass.
     vi.mocked(recall).mockResolvedValue(recalled(["bad"], EMBEDDING, ["good"]));
     vault.set(snapshot("# Edited"));
@@ -271,12 +271,12 @@ describe("the host vault's meaning (ticket 022)", () => {
     vault.set(snapshot("# Edited"));
     await vi.waitFor(() => expect(embedRest).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(replaceVaultBundle).toHaveBeenCalledTimes(3));
-    expect(console.info).not.toHaveBeenCalledWith(READY, expect.anything());
+    expect(console.debug).not.toHaveBeenCalledWith(READY, expect.anything());
     // The bad note is edited (a new key) and embeds: now every note has its vector.
     vi.mocked(recall).mockResolvedValue(recalled(["fixed"], vectorsFor("good", "new"), ["good", "new"]));
     vi.mocked(embedRest).mockResolvedValue(pass(vectorsFor("good", "new", "fixed"), 1, []));
     vault.set(snapshot("# Edited again"));
-    await vi.waitFor(() => expect(console.info).toHaveBeenCalledWith(READY, { notes: 3 }));
+    await vi.waitFor(() => expect(console.debug).toHaveBeenCalledWith(READY, { notes: 3 }));
     stop();
   });
 
@@ -297,7 +297,7 @@ describe("the host vault's meaning (ticket 022)", () => {
     vault.set(snapshot("# Edited"));
     await vi.waitFor(() => expect(embedRest).toHaveBeenCalledTimes(2));
     expect(vi.mocked(embedRest).mock.calls[1]![0].missing).toEqual(["bad-edited"]);
-    await vi.waitFor(() => expect(console.info).toHaveBeenCalledWith(READY, { notes: 2 }));
+    await vi.waitFor(() => expect(console.debug).toHaveBeenCalledWith(READY, { notes: 2 }));
     stop();
   });
 

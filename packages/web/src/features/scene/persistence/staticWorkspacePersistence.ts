@@ -7,6 +7,7 @@ import { isStaticMode } from "@/shared/config/staticMode";
 import { isEmbedded } from "@/shared/host/currentHost";
 import { savedState } from "@/shared/host/hostStorage";
 import { triggerFileDownload } from "@/shared/lib/dom";
+import { setInterval } from "@/shared/lib/timers";
 
 export const STATIC_WORKSPACE_KEY = "semantra.static.workspace.v1";
 /**

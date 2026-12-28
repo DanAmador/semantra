@@ -81,8 +81,7 @@ export const SaveMapping = ({
       <input
         aria-label={SAVE_WORDS.saveName}
         value={name}
-        // The form opens to type the name.
-        // eslint-disable-next-line jsx-a11y/no-autofocus
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the form opens to type the name
         autoFocus
         onChange={(event) => setName(event.target.value)}
         className="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PerspectiveCamera } from "three";
 import { OrthographicCamera } from "three";
 
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 import {
   useSimulationConfigStore,
   usePerspectiveFov,
@@ -80,7 +81,7 @@ export function CameraLensTransition() {
       isOrthoActiveRef.current = true;
       // The [isOrthoActive] effect below handles the actual set({ camera: orthoCamera }).
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as the canvas opens, only
   }, []);
 
   useEffect(() => {
@@ -110,7 +111,7 @@ export function CameraLensTransition() {
     } else {
       set({ camera: persp });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one swap per lens change; a new canvas size has its own effect below
   }, [isOrthoActive]);
 
   useEffect(() => {
@@ -124,7 +125,7 @@ export function CameraLensTransition() {
         savedDistanceRef.current.perspective = controls.distance;
         const targetDist =
           savedDistanceRef.current.orthographic ?? controls.distance * DOLLY_RATIO;
-        controls.dollyTo(targetDist, true);
+        void controls.dollyTo(targetDist, true);
       }
       swapTimerRef.current = setTimeout(() => {
         swapTimerRef.current = null;
@@ -135,7 +136,7 @@ export function CameraLensTransition() {
         savedDistanceRef.current.orthographic = controls.distance;
         const targetDist =
           savedDistanceRef.current.perspective ?? controls.distance / DOLLY_RATIO;
-        controls.dollyTo(targetDist, true);
+        void controls.dollyTo(targetDist, true);
       }
       setIsOrthoActive(false);
     }
@@ -146,7 +147,7 @@ export function CameraLensTransition() {
         swapTimerRef.current = null;
       }
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the dolly starts on a lens change only, not when the controls or the lens in use change
   }, [cameraProjection]);
 
   useEffect(() => {
@@ -164,7 +165,7 @@ export function CameraLensTransition() {
   useEffect(() => {
     if (!isOrthoActive || !controls || !Number.isFinite(controls.distance)) return;
     syncOrthoFrustum(controls.distance);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new size or lens only; `controls` is read as it is then
   }, [size.width, size.height, isOrthoActive]);
 
   // R3F resizes only the default camera, but camera-controls keeps driving the perspective one
@@ -187,7 +188,7 @@ export function CameraLensTransition() {
         set({ camera: persp });
       }
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as the canvas closes, only
   }, []);
 
   useFrame(() => {

@@ -11,8 +11,9 @@ import { recordsViewOf, useRecordsViewStore } from "./recordsViewStore";
 import type { DatasetRowModel } from "@/features/datasets/drawer/datasetRows";
 import { DATASETS_BUTTON_ID } from "@/features/datasets/drawer/datasetsDrawerStore";
 import { lowerPanels } from "@/features/scene/dock/panelCommands";
-import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { MORE_ACTIONS_BUTTON_ID } from "@/features/shell/toolbar/toolbarStyles";
+import { useIsPhone } from "@/shared/hooks/useIsPhone";
+import { requestAnimationFrame } from "@/shared/lib/timers";
 import { Button } from "@/shared/ui/primitives/button";
 
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { confirmDiscardUnsaved } from "./confirmDiscard";
@@ -21,30 +21,30 @@ export const ScratchSceneRoute = () => {
   const [emptying, setEmptying] = useState(() => useSceneSessionStore.getState().savedWorkspace !== null);
 
   const navigate = useNavigate();
-  const askedRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     if (!emptying) return;
-    const session = useSceneSessionStore.getState();
-    // Emptying drops what was changed since the last save, so ask first (#215). Strict mode's second run must not ask again.
-    if (askedRef.current === null) {
-      askedRef.current = confirmDiscardUnsaved();
-      if (!askedRef.current) {
+    // Emptying drops what was changed since the last save, so ask first (#215). Leaving the route takes the question back.
+    const left = new AbortController();
+    void confirmDiscardUnsaved(left.signal).then((agreed) => {
+      if (left.signal.aborted) return;
+      const session = useSceneSessionStore.getState();
+      if (!agreed) {
         // Cancel: back to the saved Workspace the Scene still holds.
         navigate(savedWorkspacePath(session.savedWorkspace!.id), { replace: true });
         return;
       }
-    } else if (!askedRef.current || session.savedWorkspace === null) return;
-    session.setSavedWorkspace(null);
-    session.setOriginSlug(null);
-    void openWorkspaceDoc(EMPTY_WORKSPACE_DOC)
-      .catch((err: unknown) => console.debug("[scene] could not empty the Scene", err))
-      .finally(() => {
-        useSceneSessionStore.getState().markClean();
-        setEmptying(false);
-      });
-    // Once, as the route opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      session.setSavedWorkspace(null);
+      session.setOriginSlug(null);
+      void openWorkspaceDoc(EMPTY_WORKSPACE_DOC)
+        .catch((err: unknown) => console.debug("[scene] could not empty the Scene", err))
+        .finally(() => {
+          useSceneSessionStore.getState().markClean();
+          setEmptying(false);
+        });
+    });
+    return () => left.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the route opens
   }, []);
 
   if (emptying) return null;

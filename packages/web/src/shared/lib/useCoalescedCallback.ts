@@ -1,18 +1,23 @@
 import { useEffect, useRef } from "react";
 
+import { cancelAnimationFrame, clearTimeout, requestAnimationFrame, setTimeout } from "@/shared/lib/timers";
+
+/** Whether this place draws frames: a page does, the node test runner does not. */
+const canDraw = (): boolean => typeof window !== "undefined" && typeof window.requestAnimationFrame === "function";
+
 /**
  * Schedule a callback on the next animation frame, falling back to a macrotask
  * when `requestAnimationFrame` is unavailable (e.g. the node test runner).
  */
 const scheduleFrame = (cb: () => void): number => {
-  if (typeof requestAnimationFrame !== "undefined") {
+  if (canDraw()) {
     return requestAnimationFrame(cb);
   }
-  return setTimeout(cb, 0) as unknown as number;
+  return setTimeout(cb, 0);
 };
 
 const cancelFrame = (handle: number): void => {
-  if (typeof cancelAnimationFrame !== "undefined") {
+  if (canDraw()) {
     cancelAnimationFrame(handle);
     return;
   }

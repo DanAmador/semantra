@@ -70,3 +70,14 @@ export const watchThinGroup = (api: DockviewApi, group: DockviewGroupPanelApi, i
       if (isLive()) fitThinSide(api);
     });
   });
+
+/**
+ * Says on an edge group's box in the layout whether the group is open. In a host's narrow pane the open
+ * group covers the graph, and dockview sizes and places the box, not the group in it (plugin.css).
+ */
+export const markOpenSide = (api: DockviewApi, group: DockviewGroupPanelApi): void => {
+  api.groups
+    .find(({ id }) => id === group.id)
+    ?.element.closest(".dv-view")
+    ?.toggleAttribute("data-open-side", !group.isCollapsed());
+};

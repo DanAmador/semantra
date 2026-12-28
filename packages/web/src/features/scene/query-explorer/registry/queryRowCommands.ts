@@ -9,7 +9,7 @@ import { removeStructuralQuery, setStructuralEnabled } from "@/features/scene/qu
 
 export const setRowEnabled = (item: QueryListItem, enabled: boolean): void => {
   if (item.type === "appearance") setQueryActionEnabled(item.id, enabled);
-  else setStructuralEnabled(item.id, enabled);
+  else void setStructuralEnabled(item.id, enabled);
 };
 
 const removeQueryRow = (item: QueryListItem): void => {

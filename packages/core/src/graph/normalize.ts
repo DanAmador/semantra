@@ -145,7 +145,7 @@ function normalizeTags(tags: unknown): string[] | undefined {
 
   if (typeof tags === "string") {
     try {
-      const parsed = JSON.parse(tags);
+      const parsed: unknown = JSON.parse(tags);
       if (Array.isArray(parsed)) {
         return normalizeTags(parsed);
       }

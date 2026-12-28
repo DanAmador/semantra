@@ -1,5 +1,4 @@
 import { LayoutPanelLeft } from "lucide-react";
-import { useState } from "react";
 
 import { LayoutSection } from "./LayoutSection";
 import { PanelsSection } from "./PanelsSection";

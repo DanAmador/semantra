@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { captureProjectionFrameFromControls } from "@/features/scene/camera/cameraProjectionFrame";
 import { PLANE_CONSTRAINT_SETTLE_MS } from "@/features/scene/graph/simulation/forces/planeConstraintForce";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 import {
   useSimulationConfigStore,
   useSimulationDimensionality,
@@ -56,8 +57,8 @@ export function CameraDimensionalityTransition() {
       warmTimerId.current = null;
     }, WARM_DURATION_MS);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dimensionality]); // controls is stable — intentionally omitted
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on a 2D/3D switch only; the camera controls stay the same object
+  }, [dimensionality]);
 
   useEffect(() => {
     return () => {

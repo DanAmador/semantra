@@ -112,9 +112,17 @@ const sameIdentity = (a: AuthSession | null, b: AuthSession | null): boolean =>
     a.user.name === b.user.name &&
     a.accessToken === b.accessToken);
 
+/**
+ * The public plugin's guest is made anew at each start, so nothing is kept: in Obsidian this storage
+ * is shared by every vault and plugin. A constant choice of hook, as `useAccountAuth` below.
+ */
+const useStubSession = isLocalOnly
+  ? () => useState<AuthSession | null>(null)
+  : () => useLocalStorage<AuthSession | null>(STUB_SESSION_KEY, null);
+
 /** Stub mode: a session kept in local storage, made by either sign-in button. */
 const useStubAuth = (enabled: boolean) => {
-  const [session, setSession] = useLocalStorage<AuthSession | null>(STUB_SESSION_KEY, null);
+  const [session, setSession] = useStubSession();
   // Known after the mount below: the static demo's guest session is made there, and nothing may ask
   // the server before its request header is set.
   const [ready, setReady] = useState(false);
@@ -128,8 +136,7 @@ const useStubAuth = (enabled: boolean) => {
       return null;
     });
     setReady(true);
-    // Run once on mount to normalize any stored session shape.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the app opens: brings a kept session to today's shape
   }, [enabled]);
 
   const signIn = useCallback(async (): Promise<SignInProblem | null> => {

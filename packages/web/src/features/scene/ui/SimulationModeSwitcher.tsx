@@ -15,6 +15,7 @@ import { ArrangementMenu } from "@/features/shell/toolbar/ArrangementMenu";
 import { useSceneFit } from "@/features/shell/zones/sceneFit";
 import { tourAnchorProps } from "@/features/tour/tourAnchors";
 import { useDevModeStore } from "@/shared/config/devMode";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 import { cn } from "@/shared/lib/utils";
 import { useSimulationConfigStore } from "@/shared/store";
 import {

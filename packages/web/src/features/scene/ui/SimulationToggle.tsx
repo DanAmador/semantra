@@ -6,6 +6,7 @@ import { useSimulationStore } from "@/features/scene/graph/simulation/state";
 import { lastKnownWorkerAlphaRef } from "@/features/scene/graph/simulation/worker/workerHandle";
 import { StatusIconButton } from "@/features/scene/ui/StatusIconButton";
 import { useThemeStore, type ThemeName } from "@/shared/lib/theme/themeStore";
+import { cancelAnimationFrame, requestAnimationFrame } from "@/shared/lib/timers";
 import { cn } from "@/shared/lib/utils";
 import {
   Tooltip,
@@ -36,25 +37,24 @@ export const simulationToggleColor = (enabled: boolean, alpha: number, theme: Th
 };
 
 export const SimulationToggle = ({ className }: { className?: string } = {}) => {
-  const { enabled, setEnabled, simulation } = useSimulationStore(
+  const { enabled, setEnabled, simulationLayout } = useSimulationStore(
     useShallow((state) => ({
       enabled: state.enabled,
       setEnabled: state.setEnabled,
-      simulation: state.simulation,
+      simulationLayout: state.simulationLayout,
     })),
   );
   const [alpha, setAlpha] = useState(0);
   const alphaRequestRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!simulation) {
+    if (!simulationLayout) {
       setAlpha(0);
       return;
     }
 
     const updateAlpha = () => {
-      // The physics run in the worker; the main-thread sim is a frozen
-      // topology container (its alpha() is stuck at its seed value). Read
+      // The physics run in the worker; so read
       // the last alpha the worker actually reported instead.
       setAlpha(lastKnownWorkerAlphaRef.current);
       alphaRequestRef.current = requestAnimationFrame(updateAlpha);
@@ -67,7 +67,7 @@ export const SimulationToggle = ({ className }: { className?: string } = {}) => 
         cancelAnimationFrame(alphaRequestRef.current);
       }
     };
-  }, [simulation]);
+  }, [simulationLayout]);
 
   const isRunning = alpha > 0.001;
   const theme = useThemeStore((state) => state.theme);

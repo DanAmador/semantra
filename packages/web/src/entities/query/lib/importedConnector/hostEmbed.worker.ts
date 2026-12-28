@@ -2,7 +2,7 @@
 // First: a host built on Electron shows a Worker Node's `process`, which sends the library down its Node
 // path. The prelude hides it before the library is read (ES modules evaluate in import order: `browserPath.ts`).
 import "./hostEmbedPrelude";
-import * as transformers from "@huggingface/transformers";
+import { env, pipeline } from "@huggingface/transformers";
 
 import { configureRuntime } from "./embedRuntime";
 import { embedTasksWith, type EmbedModel } from "./embedTasks";
@@ -22,11 +22,14 @@ const runtimeReady = new Promise<void>((resolve) => {
   haveRuntime = resolve;
 });
 
+/** The two parts of the library Similar uses: named, so the build leaves the rest out (`scripts/textEmbeddingOnly.ts`). */
+const library = { env, pipeline };
+
 // The model load says how it goes (and how much it downloads) to the page, which shows it.
 const tasks = embedTasksWith(
   async () => {
     await runtimeReady;
-    return transformers;
+    return library;
   },
   (progress) => postProgress(progress),
 );
@@ -42,7 +45,7 @@ const worded = async <T>(work: Promise<T>): Promise<T> => {
 
 serveTasks({
   runtime: (input: { wasm: ArrayBuffer }): true => {
-    configureRuntime(transformers, input.wasm);
+    configureRuntime(library, input.wasm);
     haveRuntime();
     return true;
   },

@@ -65,10 +65,11 @@ import { getComposerDescriptor } from "@/features/scene/query-explorer/composer/
 import { QueryInput } from "@/features/scene/query-explorer/composer/QueryInput";
 import { useComposerState } from "@/features/scene/query-explorer/composer/useComposerState";
 import { startDemoTour, useTourOffered } from "@/features/tour/TourInvitation";
-import { getHost } from "@/shared/host/currentHost";
-import { appScopeRoots } from "@/shared/host/appScope";
 import { isStaticMode } from "@/shared/config/staticMode";
 import { useSettledValue } from "@/shared/hooks/useSettledValue";
+import { appScopeRoots } from "@/shared/host/appScope";
+import { getHost } from "@/shared/host/currentHost";
+import { cancelAnimationFrame, clearTimeout, requestAnimationFrame, setTimeout } from "@/shared/lib/timers";
 import { cn } from "@/shared/lib/utils";
 import { useSessionQueryActivityStore } from "@/shared/store/sessionQueryActivityStore";
 import { useViewportControlsStore } from "@/shared/store/viewportControlsStore";

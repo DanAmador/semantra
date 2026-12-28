@@ -72,19 +72,18 @@
 }
 
 /* A keyboard-focused Panel tab shows the app's ring (inset, so the tab strip's overflow never clips it). */
-.dockview-theme-semantra .dv-tab:focus-visible,
-.dockview-theme-semantra .dv-tab:focus-within:has(:focus-visible) {
+.dockview-theme-semantra .dv-tab:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: -2px;
 }
 
 /* Front tab keeps a crisp active indicator, and tabs without an inline close mark drop its 4 px gap (ui-audit/328). */
-.dockview-theme-semantra .dv-tab.dv-active-tab:not(:has([data-thin-rail-tab])) {
+.dockview-theme-semantra .dv-groupview:not([data-thin-rail]) .dv-tab.dv-active-tab {
   font-weight: 500;
   box-shadow: inset 0 -2px 0 0 hsl(var(--foreground));
 }
 
-.dockview-theme-semantra .dv-tab .dv-default-tab:not(:has(.dv-default-tab-action)) .dv-default-tab-content {
+.dockview-theme-semantra .dv-tab .dv-default-tab[data-no-close-mark] .dv-default-tab-content {
   margin-right: 0;
 }
 
@@ -94,16 +93,16 @@
   justify-content: center;
 }
 
-/* Thin Layout's side rail: 40 px square icon-only tabs with no close mark (ui-audit/326). */
-.dockview-theme-semantra .dv-tabs-and-actions-container:has([data-thin-rail-tab]) {
+/* Thin Layout's side rail: 40 px square icon-only tabs with no close mark (ui-audit/326). PanelTab marks the group. */
+.dockview-theme-semantra .dv-groupview[data-thin-rail] .dv-tabs-and-actions-container {
   --dv-tabs-and-actions-container-height: 40px;
 }
 
-.dockview-theme-semantra .dv-tabs-and-actions-container.dv-groupview-header-vertical:has([data-thin-rail-tab]) {
+.dockview-theme-semantra .dv-groupview[data-thin-rail] .dv-tabs-and-actions-container.dv-groupview-header-vertical {
   width: 40px;
 }
 
-.dockview-theme-semantra .dv-tab:has([data-thin-rail-tab]) {
+.dockview-theme-semantra .dv-groupview[data-thin-rail] .dv-tab {
   width: 40px;
   height: 40px;
   padding: 0;

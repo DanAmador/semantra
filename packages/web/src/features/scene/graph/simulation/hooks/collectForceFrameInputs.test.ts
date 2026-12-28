@@ -70,7 +70,6 @@ const collect = ({
   releaseHeldNodes?: () => void;
 }) =>
   collectForceFrameInputs({
-    sim: { nodes: () => projection.nodes } as unknown as CollectArgs["sim"],
     projectionRef: { current: projection } as unknown as CollectArgs["projectionRef"],
     brain,
     runtime: {
@@ -283,7 +282,6 @@ describe("collectForceFrameInputs arranges by the Arrange Grouping (#124)", () =
   };
 
   const argsOf = (brain: Brain, sceneNodes: Array<{ id: string }>, layoutMode: string, version: number): CollectArgs => ({
-      sim: { nodes: () => sceneNodes } as unknown as CollectArgs["sim"],
       projectionRef: {
         current: { nodes: sceneNodes, links: [], structureVersion: version, topologyVersion: 1 },
       } as unknown as CollectArgs["projectionRef"],
@@ -467,7 +465,6 @@ describe("collectForceFrameInputs with Height by (semantra/obsidian-demo/145)", 
     return {
       brain,
       collected: collectForceFrameInputs({
-        sim: { nodes: () => sceneNodes } as unknown as CollectArgs["sim"],
         projectionRef: {
           current: { nodes: sceneNodes, links: [], structureVersion: 1, topologyVersion: 1 },
         } as unknown as CollectArgs["projectionRef"],

@@ -414,16 +414,14 @@ export const createLifecycleActions = (set: SimulationSetState, get: SimulationG
     const configState = useSimulationConfigStore.getState();
     const simulationInputNodes = nodes.map((node) => ({ ...node })) as SimulationNode[];
 
-    const currentSim = currentState.simulation;
     const isDragActive = configState.isDragActive;
-    const previousNodes = currentSim?.nodes() ?? [];
     const previousKinematicsByNodeId = new Map<
       string,
       { x?: number; y?: number; z?: number; vx?: number; vy?: number; vz?: number }
     >();
 
-    // Prefer the worker-synced layout positions (always current) over the stale
-    // main-thread d3 sim nodes, which are only updated at topology creation time.
+    // Prefer the worker-synced layout positions (always current) over the nodes the
+    // motion was started with, which keep the spots they started from.
     const currentLayout = currentState.simulationLayout;
     if (currentLayout) {
       currentLayout.nodeIds.forEach((nodeId, index) => {
@@ -438,7 +436,7 @@ export const createLifecycleActions = (set: SimulationSetState, get: SimulationG
         });
       });
     } else {
-      previousNodes.forEach((node) => {
+      currentState.nodeLookup.forEach((node) => {
         previousKinematicsByNodeId.set(String(node.id), {
           x: node.x, y: node.y, z: node.z,
           vx: node.vx, vy: node.vy, vz: node.vz,
@@ -447,8 +445,6 @@ export const createLifecycleActions = (set: SimulationSetState, get: SimulationG
     }
 
     const draggedNodePositions = new Map(configState.draggedNodePositions);
-
-    if (currentSim) currentSim.stop();
 
     // Position memory (#75): nodes leaving the Scene leave their last spot behind, and nodes a
     // Query brings back start from it (`initializeSimulationNodePositions`).
@@ -479,7 +475,7 @@ export const createLifecycleActions = (set: SimulationSetState, get: SimulationG
       .nodes(simulationInputNodes)
       .alphaMin(0.005)
       .on("tick", () => {});
-    // Deprecated adapter handle for topology seeding only; Worker buffers run physics.
+    // d3 only readies the nodes here (index, missing speeds); the worker moves them.
     sim.stop();
 
     if (isDragActive && draggedNodePositions.size > 0) {
@@ -495,7 +491,7 @@ export const createLifecycleActions = (set: SimulationSetState, get: SimulationG
     const nodeLookup = new Map<string, SimulationNode>();
     sim.nodes().forEach((node) => nodeLookup.set(String(node.id), node));
     const generation = currentState.simulationVersion + 1;
-    // No previousNodes fallback: simulationInputNodes already carry the correct
+    // simulationInputNodes already carry the correct
     // kinematics from initializeSimulationNodePositions (live layout wins), and
     // the main-thread sim's nodes are frozen at the previous rebuild, stale.
     const simulationLayout = buildProjectionSimulationLayout({
@@ -532,7 +528,6 @@ export const createLifecycleActions = (set: SimulationSetState, get: SimulationG
     );
 
     set({
-      simulation: sim,
       nodeLookup,
       simulationVersion: generation,
       simulationLayout,
@@ -558,8 +553,7 @@ export const createLifecycleActions = (set: SimulationSetState, get: SimulationG
   },
 
   simulationRestart: () => {
-    const sim = get().simulation;
-    if (sim) {
+    if (get().simulationLayout) {
       get().pulseSimulation("simulation:restart", {
         alphaTarget: getSimulationBaselineAlphaTarget(),
         alpha: 0.5,

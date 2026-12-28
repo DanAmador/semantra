@@ -31,10 +31,10 @@ const pinsFile = resolve(flag("--pins") ?? here("../../web/similarFiles.json"));
 const served = resolve(flag("--served") ?? here("../../web/public/similar"));
 
 /**
- * The most main.js may weigh: the app and the worker are about 6 MB; a bundled WASM would add 27 MB, the
- * model 135 MB and its tokenizer alone about 17 MB, so a model file inside cannot pass under this.
+ * main.js stays under this many bytes: past 5 MB Obsidian's store warns about the file (store-review 348).
+ * `node scripts/bundleSize.mjs` says what fills it. A bundled WASM (27 MB) or model file cannot pass either.
  */
-const MAX_MAIN_BYTES = 10_000_000;
+const MAX_MAIN_BYTES = 5_000_000;
 /** What a WebAssembly binary leaves in a file that inlines it: its magic number, as base64 or as escaped bytes. */
 const BANNED = [
   ["AGFzbQEAAAA", "an inlined WebAssembly binary (base64)"],
@@ -53,7 +53,8 @@ for (const file of allowed) if (files.length > 0 && !files.includes(file)) probl
 
 if (files.includes("main.js")) {
   const main = readFileSync(join(dir, "main.js"), "utf8");
-  if (main.length > MAX_MAIN_BYTES) problems.push(`main.js is ${(main.length / 1e6).toFixed(1)} MB, over ${MAX_MAIN_BYTES / 1e6} MB: something large is bundled in it`);
+  const bytes = Buffer.byteLength(main);
+  if (bytes >= MAX_MAIN_BYTES) problems.push(`main.js is ${bytes.toLocaleString("en")} bytes and must stay under ${MAX_MAIN_BYTES.toLocaleString("en")}: node scripts/bundleSize.mjs says what fills it`);
   for (const [text, what] of BANNED) if (main.includes(text)) problems.push(`main.js carries ${what} (${text}): the WASM is fetched at runtime, never bundled`);
   if (/service_role|sb_secret_/i.test(main)) problems.push("main.js carries a service key");
   // The public edition is local only (ticket 292): the same list the app's gate reads.
@@ -81,7 +82,7 @@ if (files.includes("main.js")) {
     else if (!existsSync(kept)) problems.push(`${kept} is missing: the pinned worker cannot be checked`);
     else if (statSync(kept).size !== worker.bytes || sha256(readFileSync(kept)) !== worker.sha256) problems.push(`${kept} is not the pinned worker: run pnpm --filter web similar:pin`);
     else {
-      const literal = transformSync(`x=${JSON.stringify(readFileSync(kept, "utf8"))}`, { minify: true }).code.trim().slice(2).replace(/;$/, "");
+      const literal = transformSync(`x=${JSON.stringify(readFileSync(kept, "utf8"))}`, { minify: true, charset: "utf8" }).code.trim().slice(2).replace(/;$/, "");
       if (!main.includes(literal)) problems.push(`main.js does not carry the pinned worker (${basename(kept)}): Similar would have nothing to run`);
     }
   }

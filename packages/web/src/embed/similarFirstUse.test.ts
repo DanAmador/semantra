@@ -86,7 +86,7 @@ describe("the public edition's first Similar use (ticket 037)", () => {
   beforeEach(() => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:fake"), revokeObjectURL: vi.fn() }));
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
   });
   afterEach(() => {
     vi.unstubAllGlobals();

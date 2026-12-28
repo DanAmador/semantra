@@ -40,8 +40,7 @@ const resolveIri = (reference: string, base: string): string => {
 
 // PN_CHARS_BASE and friends from the grammar, as Unicode classes.
 const NAME_START = /[A-Za-zÀ-ÖØ-öø-˿Ͱ-ͽͿ-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�\u{10000}-\u{EFFFF}]/u;
-// The grammar allows combining marks (U+0300-036F) in a name, so the class holds them on purpose.
-// eslint-disable-next-line no-misleading-character-class
+// eslint-disable-next-line no-misleading-character-class -- the grammar allows combining marks (U+0300-036F) in a name, so the class holds them on purpose
 const NAME_CHAR = /[-0-9_·̀-ͯ‿-⁀A-Za-zÀ-ÖØ-öø-˿Ͱ-ͽͿ-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�\u{10000}-\u{EFFFF}]/u;
 const LOCAL_ESCAPABLE = "_~.-!$&'()*+,;=/?#@%";
 

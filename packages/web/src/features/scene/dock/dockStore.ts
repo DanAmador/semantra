@@ -5,6 +5,8 @@ import { useLayoutStore } from "./layoutStore";
 import { SCENE_PANEL_ID, type PanelId } from "./panelIds";
 import type { PanelDefinition } from "./panelRegistry";
 
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
+
 interface DockState {
   api: DockviewApi | null;
   /** The Panel definitions the mounted layout knows, handed over on ready (so panelCommands imports no Panel). */

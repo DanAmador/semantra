@@ -70,7 +70,7 @@ export const createHostEmbedRunner = (
 
   const start = async (): Promise<TaskRunner<EmbedTasks>> => {
     const mine = generation;
-    console.info("Semantra: Similar is reading its worker files.");
+    console.debug("Semantra: Similar is reading its worker files.");
     // A host that fetches the files (the public edition) says how far it is; both reads hear the same count.
     const onProgress = (loaded: number, total: number) => notice.fetching(loaded, total);
     const [script, wasm] = await Promise.all([
@@ -79,7 +79,7 @@ export const createHostEmbedRunner = (
     ]);
     // The view closed while the files were read (about 27 MB): no Worker for it.
     if (mine !== generation) throw new Error(STOPPED);
-    console.info(`Semantra: Similar read ${HOST_EMBED_FILES.script} (${size(script.byteLength)}) and ${HOST_EMBED_FILES.wasm} (${size(wasm.byteLength)}).`);
+    console.debug(`Semantra: Similar read ${HOST_EMBED_FILES.script} (${size(script.byteLength)}) and ${HOST_EMBED_FILES.wasm} (${size(wasm.byteLength)}).`);
     const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
     try {
       let worker: Worker;
@@ -89,7 +89,7 @@ export const createHostEmbedRunner = (
         console.warn("Semantra: Similar's embedding worker would not start.", error);
         throw new Error(NOT_HERE);
       }
-      console.info("Semantra: Similar worker started.");
+      console.debug("Semantra: Similar worker started.");
       // What a Worker that fails to load its script says is only in this event, which the task runner drops.
       worker.addEventListener?.("error", (event) => {
         const { message, filename, lineno } = event;
@@ -114,7 +114,7 @@ export const createHostEmbedRunner = (
         console.warn("Semantra: Similar's embedding worker stopped while starting.", error);
         throw new Error(NOT_HERE);
       }
-      console.info("Semantra: Similar runtime accepted by the worker.");
+      console.debug("Semantra: Similar runtime accepted by the worker.");
       // Stopped as `runtime` answered: `stop` already ended this Worker.
       if (mine !== generation) throw new Error(STOPPED);
       // The same Worker, seen through the two tasks callers send it once `runtime` has run.

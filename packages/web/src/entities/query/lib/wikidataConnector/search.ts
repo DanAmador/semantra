@@ -16,6 +16,7 @@ import {
   type RemoteQueryPlan,
   type ResolvedEntity,
 } from "@/entities/query/model/remoteQuery";
+import { sendRequest } from "@/shared/api/network";
 import { queryClient } from "@/shared/api/queryClient";
 import { wikidataSearchQueryKey } from "@/shared/api/queryKeys";
 
@@ -127,7 +128,7 @@ const fetchWikidataSearchHits = async (search: string): Promise<WikidataSearchHi
     queryFn: async () => {
       const url = wdk.searchEntities({ search, language: "en", limit: 6, type: "item" });
       const headers = wikimediaHeaders();
-      const response = await fetch(url, { headers });
+      const response = await sendRequest(url, { headers });
       if (!response.ok) throw new Error(`Wikidata search failed (${response.status})`);
       const data = (await response.json()) as { search?: WikidataSearchHit[] };
       return data.search ?? [];
@@ -155,7 +156,7 @@ const resolveTermToEntity = async (
   // limit 6 (not 1): the API's own top hit can be an obscure homonym; take the
   // best hit after the same re-rank the visible suggestion list uses.
   const url = wdk.searchEntities({ search: term, language: "en", limit: 6, type: "item" });
-  const res = await fetch(url, { headers: wikimediaHeaders(), signal });
+  const res = await sendRequest(url, { headers: wikimediaHeaders(), signal });
   if (res.ok) {
     const data = (await res.json()) as {
       search?: Array<{ id?: string; label?: string; description?: string }>;

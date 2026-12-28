@@ -127,7 +127,7 @@ export const createObsidianHost = (
   const activeNoteValue = createHostValue<string | null>(null);
   const themeValue = createHostValue<HostTheme>({ mode: "light" });
   const commands = createHostCommands();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: number | undefined;
   const readText = createNoteTexts(app.vault, options.readDisk ?? null);
   let reading = false;
   let again: string | null = null;
@@ -166,8 +166,8 @@ export const createObsidianHost = (
 
   const schedule = (reason: string) => () => {
     if (disposed) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => void send(reason), SEND_DEBOUNCE_MS);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void send(reason), SEND_DEBOUNCE_MS);
   };
 
   plugin.registerEvent(app.metadataCache.on("changed", schedule("changed")));
@@ -247,6 +247,7 @@ export const createObsidianHost = (
       read: () => app.loadLocalStorage(shownKey) as unknown,
       write: (value) => app.saveLocalStorage(shownKey, value),
     },
+    apple: runtime.apple,
     openNote: (path, event) => {
       // Only a file in the vault opens: openLinkText would make a new note of a folder named x.md or
       // of a note deleted since the last read.
@@ -312,7 +313,7 @@ export const createObsidianHost = (
     refresh: (reason = "open") => void send(reason),
     dispose: () => {
       disposed = true;
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       // The poll and the marker's beats end with the host.
       options.vectorIndex?.dispose?.();
     },

@@ -724,11 +724,11 @@ export class BatchedEdgesMaterial extends ShaderMaterial {
     const nextUniforms = buildStateUniforms(this.look, this.sceneTheme);
     copyUniformArrays(
       {
-        widths: this.uniforms.widths.value,
-        colors: this.uniforms.colors.value,
-        opacities: this.uniforms.opacities.value,
-        pulseFlags: this.uniforms.pulseFlags.value,
-        emissives: this.uniforms.emissives.value,
+        widths: this.uniforms.widths.value as Float32Array<ArrayBuffer>,
+        colors: this.uniforms.colors.value as Float32Array<ArrayBuffer>,
+        opacities: this.uniforms.opacities.value as Float32Array<ArrayBuffer>,
+        pulseFlags: this.uniforms.pulseFlags.value as Float32Array<ArrayBuffer>,
+        emissives: this.uniforms.emissives.value as Float32Array<ArrayBuffer>,
       },
       nextUniforms,
     );

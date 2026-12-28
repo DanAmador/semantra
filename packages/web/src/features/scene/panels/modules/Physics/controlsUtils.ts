@@ -24,7 +24,7 @@ export const createForceParamSetter = <TParams>(
 };
 
 export const getSinks = <TSink>(params: { sinks?: readonly TSink[] } | null | undefined): TSink[] =>
-  Array.isArray(params?.sinks) ? [...params.sinks] : [];
+  Array.isArray(params?.sinks) ? [...(params.sinks as readonly TSink[])] : [];
 
 export const removeSinkById = <TSink extends { id?: unknown }>(
   sinks: readonly TSink[],

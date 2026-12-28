@@ -74,7 +74,7 @@ describe("SimulationModeSwitcher, the layout corner control", () => {
   // Ticket quiet-scene/140: the corner is pause, the current mode and a menu at every width, a 1440 px
   // window's Scene (about 88 rem) included.
   it("shows pause and the current mode alone at 1440 px, and every mode opens from its menu", () => {
-    useSimulationStore.setState({ enabled: true, simulation: null });
+    useSimulationStore.setState({ enabled: true, simulationLayout: null });
     render(
       <SceneFitProvider value={fitForWidth(88)}>
         <SimulationModeSwitcher />

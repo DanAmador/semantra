@@ -14,6 +14,7 @@ import { fileContributions, fileReading } from "@/features/datasets/model/fileCo
 import { DATASET_PAGE_COPY } from "@/features/workspace-pages/datasetPageCopy";
 import type { DatasetCardModel } from "@/features/workspace-pages/overview/overviewModel";
 import { isProEnabled } from "@/shared/config/pro";
+import { triggerFileDownload } from "@/shared/lib/dom";
 import { formatFileSize } from "@/shared/lib/formatting";
 import { cn } from "@/shared/lib/utils";
 import { ScrollRegion } from "@/shared/ui/EscapeFrame";
@@ -82,16 +83,7 @@ const useWrittenSize = (file: SizedGraphFile): Measure => {
 /** Saves the file written out again under its own name: written for the save, and let go after. */
 const download = async (file: SizedGraphFile) => {
   try {
-    const blob = await writtenFile(file);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = file.name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    // The browser has what it needs once the save starts.
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    triggerFileDownload(await writtenFile(file), file.name);
   } catch {
     toast.error(fillMessage(COPY.downloadFailed, { name: file.name }));
   }

@@ -246,7 +246,7 @@ const matches = (record: RawRecord, where: MappingCollection["where"]): boolean 
 
 /** The records a list holds, when every item is one. */
 const childRecords = (value: unknown): RawRecord[] | null =>
-  Array.isArray(value) && value.length > 0 && value.every(isRecord) ? (value as RawRecord[]) : null;
+  Array.isArray(value) && value.length > 0 && value.every(isRecord) ? value : null;
 
 /**
  * Records and every record nested in them through `field`, parents first, each list of nested
@@ -452,13 +452,13 @@ const kindName = (collection: string): string => {
 /** Groups collections that describe the same records, by id overlap across files. */
 const joinKinds = (collections: readonly Collection[]): Collection[][] => {
   const parent = collections.map((_, index) => index);
-  const root = (index: number): number => (parent[index] === index ? index : (parent[index] = root(parent[index]!)));
+  const root = (index: number): number => (parent[index] === index ? index : (parent[index] = root(parent[index])));
   const idSets = collections.map((collection) => new Set(collection.ids));
   for (let a = 0; a < collections.length; a += 1) {
     for (let b = a + 1; b < collections.length; b += 1) {
       // One file's collections are different kinds; only another file can describe them again.
-      if (collections[a]!.rule.file === collections[b]!.rule.file) continue;
-      const [small, large] = idSets[a]!.size <= idSets[b]!.size ? [idSets[a]!, idSets[b]!] : [idSets[b]!, idSets[a]!];
+      if (collections[a].rule.file === collections[b].rule.file) continue;
+      const [small, large] = idSets[a].size <= idSets[b].size ? [idSets[a], idSets[b]] : [idSets[b], idSets[a]];
       if (small.size === 0) continue;
       let shared = 0;
       for (const id of small) if (large.has(id)) shared += 1;
@@ -478,7 +478,7 @@ const kindFrom = (name: string, collections: readonly Collection[]): Kind => {
   const records = new Map<string, RawRecord>();
   for (const collection of collections) {
     collection.records.forEach((record, index) => {
-      const id = collection.ids[index]!;
+      const id = collection.ids[index];
       const merged = records.get(id) ?? {};
       for (const [field, value] of Object.entries(record)) {
         if (merged[field] === undefined || merged[field] === null) merged[field] = value;
@@ -691,7 +691,7 @@ const combine = (files: readonly GraphFile[], kinds: readonly Kind[], references
  * records with no type, and any other kind, after the collection (`partGroups` -> "Part group").
  */
 const kindNames = (group: readonly Collection[]): { name: string; full: string } => {
-  const named = group.find((collection) => !GENERIC_NAMES.has(collection.rule.key.toLowerCase())) ?? group[0]!;
+  const named = group.find((collection) => !GENERIC_NAMES.has(collection.rule.key.toLowerCase())) ?? group[0];
   const collection = kindName(named.rule.key);
   const typed = group.find((entry) => entry.rule.where)?.rule;
   const value = typed?.where?.value;
@@ -744,12 +744,12 @@ const placesAcrossFiles = (
   const byFile = new Map<number, { name: string; placed: number; file: number }>();
   for (const candidate of positionCandidates(nodes, (record) => nonEmptyString(record[KIND_FIELD]))) {
     if (!candidate.varies) continue;
-    const file = fileOf(candidate.source.fields[0]!);
+    const file = fileOf(candidate.source.fields[0]);
     if (!byFile.has(file)) byFile.set(file, { name: candidate.source.name, placed: candidate.placed, file });
   }
   if (byFile.size < 2) return null;
   const [first, ...rest] = [...byFile.values()].sort((a, b) => b.placed - a.placed || a.file - b.file);
-  return { position: first!.name, positionFillIns: rest.map((place) => place.name) };
+  return { position: first.name, positionFillIns: rest.map((place) => place.name) };
 };
 
 /**
@@ -758,7 +758,7 @@ const placesAcrossFiles = (
  */
 export const inferMapping = (files: readonly GraphFile[]): Mapping => {
   const collections = files.flatMap((file, index) => detectCollections(file.json, index));
-  const onlyNodeLink = files.length === 1 && collections.length === 1 && collections[0]!.links !== undefined;
+  const onlyNodeLink = files.length === 1 && collections.length === 1 && collections[0].links !== undefined;
   if (onlyNodeLink || collections.length === 0) {
     // One node-link file, or nothing to read: the node-link reader's fields, and its errors.
     const fields = detectNodeLinkFields(files[0]?.json);
@@ -774,7 +774,7 @@ export const inferMapping = (files: readonly GraphFile[]): Mapping => {
   }
   const groups = joinKinds(collections);
   const names = uniqueNames(groups.map(kindNames));
-  const kinds = groups.map((group, index) => kindFrom(names[index]!, group));
+  const kinds = groups.map((group, index) => kindFrom(names[index], group));
   const references = findReferences(kinds);
   const containment = references.some((reference) => reference.relation === CONTAINS) ? [CONTAINS] : [];
   const combined = combine(files, kinds, references);

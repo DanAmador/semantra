@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   load: vi.fn(),
   open: vi.fn(),
   restoreCopies: vi.fn(),
+  ask: vi.fn(),
 }));
 
 vi.mock("@/features/saved-workspaces/savedWorkspaceApi", async (importOriginal) => ({
@@ -16,6 +17,7 @@ vi.mock("@/features/saved-workspaces/savedWorkspaceApi", async (importOriginal) 
   loadSavedWorkspace: m.load,
   readSavedWorkspaceFile: vi.fn(),
 }));
+vi.mock("@/shared/ui/askToConfirm", () => ({ askToConfirm: m.ask }));
 vi.mock("./openWorkspaceDoc", () => ({ openWorkspaceDoc: m.open }));
 vi.mock("./datasetCopies", () => ({ restoreDatasetCopies: m.restoreCopies }));
 vi.mock("@/features/scene/SceneRoute", () => ({ SceneRoute: () => <div>the Scene</div> }));
@@ -37,6 +39,7 @@ const renderAt = (path: string) =>
   );
 
 beforeEach(() => {
+  m.ask.mockReset();
   m.load.mockReset().mockResolvedValue({ id: "w1", name: "Bridges", updatedAt: "x", doc: DOC, datasets: [] });
   m.open.mockReset().mockResolvedValue(undefined);
   m.restoreCopies.mockReset().mockResolvedValue(undefined);
@@ -83,31 +86,27 @@ describe("SavedWorkspaceRoute", () => {
 
   it("asks before replacing a changed Scene; Cancel keeps it and loads nothing", async () => {
     useSceneSessionStore.setState({ savedWorkspace: { id: "w0", name: "Old" }, sceneOpen: true, dirty: true });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    m.ask.mockResolvedValue(false);
     renderAt("/w/w1");
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(m.ask).toHaveBeenCalledTimes(1));
     expect(m.load).not.toHaveBeenCalled();
     expect(useSceneSessionStore.getState().savedWorkspace).toEqual({ id: "w0", name: "Old" });
     expect(useSceneSessionStore.getState().dirty).toBe(true);
-    confirm.mockRestore();
   });
 
   it("opens the other Workspace when the warning is accepted, and the Scene is then clean", async () => {
     useSceneSessionStore.setState({ savedWorkspace: { id: "w0", name: "Old" }, sceneOpen: true, dirty: true });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    m.ask.mockResolvedValue(true);
     renderAt("/w/w1");
     expect(await screen.findByText("the Scene")).toBeTruthy();
     expect(m.load).toHaveBeenCalledWith("w1");
     expect(useSceneSessionStore.getState().dirty).toBe(false);
-    confirm.mockRestore();
   });
 
   it("does not ask after a Save", async () => {
     useSceneSessionStore.setState({ savedWorkspace: { id: "w0", name: "Old" }, sceneOpen: true, dirty: false });
-    const confirm = vi.spyOn(window, "confirm");
     renderAt("/w/w1");
     expect(await screen.findByText("the Scene")).toBeTruthy();
-    expect(confirm).not.toHaveBeenCalled();
-    confirm.mockRestore();
+    expect(m.ask).not.toHaveBeenCalled();
   });
 });

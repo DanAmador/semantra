@@ -110,7 +110,7 @@ export const useEntitySet = (
   // Reset nav highlight when draft or candidates change
   useEffect(() => {
     nav.setHighlight(0);
-  }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps -- back to the first row on a new word only; `nav` is a new object every render
 
   return {
     picks,
@@ -265,7 +265,7 @@ export interface DraftConfirmReturn<TDraft, TCommand> {
   confirm: (
     executor: (command: TCommand) => Promise<void>,
     onDone: () => void
-  ) => void;
+  ) => Promise<void>;
   /** Return to compose stage without running. */
   cancel: () => void;
   /** Whether a confirm action is currently in-flight. */

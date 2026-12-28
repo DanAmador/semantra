@@ -9,6 +9,7 @@ import { nameCandidates } from "./sceneDigest";
 import { pathCommandForEnds } from "@/entities/query/command/text/pathVerb";
 import type { QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
 import { loadEmbedRunner } from "@/entities/query/lib/importedConnector/loadEmbedRunner";
+import { setTimeout } from "@/shared/lib/timers";
 
 /**
  * The free helper (ticket 299): "how is X connected to Y" draws the path, "what is around X"
@@ -158,7 +159,7 @@ export const planLocally = async (
     try {
       kind = await Promise.race([
         kindByMeaning(prompt, embed),
-        new Promise<undefined>((resolve) => setTimeout(resolve, EMBED_BUDGET_MS, undefined)),
+        new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), EMBED_BUDGET_MS)),
       ]);
     } catch {
       kind = undefined;

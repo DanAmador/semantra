@@ -1,3 +1,4 @@
+import { sendRequest } from "@/shared/api/network";
 import { mockApiEnabled } from "@/shared/config/staticMode";
 
 /**
@@ -18,7 +19,7 @@ import { mockApiEnabled } from "@/shared/config/staticMode";
  * build's entry chunk — mirrors the `startMocks` guard in `main.tsx`.
  */
 export const serverFetch = async (request: Request): Promise<Response> => {
-  if (!mockApiEnabled) return fetch(request);
+  if (!mockApiEnabled) return sendRequest(request);
   const { staticFetch } = await import("@/shared/api/mock/staticFetch");
   return staticFetch(request);
 };

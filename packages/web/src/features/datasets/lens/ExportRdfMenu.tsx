@@ -6,6 +6,7 @@ import { LENS_COPY } from "./lensCopy";
 
 import { getDatasetBlueprint } from "@/entities/blueprint/datasetBlueprint";
 import { fillMessage } from "@/features/datasets/drawer/datasetsCopy";
+import { triggerFileDownload } from "@/shared/lib/dom";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,17 +24,7 @@ const FORMATS = [
 const fileStem = (name: string): string =>
   name.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[\\/:*?"<>|]+/g, "-").trim() || "blueprint";
 
-const save = (text: string, type: string, fileName: string) => {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // The browser has what it needs once the save starts.
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-};
+const save = (text: string, type: string, fileName: string) => triggerFileDownload(new Blob([text], { type }), fileName);
 
 /**
  * "Export as RDF" on the Blueprint: each Dataset's Blueprint, read through the one door

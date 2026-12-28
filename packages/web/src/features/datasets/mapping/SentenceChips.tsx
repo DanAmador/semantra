@@ -98,8 +98,7 @@ const RenameForm = ({ name, onRename }: { name: string; onRename: (name: string)
       <input
         aria-label={CHIP_WORDS.renameLabel}
         value={value}
-        // The rename menu is opened to type in it.
-        // eslint-disable-next-line jsx-a11y/no-autofocus
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the rename menu is opened to type in it
         autoFocus
         onChange={(event) => setValue(event.target.value)}
         className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

@@ -36,7 +36,7 @@ describe("createHostEmbedRunner (ticket 022)", () => {
   beforeEach(() => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:fake"), revokeObjectURL: vi.fn() }));
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -228,7 +228,7 @@ describe("what a person is told while Similar starts on a host (Task 15)", () =>
   beforeEach(() => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:fake"), revokeObjectURL: vi.fn() }));
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -247,7 +247,7 @@ describe("what a person is told while Similar starts on a host (Task 15)", () =>
     });
     const runner = createHostEmbedRunner(big, () => fake.worker, createEmbedNotice(toast() as never));
     await runner.run("load", MODEL);
-    expect(lines(vi.mocked(console.info))).toEqual([
+    expect(lines(vi.mocked(console.debug))).toEqual([
       "Semantra: Similar is reading its worker files.",
       "Semantra: Similar read semantra-embed-worker.js (21.4 MB) and ort-wasm-simd-threaded.asyncify.wasm (6.5 MB).",
       "Semantra: Similar worker started.",
@@ -363,7 +363,7 @@ describe("what a person is told while Similar starts on a host (Task 15)", () =>
     const fake = fakeWorker({ runtime: () => true, load: async () => true, embed: async () => new Float32Array([1]) });
     const runner = createHostEmbedRunner(files(), () => fake.worker, createEmbedNotice(toast() as never));
     await runner.run("embed", { ...MODEL, text: "my private diary entry" });
-    const written = [...vi.mocked(console.info).mock.calls, ...vi.mocked(console.warn).mock.calls].flat().map(String).join("\n");
+    const written = [...vi.mocked(console.debug).mock.calls, ...vi.mocked(console.warn).mock.calls].flat().map(String).join("\n");
     expect(written).not.toContain("private diary");
   });
 });
@@ -373,7 +373,7 @@ describe("a host that fetches the files (the public edition, ticket 037)", () =>
   beforeEach(() => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:fake"), revokeObjectURL: vi.fn() }));
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
   });
   afterEach(() => {
     vi.unstubAllGlobals();

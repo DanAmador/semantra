@@ -9,6 +9,8 @@ import {
 } from "./territoryColors";
 import { spatialAdjacencySteps } from "./territorySpatial";
 
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
+
 /**
  * Hue recolouring (graph links + spatial contact, `territorySpatial.ts`) runs
  * OFF the render frame. On a dense, interleaved 5,000-node layout the spatial

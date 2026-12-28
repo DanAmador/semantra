@@ -4,7 +4,7 @@
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@10.20.0",
   "scripts": {
-    "build": "pnpm --filter @semantra/core build && pnpm --filter web similar:check && pnpm --filter web build:plugin-app:public && pnpm --filter web check:plugin-app:public && pnpm --filter @semantra/obsidian-plugin build:public",
+    "build": "node scripts/obsidianCheck.mjs --rule css && pnpm --filter @semantra/core build && pnpm --filter web similar:check && pnpm --filter web build:plugin-app:public && pnpm --filter web check:plugin-app:public && pnpm --filter @semantra/obsidian-plugin build:public",
     "typecheck": "pnpm --filter web exec tsc --noEmit && pnpm --filter @semantra/core exec tsc --noEmit && pnpm --filter @semantra/obsidian-plugin exec tsc --noEmit && pnpm --filter @semantra/cli exec tsc --noEmit",
     "lint": "eslint .",
     "check:obsidian": "node scripts/obsidianCheck.mjs",
@@ -16,6 +16,7 @@
     "bump": "node scripts/version.mjs"
   },
   "devDependencies": {
+    "@eslint-react/eslint-plugin": "^5.30.10",
     "@eslint/js": "^9.39.4",
     "@react-three/eslint-plugin": "^0.1.2",
     "@types/node": "^25.3.5",
@@ -23,9 +24,8 @@
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.1.8",
     "eslint-import-resolver-typescript": "^4.4.4",
-    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-import-x": "^4.20.5",
     "eslint-plugin-jsx-a11y": "^6.10.2",
-    "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
     "globals": "^15.15.0",
     "jsonata": "^2.2.1",

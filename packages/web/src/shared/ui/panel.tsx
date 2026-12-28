@@ -220,7 +220,7 @@ export const PanelEmptyState = ({
 
 // Panel Primitives Normalization
 export { LabeledControl as PanelField } from "./controls";
-export { PanelEmptyState as PanelEmpty } from "./panel";
+export { PanelEmptyState as PanelEmpty };
 
 const PanelAction = React.forwardRef<
   HTMLButtonElement,

@@ -245,7 +245,7 @@ const embedInBackground = async () => {
         if (abort.signal.aborted || latest !== job.bundle || !vaultDatasetId || !getImportedDataset(vaultDatasetId)) return;
         try {
           await replaceVaultBundle(vaultDatasetId, shown);
-          if (complete) console.info("Semantra: the vault's meaning is ready", { notes });
+          if (complete) console.debug("Semantra: the vault's meaning is ready", { notes });
           embedNotice.vaultReady(missing);
         } catch (error) {
           console.error("Semantra could not add the vault's meaning.", error);

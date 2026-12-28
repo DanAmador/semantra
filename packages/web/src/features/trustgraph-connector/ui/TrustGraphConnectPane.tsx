@@ -56,7 +56,7 @@ const NewCollectionForm = ({ taken, onMade }: { taken: ReadonlySet<string>; onMa
     }
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-1.5" noValidate>
+    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-1.5" noValidate>
       <div className="flex gap-1.5">
         <Input
           aria-label={COPY.newCollection}
@@ -98,7 +98,7 @@ const CollectionView = ({ collection }: { collection: TrustGraphCollection }) =>
         .then((next) => live && setState(next))
         .catch(() => live && setState(null));
     void read();
-    const timer = window.setInterval(read, POLL_MS);
+    const timer = window.setInterval(() => void read(), POLL_MS);
     return () => {
       live = false;
       window.clearInterval(timer);

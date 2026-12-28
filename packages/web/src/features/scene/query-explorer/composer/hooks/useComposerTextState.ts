@@ -34,7 +34,7 @@ export const useComposerTextState = ({
   const measure = useCallback(() => {
     const ta = textareaRef.current;
     if (!ta) return;
-    ta.style.height = "auto";
+    ta.style.height = "";
     const line = parseFloat(getComputedStyle(ta).lineHeight) || 0;
     ta.style.height = `${Math.max(ta.scrollHeight, line)}px`;
   }, []);

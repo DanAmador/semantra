@@ -147,4 +147,15 @@ describe("backoffGate", () => {
     report(HOST, 2000, "429");
     expect(calls).toBe(1);
   });
+
+  it("still rejects a stopped wait with an AbortError, whatever reason it was stopped with", async () => {
+    report(HOST, 5000, "429");
+    for (const reason of [undefined, "the query was closed"]) {
+      const stop = new AbortController();
+      const wait = waitFor(HOST, stop.signal);
+      stop.abort(reason);
+      await expect(wait).rejects.toMatchObject({ name: "AbortError" });
+      await expect(waitFor(HOST, stop.signal)).rejects.toMatchObject({ name: "AbortError" });
+    }
+  });
 });

@@ -63,7 +63,7 @@ const scanWords = (text: string, from: number): Word[] => {
   const words: Word[] = [];
   let i = from;
   while (i < text.length) {
-    const ch = text[i]!;
+    const ch = text[i];
     if (/\s/.test(ch)) {
       i += 1;
       continue;
@@ -77,7 +77,7 @@ const scanWords = (text: string, from: number): Word[] => {
     let depth = 0;
     let quoted = false;
     while (i < text.length) {
-      const c = text[i]!;
+      const c = text[i];
       if (quoted) {
         if (c === '"') quoted = false;
       } else if (c === '"') {
@@ -163,7 +163,7 @@ const resolveStop = (
   context: QueryTextContext
 ): StopResolution => {
   const group = GROUP_STOP_RE.exec(text);
-  if (group) return resolveGroupStop(group[1]!, Boolean(group[2]), group[3]!, context);
+  if (group) return resolveGroupStop(group[1], Boolean(group[2]), group[3], context);
 
   if (isWholeGroup(text)) {
     const resolutions: SourceResolution[] = [];
@@ -207,11 +207,11 @@ const parseTail = (
   const effectorWords: Word[] = [];
   let i = 0;
   while (i < words.length) {
-    const word = words[i]!;
+    const word = words[i];
     if (lower(word) === "avoiding") {
       let j = i + 1;
-      while (j < words.length && !isOption(words, j) && !isEffectorStart(words[j]!)) j += 1;
-      const listed = j > i + 1 ? sourceText.slice(words[i + 1]!.start, words[j - 1]!.end) : "";
+      while (j < words.length && !isOption(words, j) && !isEffectorStart(words[j])) j += 1;
+      const listed = j > i + 1 ? sourceText.slice(words[i + 1].start, words[j - 1].end) : "";
       const relations = listed.split(",").map((part) => unquote(part.trim())).filter(Boolean);
       if (relations.length === 0) {
         tail.diagnostics.push({ severity: "error", message: "Name the links to avoid, like avoiding contains." });
@@ -225,7 +225,7 @@ const parseTail = (
         tail.avoid.push(match ?? relation);
       }
       if (relations.length > 0) tail.chips.push({ kind: "effector", label: `avoiding ${tail.avoid.join(", ")}` });
-      optionRanges.push([word.start, words[j - 1]!.end]);
+      optionRanges.push([word.start, words[j - 1].end]);
       i = j;
       continue;
     }
@@ -238,7 +238,7 @@ const parseTail = (
         end = count.end;
         let j = i + 2;
         if (/^hops?$/.test(lower(words[j]))) {
-          end = words[j]!.end;
+          end = words[j].end;
           j += 1;
         }
         tail.chips.push({ kind: "effector", label: `within ${hops} ${hops === 1 ? "hop" : "hops"}` });
@@ -254,7 +254,7 @@ const parseTail = (
     if (isAllRoutes(words, i)) {
       tail.routes = "all";
       tail.chips.push({ kind: "effector", label: "all routes" });
-      optionRanges.push([word.start, words[i + 1]!.end]);
+      optionRanges.push([word.start, words[i + 1].end]);
       i += 2;
       continue;
     }
@@ -267,7 +267,7 @@ const parseTail = (
   let run: Word[] = [];
   const flush = () => {
     if (run.length === 0) return;
-    const runText = text.slice(run[0]!.start, run[run.length - 1]!.end);
+    const runText = text.slice(run[0].start, run[run.length - 1].end);
     run = [];
     const pipeline = parseEffectorPipeline(runText, (operand) => {
       const resolved = resolveOperandSource(operand, docs, context);
@@ -302,10 +302,10 @@ const unreadWords = (stripped: string): string[] => {
   const tokens = tokenize(stripped);
   const read = new Set<number>();
   for (let i = 0; i < tokens.length; i += 1) {
-    if (tokens[i]!.type !== "neighbor") continue;
+    if (tokens[i].type !== "neighbor") continue;
     const cluster = foldNeighborCluster(tokens, i);
     for (let k = 0; k < tokens.length; k += 1) {
-      if (tokens[k]!.start >= cluster.start && tokens[k]!.end <= cluster.end) read.add(k);
+      if (tokens[k].start >= cluster.start && tokens[k].end <= cluster.end) read.add(k);
     }
     i = cluster.nextIndex - 1;
   }
@@ -336,7 +336,7 @@ const readStops = (
       const resolved = stopError("?", "A stop is missing: name a node, a kind, a query or a Group.");
       return { words, resolved };
     }
-    const text = sourceText.slice(words[0]!.start, words[words.length - 1]!.end);
+    const text = sourceText.slice(words[0].start, words[words.length - 1].end);
     return { words, resolved: resolveStop(text, docs, context) };
   });
   for (const stop of stops) diagnostics.push(...stop.resolved.diagnostics);
@@ -350,7 +350,7 @@ const splitVia = (words: readonly Word[]): Word[][] => {
   const runs: Word[][] = [[]];
   for (const word of words) {
     if (isVia(word)) runs.push([]);
-    else runs[runs.length - 1]!.push(word);
+    else runs[runs.length - 1].push(word);
   }
   return runs;
 };
@@ -450,7 +450,7 @@ export const parsePathStatement = (
   const choices = ambiguous
     ? ambiguous.resolved.choices!.map(
         (choice) =>
-          `${sourceText.slice(0, ambiguous.words[0]!.start)}${choice}${sourceText.slice(ambiguous.words[ambiguous.words.length - 1]!.end)}`
+          `${sourceText.slice(0, ambiguous.words[0].start)}${choice}${sourceText.slice(ambiguous.words[ambiguous.words.length - 1].end)}`
       )
     : [];
 

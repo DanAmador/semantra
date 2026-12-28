@@ -36,6 +36,7 @@ import { useSelectionStore } from "@/features/interaction/state/selectionStore";
 import { useRecentResultGlowStore } from "@/features/scene/derivation/recentResultGlowStore";
 import { useStoreSubscriptions } from "@/shared/hooks/useStoreSubscriptions";
 import { isEntityActive } from "@/shared/lib/graphAttrHelpers";
+import { setTimeout } from "@/shared/lib/timers";
 import { useCoalescedCallback } from "@/shared/lib/useCoalescedCallback";
 import { useHostActiveNoteStore } from "@/shared/store/hostActiveNoteStore";
 import { useHostShownStore } from "@/shared/store/hostShownStore";

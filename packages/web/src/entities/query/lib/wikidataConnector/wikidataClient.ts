@@ -4,6 +4,7 @@ import {
 } from "./identity";
 import { WIKIMEDIA_API_USER_AGENT } from "./sparql";
 
+import { sendRequest } from "@/shared/api/network";
 import { queryClient } from "@/shared/api/queryClient";
 
 export interface WikipediaSummary {
@@ -34,7 +35,7 @@ const getWikipediaSummary = async (
     queryKey: ["wikipedia-summary", title],
     staleTime: Infinity,
     queryFn: async () => {
-      const response = await fetch(
+      const response = await sendRequest(
         `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,
         {
           signal,
@@ -91,7 +92,7 @@ const getEnwikiTitle = async (
   qid: string,
   { signal }: GetEnwikiTitleOptions = {},
 ): Promise<string | undefined> => {
-  const response = await fetch(
+  const response = await sendRequest(
     `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(
       qid,
     )}&props=sitelinks&sitefilter=enwiki&format=json&origin=*`,
@@ -119,7 +120,7 @@ const getEntityMeta = async (
   qid: string,
   { signal }: GetEntityMetaOptions = {},
 ): Promise<WikidataEntityMeta | undefined> => {
-  const response = await fetch(
+  const response = await sendRequest(
     `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(
       qid,
     )}&props=labels%7Cdescriptions%7Caliases&languages=en%7Cmul&format=json&origin=*`,

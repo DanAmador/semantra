@@ -85,7 +85,7 @@ export const PathModeBanner = ({ className }: { className?: string }) => {
     });
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `cancel` is a new function every render and only reads the store
   }, [isActive]);
 
   // Let the "Path cancelled" note decay after a beat.

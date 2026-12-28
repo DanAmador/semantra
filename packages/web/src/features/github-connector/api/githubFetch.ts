@@ -7,6 +7,9 @@
 import { createStore, get, set, type UseStore } from "idb-keyval";
 
 import { idbAvailable } from "@/shared/api/idbAvailable";
+import { sendRequest } from "@/shared/api/network";
+import { setTimeout } from "@/shared/lib/timers";
+
 
 const API_VERSION = "2026-03-10";
 const ACCEPT = "application/vnd.github+json";
@@ -132,7 +135,7 @@ const storedHeaders = (response: Response): Record<string, string> => {
 export const createGithubFetch = (
   deps: GithubFetchDeps,
 ): ((input: Request) => Promise<Response>) => {
-  const doFetch = deps.fetch ?? globalThis.fetch.bind(globalThis);
+  const doFetch = deps.fetch ?? sendRequest;
   const cache = deps.cache ?? createIdbEtagCache();
   const sleep = deps.sleep ?? defaultSleep;
   const now = deps.now ?? Date.now;

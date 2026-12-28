@@ -94,7 +94,7 @@ const buildNodePalette = (count: number): string[] => {
 
 /** Defensively coerce a possibly-array/possibly-Set tag value into a Set. */
 const asTagSet = (value: unknown): Set<string> =>
-  value instanceof Set ? value : new Set(Array.isArray(value) ? value : []);
+  value instanceof Set ? (value as Set<string>) : new Set(Array.isArray(value) ? (value as string[]) : []);
 
 // Merges a precomputed `nextNamespaces` into both the top-level `namespaces` slice and
 // `metadata.namespaces`, matching the pairing repeated across the mutation actions below.

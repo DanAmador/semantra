@@ -91,6 +91,6 @@ export const applyPlan = async (
     store.upsert(folder);
   }
 
-  if (failure !== undefined) throw failure;
+  if (failure !== undefined) throw failure instanceof Error ? failure : new Error(String(failure));
   return { queries: effects.length, timelines, queryIds };
 };

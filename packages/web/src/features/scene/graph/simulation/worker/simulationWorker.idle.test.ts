@@ -44,8 +44,12 @@ describe("the physics worker after a drag (#185)", () => {
   it("stops ticking once the drag's heat has cooled and its warm request is gone", async () => {
     vi.useFakeTimers();
     const outbound: WorkerOutbound[] = [];
-    const workerScope: { onmessage: ((event: MessageEvent<WorkerInbound>) => void) | null } = {
+    const workerScope: Pick<typeof self, "setTimeout" | "clearTimeout"> & {
+      onmessage: ((event: MessageEvent<WorkerInbound>) => void) | null;
+    } = {
       onmessage: null,
+      setTimeout: self.setTimeout,
+      clearTimeout: self.clearTimeout,
     };
     vi.stubGlobal("self", workerScope);
     vi.stubGlobal("postMessage", (msg: WorkerOutbound) => outbound.push(msg));

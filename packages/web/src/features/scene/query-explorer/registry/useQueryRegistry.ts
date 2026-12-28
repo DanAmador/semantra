@@ -506,7 +506,6 @@ export const useQueryRegistry = (): QueryListItem[] => {
     }
 
     return items;
-    // sinkMatches is read through the result registry, not from this closure.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `sinkMatches` says when to look again; the rows read it through the result registry
   }, [bindings, namedQueries, status, runningHandles, brain, queryMap, sinkMatches]);
 };

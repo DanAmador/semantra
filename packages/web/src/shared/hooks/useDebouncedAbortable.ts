@@ -36,7 +36,6 @@ export function useDebouncedAbortable(
       window.clearTimeout(timer);
       controller.abort();
     };
-    // The caller owns the dependency list; enabled/run/onDisabled/onStart are all derived from it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller gives the list; everything read here is derived from it
   }, deps);
 }

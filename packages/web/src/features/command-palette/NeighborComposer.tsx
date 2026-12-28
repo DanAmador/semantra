@@ -110,7 +110,7 @@ export const NeighborComposer = ({
     if (pick) lockPick(pick);
   });
 
-  useEffect(() => nav.setHighlight(0), [draft, selector]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => nav.setHighlight(0), [draft, selector]); // eslint-disable-line react-hooks/exhaustive-deps -- back to the first row on a new word or pick only; `nav` is a new object every render
   useEffect(() => inputRef.current?.focus(), [selector]);
 
   const editSelector = () => {
@@ -125,7 +125,7 @@ export const NeighborComposer = ({
     const candidates = parseCommandText(value, context);
     const best = candidates.find((c) => !c.disabled) ?? candidates[0];
     if (best) {
-      best.commands.forEach((command) => runQueryCommand(command, { sourceId }));
+      for (const command of best.commands) void runQueryCommand(command, { sourceId });
     }
     onClose();
   };

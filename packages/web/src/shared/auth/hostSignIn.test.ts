@@ -124,7 +124,7 @@ describe("signing in through the host (plugin spec R24)", () => {
       vi.spyOn(console, "warn").mockImplementation(() => undefined),
       vi.spyOn(console, "log").mockImplementation(() => undefined),
       vi.spyOn(console, "error").mockImplementation(() => undefined),
-      vi.spyOn(console, "info").mockImplementation(() => undefined),
+      vi.spyOn(console, "debug").mockImplementation(() => undefined),
     ];
     await signInThroughHost("github");
     await finishSignInThroughHost(STRAY);

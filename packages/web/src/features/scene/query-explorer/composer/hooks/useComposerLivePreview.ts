@@ -5,6 +5,7 @@ import { upsertQueryAction, removeQueryAction } from "@/entities/query/command/a
 import type { QueryCommand } from "@/entities/query/command/queryCommand";
 import type { CommandCandidate } from "@/entities/query/command/text/queryTextTypes";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 interface UseComposerLivePreviewOptions {
   livePreview: boolean;

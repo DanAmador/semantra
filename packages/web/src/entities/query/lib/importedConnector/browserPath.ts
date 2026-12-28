@@ -18,7 +18,7 @@
  */
 export const hideNodeProcess = (
   scope: object,
-  say: (message: string) => void = (message) => console.info(message),
+  say: (message: string) => void = (message) => console.debug(message),
   warn: (message: string, error?: unknown) => void = (message, error) => console.warn(message, error),
 ): boolean => {
   if (typeof (scope as { process?: unknown }).process === "undefined") return false;

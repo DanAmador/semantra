@@ -15,8 +15,8 @@ import {
 } from "@/features/saved-workspaces/savedWorkspaceApi";
 import { SceneRoute } from "@/features/scene/SceneRoute";
 import { useSceneSessionStore } from "@/features/scene/state/sceneSessionStore";
-import { ROUTES, savedWorkspacePath } from "@/shared/config/routes";
 import { Workbench } from "@/features/shell/workbench/Workbench";
+import { ROUTES, savedWorkspacePath } from "@/shared/config/routes";
 import { Button } from "@/shared/ui";
 import { Card, CardContent } from "@/shared/ui/primitives/card";
 import { Skeleton } from "@/shared/ui/primitives/skeleton";
@@ -78,8 +78,8 @@ export const SavedWorkspaceRoute = () => {
   const [attempt, setAttempt] = useState(0);
   const runIdRef = useRef(0);
   const navigate = useNavigate();
-  // The answer to the unsaved-changes question for an id, so strict mode's second run doesn't ask again.
-  const askedRef = useRef<{ id: string; ok: boolean } | null>(null);
+  // The Workspace the user agreed to drop unsaved changes for, so a retry does not ask again.
+  const agreedRef = useRef<string | null>(null);
   useSceneTitle(useSceneSessionStore((s) => (s.savedWorkspace?.id === id ? s.savedWorkspace?.name : null)));
 
   useEffect(() => {
@@ -95,35 +95,44 @@ export const SavedWorkspaceRoute = () => {
       return;
     }
 
-    if (askedRef.current?.id !== id) askedRef.current = { id, ok: confirmDiscardUnsaved() };
-    if (!askedRef.current.ok) {
-      // Cancel: back to the Scene as it was.
-      const held = useSceneSessionStore.getState().savedWorkspace;
-      navigate(held ? savedWorkspacePath(held.id) : ROUTES.scene, { replace: true });
-      return;
-    }
+    const load = () => {
+      setState({ status: "loading" });
+      void loadSavedWorkspace(id)
+        .then(async (saved) => {
+          parseWorkspaceDocV1(saved.doc);
+          // Its imported Datasets first, so the queries that name them have them to re-run on. One
+          // that can't be read back is missing like any other source: restore skips its queries and
+          // says so.
+          await restoreDatasetCopies(saved.datasets, readSavedWorkspaceFile);
+          await openWorkspaceDoc(saved.doc);
+          if (!committable()) return;
+          useSceneSessionStore.getState().setOriginSlug(null);
+          useSceneSessionStore.getState().setSavedWorkspace({ id: saved.id, name: saved.name });
+          useSceneSessionStore.getState().markClean();
+          setState({ status: "ready" });
+        })
+        .catch((err: unknown) => {
+          if (!committable()) return;
+          console.debug("[saved-workspace] could not open", err);
+          setState({ status: "error", message: savedWorkspaceErrorMessage(err) });
+        });
+    };
 
-    setState({ status: "loading" });
-    void loadSavedWorkspace(id)
-      .then(async (saved) => {
-        parseWorkspaceDocV1(saved.doc);
-        // Its imported Datasets first, so the queries that name them have them to re-run on. One
-        // that can't be read back is missing like any other source: restore skips its queries and
-        // says so.
-        await restoreDatasetCopies(saved.datasets, readSavedWorkspaceFile);
-        await openWorkspaceDoc(saved.doc);
-        if (!committable()) return;
-        useSceneSessionStore.getState().setOriginSlug(null);
-        useSceneSessionStore.getState().setSavedWorkspace({ id: saved.id, name: saved.name });
-        useSceneSessionStore.getState().markClean();
-        setState({ status: "ready" });
-      })
-      .catch((err: unknown) => {
-        if (!committable()) return;
-        console.debug("[saved-workspace] could not open", err);
-        setState({ status: "error", message: savedWorkspaceErrorMessage(err) });
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Leaving the route, or another id, takes the question back.
+    const left = new AbortController();
+    void (agreedRef.current === id ? Promise.resolve(true) : confirmDiscardUnsaved(left.signal)).then((agreed) => {
+      if (left.signal.aborted) return;
+      if (!agreed) {
+        // Cancel: back to the Scene as it was.
+        const held = useSceneSessionStore.getState().savedWorkspace;
+        navigate(held ? savedWorkspacePath(held.id) : ROUTES.scene, { replace: true });
+        return;
+      }
+      agreedRef.current = id;
+      load();
+    });
+    return () => left.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one load per Workspace and per retry; `navigate` changes with every address
   }, [id, attempt]);
 
   if (state.status === "loading") return <LoadingScreen />;

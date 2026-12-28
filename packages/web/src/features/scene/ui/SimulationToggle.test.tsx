@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("SimulationToggle icon/state coherence (audit H4)", () => {
   it("shows the Pause action icon when the simulation is enabled", () => {
-    useSimulationStore.setState({ enabled: true, simulation: null });
+    useSimulationStore.setState({ enabled: true, simulationLayout: null });
     const { container } = render(<SimulationToggle />);
     const button = container.querySelector('[aria-label="Pause simulation"]');
     expect(button).not.toBeNull();
@@ -24,7 +24,7 @@ describe("SimulationToggle icon/state coherence (audit H4)", () => {
   });
 
   it("shows the Play action icon when the simulation is disabled", () => {
-    useSimulationStore.setState({ enabled: false, simulation: null });
+    useSimulationStore.setState({ enabled: false, simulationLayout: null });
     const { container } = render(<SimulationToggle />);
     const button = container.querySelector('[aria-label="Resume simulation"]');
     expect(button).not.toBeNull();
@@ -43,7 +43,7 @@ describe("SimulationToggle on paper (#128)", () => {
   });
 
   it("draws the settled wash behind the ink icon", () => {
-    useSimulationStore.setState({ enabled: true, simulation: null });
+    useSimulationStore.setState({ enabled: true, simulationLayout: null });
     const { container } = render(<SimulationToggle />);
     const button = container.querySelector<HTMLElement>('[aria-label="Pause simulation"]');
     expect(button!.style.backgroundColor).toBe("rgb(235, 232, 224)");
@@ -62,7 +62,7 @@ describe("SimulationToggle in dark mode (#131)", () => {
 
   it("draws the dark wash when the page is dark", () => {
     useThemeStore.getState().setPreference("dark");
-    useSimulationStore.setState({ enabled: true, simulation: null });
+    useSimulationStore.setState({ enabled: true, simulationLayout: null });
     const { container } = render(<SimulationToggle />);
     const button = container.querySelector<HTMLElement>('[aria-label="Pause simulation"]');
     expect(button!.style.backgroundColor).toBe("rgb(52, 50, 43)");

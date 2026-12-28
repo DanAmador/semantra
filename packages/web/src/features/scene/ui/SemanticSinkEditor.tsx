@@ -8,7 +8,6 @@ import { useCallback, useMemo, useState } from "react";
 import { MathUtils } from "three";
 import { useShallow } from "zustand/react/shallow";
 
-import { sinkNames } from "@/shared/lib/sinkNames";
 import { useQueryProjection } from "@/entities/query/lib/useQueryProjection";
 import { VECTOR_HOST } from "@/entities/query/lib/wikidataVectorClient";
 import { selectActiveQueryId } from "@/entities/query/model/queryProjection";
@@ -43,6 +42,7 @@ import {
 } from "@/features/scene/ui/semanticSinkModel";
 import { SinkErrorNotice } from "@/features/scene/ui/SinkErrorNotice";
 import { useBackoffCountdown } from "@/features/scene/ui/useBackoffCountdown";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { cn } from "@/shared/lib/utils";
 import { useSimulationConfigStore } from "@/shared/store";
 import type { SemanticShellSinkDescriptor } from "@/shared/types/forces";
@@ -165,7 +165,7 @@ export const SemanticSinkEditor = ({
               <button
                 type="button"
                 className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/10 disabled:opacity-50"
-                onClick={handleArrangeSinks}
+                onClick={() => void handleArrangeSinks()}
                 disabled={arranging}
                 title={sinkNames().arrangeHint}
               >

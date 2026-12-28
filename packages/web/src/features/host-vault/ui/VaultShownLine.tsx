@@ -13,6 +13,8 @@ import { Button } from "@/shared/ui";
 
 /** How high above the app's bottom the line ends, in px, on the app's root: the plugin's toasts stand there. */
 const CLEARANCE = "--semantra-shown-clearance";
+/** On the app's root while the line is on screen, for the same rule. */
+const SHOWN_ATTR = "data-vault-line-shown";
 
 /**
  * Keeps that height while the line is on screen. What stands under the line and beside it differs with
@@ -20,6 +22,12 @@ const CLEARANCE = "--semantra-shown-clearance";
  */
 const useClearance = () => {
   const [line, setLine] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const root = line?.closest<HTMLElement>(".semantra-root");
+    if (!line || !root) return;
+    root.setAttribute(SHOWN_ATTR, "");
+    return () => root.removeAttribute(SHOWN_ATTR);
+  }, [line]);
   useEffect(() => {
     const root = line?.closest<HTMLElement>(".semantra-root");
     const zones = line?.closest("[data-scene-zones]");

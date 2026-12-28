@@ -4,6 +4,9 @@
  * until it clears. Serializes initiation only; no queue or priority tracking.
  */
 
+import { abortErrorOf } from "@/shared/lib/abortError";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
+
 /** Cooldown state for a single host, or absent when the host is clear. */
 export interface BackoffState {
   /** Wall-clock timestamp (ms) at/after which the host is clear again. */
@@ -46,14 +49,14 @@ export const waitFor = (host: string, signal?: AbortSignal): Promise<void> => {
 
   if (remaining <= 0) {
     if (signal?.aborted) {
-      return Promise.reject(abortReason(signal));
+      return Promise.reject(abortErrorOf(signal));
     }
     return Promise.resolve();
   }
 
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
-      reject(abortReason(signal));
+      reject(abortErrorOf(signal));
       return;
     }
     const timer = setTimeout(() => {
@@ -62,7 +65,7 @@ export const waitFor = (host: string, signal?: AbortSignal): Promise<void> => {
     }, remaining);
     const onAbort = () => {
       clearTimeout(timer);
-      reject(abortReason(signal));
+      reject(abortErrorOf(signal));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
   });
@@ -83,10 +86,6 @@ export const subscribe = (listener: () => void): (() => void) => {
     listeners.delete(listener);
   };
 };
-
-/** Prefers the signal's own `reason`; falls back to a standard AbortError. */
-const abortReason = (signal?: AbortSignal): unknown =>
-  signal?.reason ?? new DOMException("Aborted", "AbortError");
 
 /** Test-only: override the internal clock so cooldowns are deterministic. */
 export const __setNowForTest = (fn: () => number): void => {

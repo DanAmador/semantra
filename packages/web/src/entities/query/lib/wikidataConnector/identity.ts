@@ -1,7 +1,8 @@
 import wdk from "wikibase-sdk/wikidata.org";
 
-import { asString, buildPathInstanceQuery, simplifyBindings, wikimediaHeaders, type SparqlRow } from "./sparql";
+import { asString, buildPathInstanceQuery, readSparqlRows, wikimediaHeaders, type SparqlRow } from "./sparql";
 
+import { sendRequest } from "@/shared/api/network";
 import { getCached, putCached, WIKIDATA_IDENTITY_TTL_MS } from "@/shared/api/persistentCache";
 import { queryClient } from "@/shared/api/queryClient";
 import { wikidataInstanceLabelsQueryKey, wikidataLabelsQueryKey } from "@/shared/api/queryKeys";
@@ -102,7 +103,7 @@ const fetchLabelBatch = async (batch: string[]): Promise<Array<[string, string]>
     props: ["labels"],
   });
   const headers = wikimediaHeaders("application/json");
-  const res = await fetch(url, { headers });
+  const res = await sendRequest(url, { headers });
   if (!res.ok) return entries; // labels are cosmetic — never fail the path on them
   const data = (await res.json()) as {
     entities?: Record<string, { labels?: WikidataLabels }>;
@@ -166,9 +167,9 @@ export const resolvePathLabels = async (
 const fetchInstanceLabelBatch = async (batch: string[]): Promise<Array<[string, WikidataClass[]]>> => {
   const url = wdk.sparqlQuery(buildPathInstanceQuery(batch));
   const headers = wikimediaHeaders("application/sparql-results+json");
-  const res = await fetch(url, { headers });
+  const res = await sendRequest(url, { headers });
   if (!res.ok) return [];
-  const rows = simplifyBindings(await res.json());
+  const rows = await readSparqlRows(res);
   const byQid = new Map<string, WikidataClass[]>();
   for (const row of rows) {
     const qid = qidFromRow(row, "item");

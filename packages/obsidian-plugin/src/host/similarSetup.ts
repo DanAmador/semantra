@@ -2,6 +2,7 @@
 import { Notice, type App } from "obsidian";
 
 import { HOST_EMBED_FILES } from "../../../web/src/entities/query/lib/importedConnector/hostEmbed";
+import { sendRequest } from "../../../web/src/shared/api/network";
 
 import type { SemantraSettings } from "./settings";
 import { SIMILAR_NOTICES } from "./similarCopy";
@@ -40,7 +41,7 @@ export const createPublicSimilar = (options: {
     pins,
     bundled: worker ? { [HOST_EMBED_FILES.script]: worker } : {},
     store: cacheStore(caches),
-    fetch: (url) => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" }),
+    fetch: (url) => sendRequest(url, { credentials: "omit", referrerPolicy: "no-referrer" }),
     sha256: sha256Hex,
     mode: {
       get: () => settings.similar,

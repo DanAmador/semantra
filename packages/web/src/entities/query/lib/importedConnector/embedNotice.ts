@@ -146,14 +146,14 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
     progress(progress: EmbedProgress): void {
       worked();
       if (progress.kind === "loading") {
-        console.info(`Semantra: Similar model load started (${progress.model}, ${progress.dtype}).`);
+        console.debug(`Semantra: Similar model load started (${progress.model}, ${progress.dtype}).`);
       } else if (progress.kind === "ready") {
-        console.info(`Semantra: Similar model ready in ${progress.ms} ms.`);
+        console.debug(`Semantra: Similar model ready in ${progress.ms} ms.`);
       } else {
         largest = Math.max(largest, progress.total);
         if (!said) {
           said = true;
-          console.info(`Semantra: Similar is downloading its model (about ${megabytes(largest)} MB).`);
+          console.debug(`Semantra: Similar is downloading its model (about ${megabytes(largest)} MB).`);
         }
         if (phase !== "starting") return;
         downloaded = true;

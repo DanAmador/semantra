@@ -1,6 +1,7 @@
 // packages/core/src/graph/vault/readBookmarks.ts
 import { foldersOfPaths, type AssembledMore } from "./assembleVault";
 import type { VaultLink, VaultNode } from "./vaultBundle";
+import { OBSIDIAN_FOLDER } from "./walkRules";
 
 /**
  * Obsidian's core Bookmarks (`.obsidian/bookmarks.json`) in the bundle (plugin spec §12): one node
@@ -14,7 +15,7 @@ import type { VaultLink, VaultNode } from "./vaultBundle";
 export const BOOKMARKS_ROOT = "bookmarks:";
 
 /** Where Obsidian keeps the bookmarks, relative to the vault; the one dotfolder file a producer reads. */
-export const BOOKMARKS_FILE = ".obsidian/bookmarks.json";
+export const BOOKMARKS_FILE = `${OBSIDIAN_FOLDER}/bookmarks.json`;
 
 interface BookmarkItem {
   type?: unknown;

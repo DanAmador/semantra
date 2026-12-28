@@ -9,7 +9,6 @@ import {
 } from "@/shared/lib/color";
 import { toFiniteNumber } from "@/shared/lib/math";
 import { sinkNames } from "@/shared/lib/sinkNames";
-import type { GravitySinkDescriptor } from "@/shared/types/forces";
 
 const DEFAULT_THRESHOLD = 0.35;
 const DEFAULT_RADIUS = 0.08;
@@ -134,11 +133,4 @@ export const createSemanticSink = (
   shell: { radius01: 0.08 },
 });
 
-export const createOriginGravitySink = <Node,>(
-  strength01 = 1
-): GravitySinkDescriptor<Node> => ({
-  id: "origin",
-  position: { x: 0, y: 0, z: 0 },
-  strength01,
-  shell: { innerRadius01: 0.2, outerRadius01: 0.9, kp01: 0.72, kd01: 0.58 },
-});
+export { createOriginGravitySink } from "./originGravitySink";

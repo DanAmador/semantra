@@ -68,6 +68,8 @@ await build({
   banner: { js: `/*!\n${notice}\n*/` },
   legalComments: "inline",
   minify: true,
+  // Letters stay letters: escaped as \uXXXX they take up to three times the bytes (the 5 MB line, checkDist.mjs).
+  charset: "utf8",
   logLevel: "info",
 });
 

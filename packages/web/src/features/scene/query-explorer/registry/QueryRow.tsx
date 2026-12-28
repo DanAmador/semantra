@@ -12,6 +12,7 @@ import type { QueryListItem } from "./useQueryRegistry";
 import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { SemanticSinkEditor } from "@/features/scene/ui/SemanticSinkEditor";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 import { Button } from "@/shared/ui";
 
 interface QueryRowProps {

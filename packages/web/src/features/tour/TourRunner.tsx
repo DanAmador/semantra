@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Joyride, type EventData, type Step, type TooltipRenderProps } from "react-joyride";
 
-import { sequenceUniverse } from "@/entities/query/model/querySequence";
-import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
-import { activeSequenceOf, useSequenceStore } from "@/entities/query/store/sequenceStore";
-import { SCENE_THEMES } from "@/features/scene/canvas/sceneTheme";
-import { useSelectionStore } from "@/features/interaction/state/selectionStore";
-import { openPanel } from "@/features/scene/dock/panelCommands";
-import { visitBlock } from "@/features/scene/sequence/visitBlock";
-import { useThemeStore } from "@/shared/lib/theme/themeStore";
-import { nextLatch } from "./model/tourGates";
 import { ensureSequenceSources } from "./ensureSequenceSources";
-import { anchorSelector, isAnchorOnScreen } from "./tourAnchors";
+import { nextLatch } from "./model/tourGates";
 import { panelForAnchor } from "./tourAnchorPanels";
+import { anchorSelector, isAnchorOnScreen } from "./tourAnchors";
 import { tourStepPlacement } from "./tourPlacement";
 import { useTourStore } from "./tourStore";
+import { TourTooltip } from "./ui/TourTooltip";
 import {
   disabledStructuralCount,
   selectionKey,
@@ -22,7 +15,16 @@ import {
   visitorQueryCount,
   type StepBaseline,
 } from "./useTourSnapshot";
-import { TourTooltip } from "./ui/TourTooltip";
+
+import { sequenceUniverse } from "@/entities/query/model/querySequence";
+import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { activeSequenceOf, useSequenceStore } from "@/entities/query/store/sequenceStore";
+import { useSelectionStore } from "@/features/interaction/state/selectionStore";
+import { SCENE_THEMES } from "@/features/scene/canvas/sceneTheme";
+import { openPanel } from "@/features/scene/dock/panelCommands";
+import { visitBlock } from "@/features/scene/sequence/visitBlock";
+import { useThemeStore } from "@/shared/lib/theme/themeStore";
+import { cancelAnimationFrame, requestAnimationFrame } from "@/shared/lib/timers";
 
 /**
  * Visible copy, so no em dashes. Shown while a beat's queries are still running. Names no

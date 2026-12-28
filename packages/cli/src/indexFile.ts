@@ -1,6 +1,7 @@
 import { promises as nodeFs } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
+import { setTimeout } from "node:timers";
 
 import { indexPaths as pathsUnder, recipeId, type IndexEnv, type IndexPaths } from "@semantra/core";
 

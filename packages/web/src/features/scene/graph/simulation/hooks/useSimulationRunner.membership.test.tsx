@@ -90,7 +90,7 @@ describe("useSimulationRunner keeps the simulation's node set equal to the scene
     // ever been added, so its topologyVersion is still 0.
     useGraphStore.setState({ brain: createGraphologyBrain() });
     useSimulationStore.setState({
-      simulation: null,
+      
       nodeLookup: new Map(),
       simulationVersion: 0,
       simulationLayout: null,
@@ -100,13 +100,13 @@ describe("useSimulationRunner keeps the simulation's node set equal to the scene
 
   afterEach(() => {
     cleanup();
-    useSimulationStore.setState({ simulation: null, nodeLookup: new Map() });
+    useSimulationStore.setState({ simulationLayout: null, nodeLookup: new Map() });
   });
 
   it("the first node into an empty scene enters the simulation, even as a lone node", async () => {
     render(<Harness />);
     await settle();
-    expect(useSimulationStore.getState().simulation).toBeNull();
+    expect(useSimulationStore.getState().simulationLayout).toBeNull();
 
     act(() => {
       // Materialized nodes arrive carrying `active: true` (see the note on
@@ -116,7 +116,7 @@ describe("useSimulationRunner keeps the simulation's node set equal to the scene
     });
     await settle();
 
-    expect(useSimulationStore.getState().simulation).not.toBeNull();
+    expect(useSimulationStore.getState().simulationLayout).not.toBeNull();
     expect(simulatedIds()).toEqual(["solo"]);
     const solo = useSimulationStore.getState().nodeLookup.get("solo");
     expect(Number.isFinite(solo?.x)).toBe(true);

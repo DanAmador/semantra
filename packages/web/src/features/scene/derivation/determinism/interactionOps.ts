@@ -34,6 +34,7 @@ import {
   clearAllProjectionSources,
   clearProjectionSource,
 } from "@/features/scene/query-explorer/useProjectionQuerySync";
+import { setTimeout } from "@/shared/lib/timers";
 import { useLabelStore } from "@/shared/store/labelStore";
 
 // Seeded PRNG (inline mulberry32; no new dependency).
@@ -271,8 +272,8 @@ let harness: Harness | null = null;
  */
 export const mountHarness = (): void => {
   if (harness) return;
-  delete (globalThis as { requestAnimationFrame?: unknown }).requestAnimationFrame;
-  delete (globalThis as { cancelAnimationFrame?: unknown }).cancelAnimationFrame;
+  delete (window as { requestAnimationFrame?: unknown }).requestAnimationFrame;
+  delete (window as { cancelAnimationFrame?: unknown }).cancelAnimationFrame;
   const accumulatorRef = { current: new AttributeAccumulator() };
   harness = renderHook(() => {
     useDerivationSync();

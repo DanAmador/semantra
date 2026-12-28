@@ -145,7 +145,7 @@ const Row = memo(
     return (
       // The grid holds the focus and takes the keys for its rows (Space marks, Enter goes): a row that
       // took focus itself would lose it when it scrolls out of the page.
-      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
+      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- the grid around it has the focus and the keys
       <div
         ref={(element) => {
           ref.current = element;
@@ -415,8 +415,7 @@ export const RecordsGrid = ({
       if (scrollRef.current) scrollRef.current.scrollTop = 0;
       setActive((current) => (current.header ? current : { header: false, rowId: null, column: current.column }));
     }
-    // Only a new view moves the table, not a new mark.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new view moves the table, not a new mark
   }, [viewKey]);
 
   const goToRow = (index: number) => {
@@ -466,7 +465,7 @@ export const RecordsGrid = ({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.defaultPrevented) return;
     // A press on a button inside (a reader's own way in) is that button's.
-    if (event.target instanceof HTMLButtonElement && (event.key === "Enter" || event.key === " ")) return;
+    if ((event.target as Element).tagName === "BUTTON" && (event.key === "Enter" || event.key === " ")) return;
     const onHeader = activeRow < 0;
     const page = Math.max(1, Math.floor(((scrollRef.current?.clientHeight ?? 0) - rowHeight) / rowHeight));
     const row = onHeader ? undefined : rows[activeRow];

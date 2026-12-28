@@ -408,7 +408,7 @@ export const rdfTriplesToNodeLink = (triples: readonly RdfTriple[]): RdfNodeLink
     const local = iriLocalName(predicate);
     const field = RESERVED_FIELDS.has(local) ? `${local}_value` : local;
     const existing = node[field];
-    node[field] = existing === undefined ? object.value : Array.isArray(existing) ? [...existing, object.value] : [existing, object.value];
+    node[field] = existing === undefined ? object.value : Array.isArray(existing) ? [...(existing as unknown[]), object.value] : [existing, object.value];
   }
 
   for (const [id, node] of nodes) {

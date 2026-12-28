@@ -9,6 +9,7 @@ import {
   type SimulationLink,
   type SimulationNode,
 } from "@/features/scene/graph/simulation/state";
+import { clearTimeout, requestAnimationFrame } from "@/shared/lib/timers";
 import { useSimulationConfigStore } from "@/shared/store";
 
 const SIMULATION_REBUILD_DEBOUNCE_MS = 50;
@@ -76,10 +77,10 @@ export const useSimulationRunner = () => {
   const pendingSimulationRef = useRef<PendingSimulationPayload | null>(null);
 
   const shouldRecreateSimulation = useCallback((nodes: SimulationNode[]) => {
-    const { simulation, nodeLookup } = useSimulationStore.getState();
+    const { simulationLayout, nodeLookup } = useSimulationStore.getState();
     return shouldRecreateSimulationForNodes({
       nodes,
-      hasSimulation: simulation !== null,
+      hasSimulation: simulationLayout !== null,
       nodeLookup,
     });
   }, []);
@@ -110,7 +111,7 @@ export const useSimulationRunner = () => {
     const { nodes } = projectionRef.current;
     if (
       nodes.length === 0 &&
-      useSimulationStore.getState().simulation === null
+      useSimulationStore.getState().simulationLayout === null
     ) {
       return;
     }
@@ -145,8 +146,7 @@ export const useSimulationRunner = () => {
     const { nodes, links } = projectionRef.current;
     if (nodes.length === 0) return;
     simulationCreate(nodes, links);
-    // projectionRef is a stable ref, intentionally omitted from deps
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `projectionRef` is one ref for good
   }, [dimensionalityEpoch, simulationCreate]);
 
   useEffect(() => {

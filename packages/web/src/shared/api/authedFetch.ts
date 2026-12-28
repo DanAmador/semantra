@@ -3,7 +3,7 @@ import { serverFetch } from "@/shared/api/serverFetch";
 import { resolveServerUrl } from "@/shared/lib/server";
 
 const errorFromResponse = async (res: Response): Promise<Error> => {
-  const body = await res.json().catch(() => ({}));
+  const body: unknown = await res.json().catch(() => ({}));
   return new Error(
     (body as { error?: { message?: string } }).error?.message ?? res.statusText,
   );

@@ -1,4 +1,4 @@
-import { BOOKMARKS_FILE, skipsFolder } from "@semantra/core";
+import { BOOKMARKS_FILE, OBSIDIAN_FOLDER, skipsFolder } from "@semantra/core";
 
 import { fillMessage } from "@/features/datasets/drawer/datasetsCopy";
 import { gitignoreOf } from "@/features/obsidian-connector/gitignore";
@@ -87,7 +87,7 @@ const walk = async (
   if (entry.isDirectory) {
     let onlyBookmarks = false;
     if (skipsFolder(entry.name)) {
-      if (path !== ".obsidian") return;
+      if (path !== OBSIDIAN_FOLDER) return;
       onlyBookmarks = true;
     } else if (into.ignores(path, true)) {
       into.ignored++;

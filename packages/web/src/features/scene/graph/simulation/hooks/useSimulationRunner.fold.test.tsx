@@ -86,14 +86,14 @@ const press = async (fold: { layer: number } | null) => {
 describe("useSimulationRunner rebuilds for a fold", () => {
   beforeEach(() => {
     useGraphStore.setState({ brain: seed() });
-    useSimulationStore.setState({ simulation: null, nodeLookup: new Map(), simulationVersion: 0, simulationLayout: null });
+    useSimulationStore.setState({  nodeLookup: new Map(), simulationVersion: 0, simulationLayout: null });
     __resetScenePositionMemoryForTest();
   });
 
   afterEach(() => {
     cleanup();
     useNamedQueryStore.getState().clear();
-    useSimulationStore.setState({ simulation: null, nodeLookup: new Map() });
+    useSimulationStore.setState({ simulationLayout: null, nodeLookup: new Map() });
   });
 
   it("gives the worker's layout the fold links, and the node copies the hub's size, then takes them away", async () => {

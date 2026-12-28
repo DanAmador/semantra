@@ -26,6 +26,8 @@ const fakeSource = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/scene/query-explorer/loadAllControls", () => loadControls);
+const askMock = vi.hoisted(() => vi.fn(() => Promise.resolve(true)));
+vi.mock("@/shared/ui/askToConfirm", () => ({ askToConfirm: askMock }));
 vi.mock("sonner", () => ({ toast: toastMock }));
 vi.mock("@/entities/query/lib/runNamedQuery", () => ({
   runNamedQuery: (...args: unknown[]) => runNamedQueryMock(...args),
@@ -358,8 +360,7 @@ describe("runQueryCommand", () => {
     });
 
     it("fans out all-source loads over loadable sources only", async () => {
-      const confirm = vi.fn(() => true);
-      vi.stubGlobal("window", { confirm });
+      vi.stubGlobal("window", {});
       loadControls.loadableSceneSources.mockReturnValue([
         { sourceId: "proj-1", sourceName: "Project One" },
         { sourceId: "proj-2", sourceName: "Project Two" },
@@ -372,7 +373,7 @@ describe("runQueryCommand", () => {
         target: { scope: "all" },
       });
 
-      expect(confirm).toHaveBeenCalledWith("Load 2 sources into the Scene?");
+      expect(askMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Load 2 sources into the Scene?" }));
       expect(loadControls.loadAllIntoScene).toHaveBeenCalledTimes(2);
       expect(loadControls.loadAllIntoScene).toHaveBeenNthCalledWith(
         1,
@@ -389,7 +390,7 @@ describe("runQueryCommand", () => {
     });
 
     it("cancels an all-source load without scheduling remaining sources", async () => {
-      vi.stubGlobal("window", { confirm: vi.fn(() => true) });
+      vi.stubGlobal("window", {});
       loadControls.loadableSceneSources.mockReturnValue([
         { sourceId: "proj-1", sourceName: "Project One" },
         { sourceId: "proj-2", sourceName: "Project Two" },
@@ -410,7 +411,7 @@ describe("runQueryCommand", () => {
         kind: "load",
         target: { scope: "all" },
       });
-      await Promise.resolve();
+      await vi.waitFor(() => expect(toastMock.loading).toHaveBeenCalled());
 
       const loadingOptions = (
         toastMock.loading.mock.calls as unknown as Array<
@@ -433,7 +434,6 @@ describe("runQueryCommand", () => {
     // must skip it (not attempt a doomed load) and say so, without losing the sources
     // that ARE available.
     it("loads the available source and reports the one it skipped as unavailable", async () => {
-      vi.stubGlobal("window", { confirm: vi.fn(() => true) });
       loadControls.loadableSceneSources.mockReturnValue([
         { sourceId: "proj-1", sourceName: "Project One" },
       ]);
@@ -457,7 +457,7 @@ describe("runQueryCommand", () => {
     });
 
     it("a throwing source doesn't abort the loop: the other loadable sources still load", async () => {
-      vi.stubGlobal("window", { confirm: vi.fn(() => true) });
+      vi.stubGlobal("window", {});
       loadControls.loadableSceneSources.mockReturnValue([
         { sourceId: "proj-1", sourceName: "Project One" },
         { sourceId: "proj-2", sourceName: "Project Two" },

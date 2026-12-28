@@ -1,4 +1,3 @@
-import type { Simulation } from "d3-force-3d";
 import { create } from "zustand";
 
 import type { SimulationLink, SimulationNode } from "@/entities/brain/model/graphologyBrain.types";
@@ -71,9 +70,10 @@ export interface SimulationStoreState {
   layoutMode: ForceMode;
   /** Last applied force pipeline (debug/visualization). */
   lastAppliedForceSpecs: ForceSpec[];
-  /** @deprecated Main-thread d3 adapter handle retained for topology seeding only. Worker buffers own physics. */
-  simulation: Simulation<SimulationNode, SimulationLink> | null;
-  /** @deprecated Main-thread d3 node lookup retained for lifecycle compatibility only. */
+  /**
+   * The nodes the motion was last started with, by id: who is in it, and each one's size. Their positions
+   * are where they started; where a node is now is in `simulationLayout`, which the worker keeps current.
+   */
   nodeLookup: Map<string, SimulationNode>;
   /** Increments on every topology rebuild. */
   simulationVersion: number;
@@ -128,7 +128,6 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => ({
   activePresetId: DEFAULT_SIMULATION_PRESET_ID,
   layoutMode: "force",
   lastAppliedForceSpecs: [],
-  simulation: null,
   nodeLookup: new Map<string, SimulationNode>(),
   simulationVersion: 0,
   simulationLayout: null,

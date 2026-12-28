@@ -31,7 +31,7 @@ export const nodeReadText =
 export const nodeIndexEnv = (): IndexEnv => ({
   fs: nodeFs,
   now: () => Date.now(),
-  sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+  sleep: (ms) => new Promise((done) => window.setTimeout(done, ms)),
   pid: typeof process === "undefined" ? 0 : process.pid,
   host: hostname(),
   isAlive: alive,

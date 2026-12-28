@@ -2,6 +2,8 @@ import { getResponse } from "msw";
 
 import { handlers } from "./handlers";
 
+import { sendRequest } from "@/shared/api/network";
+
 const API_PATH_PREFIX = "/api/v1/";
 
 /**
@@ -18,7 +20,7 @@ const API_PATH_PREFIX = "/api/v1/";
 export const staticFetch = async (request: Request): Promise<Response> => {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(API_PATH_PREFIX)) {
-    return fetch(request);
+    return sendRequest(request);
   }
 
   const response = await getResponse(handlers, request);

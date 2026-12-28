@@ -16,6 +16,7 @@ import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistrySto
 import { groupingSpecKey } from "@/entities/query/model/grouping";
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 /**
  * `useActiveGroupings()`: the Groupings the Scene is arranged and outlined by, for React.

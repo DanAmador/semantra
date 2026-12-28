@@ -26,6 +26,7 @@ import {
 
 import { ImportedFileError } from "./errors";
 
+import { sendRequest } from "@/shared/api/network";
 import { transferring } from "@/shared/lib/offThread";
 
 /**
@@ -248,7 +249,7 @@ export const indexProofMapStream = async (body: ReadableStream<Uint8Array>): Pro
  * A proof map fetched from a link (#272), unpacked and indexed as it arrives ({@link indexProofMapStream}).
  * Only ever called when the person asks for the link.
  */
-export const fetchProofMap = async (url: string, fetcher: typeof fetch = fetch): Promise<StreamedProofMap> => {
+export const fetchProofMap = async (url: string, fetcher: typeof fetch = sendRequest): Promise<StreamedProofMap> => {
   let response: Response;
   try {
     response = await fetcher(url);

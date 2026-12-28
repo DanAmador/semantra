@@ -1,10 +1,10 @@
 // Obsidian's store review, run here before a release: `pnpm check:obsidian`.
-//   (no flags)     fails when a count per rule and file goes above obsidianCheck.counts.json
-//   --rule a,b     runs only those rules and fails on any finding that is not on the file's `kept` list
-//   --update       lowers the recorded counts (writes them all when the file has none yet)
-// `--root <dir>` and `--counts <file>` point it at another checkout (the tests do).
+// It fails on any finding that is not on the kept list, obsidianCheck.kept.json, where each one says why.
+//   --rule a,b     runs only those rules
+//   --rule css     the stylesheets only (fast): the build runs it
+// `--root <dir>` and `--kept <file>` point it at another checkout (the tests do).
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -46,6 +46,35 @@ async function lintPackage(root, name, selected) {
   process.stdout.write(JSON.stringify({ findings: asked, broken, rules }));
 }
 
+/** The store's stylesheet rules, which its eslint plugin does not carry. One rule here: `css`. */
+const CSS = "css";
+
+function lintStyles(root) {
+  const { parse } = createRequire(path.join(path.dirname(self), "../packages/web/package.json"))("postcss");
+  const findings = [];
+  for (const name of PACKAGES) {
+    for (const found of globSync(`packages/${name}/src/**/*.css`, { cwd: root })) {
+      const file = found.split(path.sep).join("/");
+      const add = (node, message) => findings.push({ rule: CSS, file, line: node.source.start.line, message });
+      const sheet = parse(readFileSync(path.join(root, found), "utf8"), { from: found });
+      sheet.walkAtRules("tailwind", (node) => add(node, "@tailwind is not a CSS rule: import the layer's file"));
+      sheet.walkRules((node) => {
+        if (node.selector.includes(":has(")) add(node, ":has() is slow: mark the element with an attribute");
+        const seen = new Set();
+        for (const child of node.nodes) {
+          if (child.type !== "decl") continue;
+          if (seen.has(child.prop)) add(child, `${child.prop} is set twice in one rule`);
+          seen.add(child.prop);
+        }
+      });
+      sheet.walkDecls((node) => {
+        if (node.important) add(node, "!important: use a more specific selector");
+      });
+    }
+  }
+  return findings;
+}
+
 function lintInChild(root, name, selected) {
   const args = [self, "--package", name, "--root", root, ...(selected ? ["--rule", selected.join(",")] : [])];
   return new Promise((resolve, reject) => {
@@ -63,114 +92,53 @@ function lintInChild(root, name, selected) {
   });
 }
 
-/** { rule: { file: how many } }, both sorted so the recorded file diffs cleanly. */
-function countsOf(findings) {
-  const counts = {};
-  const sorted = [...findings].sort((a, b) => a.rule.localeCompare(b.rule) || a.file.localeCompare(b.file));
-  for (const { rule, file } of sorted) {
-    counts[rule] ??= {};
-    counts[rule][file] = (counts[rule][file] ?? 0) + 1;
-  }
-  return counts;
-}
-
-/** Every rule and file whose count differs, among the rules that ran. */
-function changesBetween(recorded, current, selected) {
-  const changes = [];
-  for (const rule of new Set([...Object.keys(recorded), ...Object.keys(current)])) {
-    if (selected && !selected.includes(rule)) continue;
-    for (const file of new Set([...Object.keys(recorded[rule] ?? {}), ...Object.keys(current[rule] ?? {})])) {
-      const was = recorded[rule]?.[file] ?? 0;
-      const is = current[rule]?.[file] ?? 0;
-      if (was !== is) changes.push({ rule, file, was, is });
-    }
-  }
-  return changes;
-}
-
-function lower(recorded, changes) {
-  for (const { rule, file, was, is } of changes) {
-    if (is > was) continue;
-    if (is) recorded[rule][file] = is;
-    else delete recorded[rule][file];
-    if (!Object.keys(recorded[rule]).length) delete recorded[rule];
-  }
-}
-
-async function main({ root, countsFile, selected, update }) {
+async function main({ root, keptFile, selected }) {
   const names = PACKAGES.filter((name) => existsSync(path.join(root, "packages", name, "src")));
   if (!names.length) throw new Error(`no packages to lint under ${root}`);
-  const linted = await Promise.all(names.map((name) => lintInChild(root, name, selected)));
+  const eslintRules = selected?.filter((rule) => rule !== CSS);
+  const linted = eslintRules?.length === 0 ? [] : await Promise.all(names.map((name) => lintInChild(root, name, eslintRules)));
   const findings = linted.flatMap((result) => result.findings);
+  if (!selected || selected.includes(CSS)) findings.push(...lintStyles(root));
   const broken = linted.flatMap((result) => result.broken);
   if (broken.length) throw new Error(`files that could not be read:\n${broken.join("\n")}`);
-  const known = new Set([...linted.flatMap((result) => result.rules), "unused-disable-directive"]);
+  const known = new Set([...linted.flatMap((result) => result.rules), "unused-disable-directive", CSS]);
   const unknown = (selected ?? []).filter((rule) => !known.has(rule));
   if (unknown.length) throw new Error(`no such rule: ${unknown.join(", ")}`);
 
-  const current = countsOf(findings);
-  const totals = Object.entries(current).map(([rule, files]) => [rule, Object.values(files).reduce((a, b) => a + b, 0)]);
-  for (const [rule, total] of totals.sort((a, b) => b[1] - a[1])) console.log(`${String(total).padStart(5)}  ${rule}`);
+  const totals = new Map();
+  for (const { rule } of findings) totals.set(rule, (totals.get(rule) ?? 0) + 1);
+  for (const [rule, total] of [...totals].sort((a, b) => b[1] - a[1])) console.log(`${String(total).padStart(5)}  ${rule}`);
   console.log(`${String(findings.length).padStart(5)}  findings in ${names.join(", ")}`);
 
-  const recordedFile = existsSync(countsFile) ? JSON.parse(readFileSync(countsFile, "utf8")) : {};
-  const kept = recordedFile.kept ?? [];
-  const first = !recordedFile.counts;
-  if (first && !update && !selected) throw new Error(`${countsFile} has no counts yet: run with --update`);
-  const recorded = recordedFile.counts ?? {};
-  const changes = first ? [] : changesBetween(recorded, current, selected);
-
-  for (const { rule, file, was, is } of changes.filter((c) => c.is < c.was)) console.log(`down: ${rule} ${file} ${was} -> ${is}`);
-  if (update) {
-    if (!first) lower(recorded, changes);
-    // A file with no counts yet takes them from a full run only: a --rule run has seen a few rules.
-    const counts = first ? (selected ? undefined : current) : countsOf(expand(recorded));
-    writeFileSync(countsFile, `${JSON.stringify({ kept, counts }, null, 2)}\n`);
+  const kept = existsSync(keptFile) ? JSON.parse(readFileSync(keptFile, "utf8")) : [];
+  const matches = (entry, finding) => entry.rule === finding.rule && entry.file === finding.file;
+  for (const entry of kept) {
+    const count = findings.filter((finding) => matches(entry, finding)).length;
+    if (count) console.log(`kept: ${entry.rule} ${entry.file} (${count}): ${entry.reason}`);
   }
-
-  const isKept = (finding) => kept.find((k) => k.rule === finding.rule && k.file === finding.file);
-  let failed;
-  if (selected) {
-    for (const k of kept) {
-      const count = current[k.rule]?.[k.file];
-      if (count) console.log(`kept: ${k.rule} ${k.file} (${count}): ${k.reason}`);
-    }
-    failed = findings.filter((finding) => !isKept(finding));
-  } else {
-    const up = first ? [] : changes.filter((c) => c.is > c.was);
-    for (const { rule, file, was, is } of up) console.log(`UP: ${rule} ${file} ${was} -> ${is}`);
-    failed = findings.filter((finding) => up.some((c) => c.rule === finding.rule && c.file === finding.file));
-  }
+  const failed = findings.filter((finding) => !kept.some((entry) => matches(entry, finding)));
   for (const { rule, file, line, message } of failed) console.log(`${file}:${line}  ${rule}  ${message}`);
   if (failed.length) {
-    console.log(selected ? `failed: ${failed.length} findings not on the kept list` : "failed: counts went up");
+    console.log(`failed: ${failed.length} findings not on the kept list`);
     process.exitCode = 1;
   }
-}
-
-/** Counts back to one entry per finding, so countsOf sorts what `lower` left. */
-function expand(counts) {
-  return Object.entries(counts).flatMap(([rule, files]) =>
-    Object.entries(files).flatMap(([file, n]) => Array.from({ length: n }, () => ({ rule, file }))),
-  );
 }
 
 const { values } = parseArgs({
   options: {
     rule: { type: "string" },
-    update: { type: "boolean", default: false },
     package: { type: "string" },
     root: { type: "string" },
-    counts: { type: "string" },
+    kept: { type: "string" },
   },
 });
 const root = path.resolve(values.root ?? path.join(path.dirname(self), ".."));
 const selected = values.rule?.split(",").map((rule) => rule.trim()).filter(Boolean);
-const countsFile = path.resolve(values.counts ?? path.join(path.dirname(self), "obsidianCheck.counts.json"));
+const keptFile = path.resolve(values.kept ?? path.join(path.dirname(self), "obsidianCheck.kept.json"));
 
 try {
   if (values.package) await lintPackage(root, values.package, selected);
-  else await main({ root, countsFile, selected, update: values.update });
+  else await main({ root, keptFile, selected });
 } catch (error) {
   console.error(error.message);
   process.exitCode = 2;

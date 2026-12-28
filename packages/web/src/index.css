@@ -1,6 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss/base.css";
+@import "tailwindcss/components.css";
+@import "tailwindcss/utilities.css";
 
 @layer base {
   :root {
@@ -112,13 +112,13 @@
   }
 
   /* iOS zooms the page into any field under 16px when it takes focus, and leaves it zoomed.
-     Every field is 16px on a touch screen: `!important` because the fields' own text-sm/xs
-     classes would otherwise win. (Not `maximum-scale=1`, which also stops people zooming.) */
+     Every field is 16px on a touch screen: `:not(#\#)` gives an id's weight, so the fields' own
+     text-sm/xs classes do not win. (Not `maximum-scale=1`, which also stops people zooming.) */
   @media (max-width: 768px), (pointer: coarse) {
-    input,
-    textarea,
-    select {
-      font-size: max(16px, 1em) !important;
+    input:not(#\#),
+    textarea:not(#\#),
+    select:not(#\#) {
+      font-size: max(16px, 1em);
     }
   }
 

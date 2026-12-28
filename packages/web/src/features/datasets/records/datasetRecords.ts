@@ -260,8 +260,7 @@ export const useDatasetRecords = (sourceId: string, { enabled = true }: { enable
               : sceneRecords({ graph: brain.graph, sourceId, sourceIndex, edgeSourceIndex, soFar: live }),
             graphFactsFor(brain),
           ),
-    // `revision` stands for the graph's contents: `brain.graph` is one object that changes in place.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` stands for the graph's contents: `brain.graph` is one object that changes in place
     [enabled, dataset, brain, sourceId, sourceIndex, edgeSourceIndex, live, revision],
   );
 };

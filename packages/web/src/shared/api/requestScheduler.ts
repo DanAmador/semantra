@@ -6,6 +6,9 @@
 
 import * as backoffGate from "./backoffGate";
 
+import { abortErrorOf } from "@/shared/lib/abortError";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
+
 /** Per-host pacing limits. */
 export interface HostLimit {
   /** Max concurrent in-flight requests to this host. */
@@ -81,13 +84,6 @@ export const configureHost = (host: string, limit: HostLimit): void => {
   // Clamp concurrency to >= 1: a stored 0 would deadlock `pump` with no re-pump trigger.
   limits.set(host, { ...limit, concurrency: Math.max(1, limit.concurrency) });
 };
-
-/**
- * Prefer the signal's own `reason`; fall back to a standard AbortError so callers
- * always reject with something whose `name === "AbortError"`.
- */
-const abortReason = (signal?: AbortSignal): unknown =>
-  signal?.reason ?? new DOMException("Aborted", "AbortError");
 
 const removeFromQueue = (runtime: HostRuntime, waiter: Waiter): boolean => {
   const index = runtime.queue.indexOf(waiter);
@@ -178,7 +174,7 @@ const pump = (host: string): void => {
  */
 export const acquire = (host: string, signal?: AbortSignal): Promise<() => void> => {
   if (signal?.aborted) {
-    return Promise.reject(abortReason(signal));
+    return Promise.reject(abortErrorOf(signal));
   }
 
   return new Promise<() => void>((resolve, reject) => {
@@ -189,7 +185,7 @@ export const acquire = (host: string, signal?: AbortSignal): Promise<() => void>
       const onAbort = (): void => {
         // Only act if still queued; once started, the listener was detached.
         if (removeFromQueue(runtime, waiter)) {
-          waiter.reject(abortReason(signal));
+          waiter.reject(abortErrorOf(signal));
           // Re-pump: the pending timer may have targeted this now-gone waiter.
           pump(host);
         }

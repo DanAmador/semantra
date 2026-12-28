@@ -96,6 +96,7 @@ export default defineConfig(({ mode, command }) => {
     },
     test: {
       environment: "node",
+      setupFiles: ["scripts/workerScope.test-setup.ts"],
       include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
       // Hermetic tests: never let a developer's real Supabase `.env` (loaded via
       // `envDir` above) make unit tests construct a live client or hit the

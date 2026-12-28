@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from "node:url";
 
 import { defineConfig } from "vite";
 
+import { textEmbeddingOnly } from "./scripts/textEmbeddingOnly";
 import { HOST_EMBED_FILES } from "./src/entities/query/lib/importedConnector/hostEmbed";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -20,6 +21,8 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 export default defineConfig({
   envDir: here("./plugin-env"),
   publicDir: false,
+  // The library's other tasks (images, speech, text generation) stay out of main.js.
+  plugins: [textEmbeddingOnly()],
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   resolve: {
     alias: { "@": here("./src") },

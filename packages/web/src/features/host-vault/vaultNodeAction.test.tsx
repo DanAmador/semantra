@@ -206,7 +206,8 @@ describe("a Cmd or Ctrl click on a node (obsidian-launch 317)", () => {
   });
 
   it("takes ⌘ and not Ctrl on a Mac", () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+    undo();
+    undo = setHost({ ...host, apple: true });
     expect(openNoteOnModClick(id("note.md"), keys({ ctrl: true }))).toBe(false);
     expect(openNoteOnModClick(id("note.md"), keys({ meta: true }))).toBe(true);
     expect(openNote).toHaveBeenCalledTimes(1);

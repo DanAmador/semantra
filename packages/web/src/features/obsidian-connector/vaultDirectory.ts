@@ -1,4 +1,5 @@
 import {
+  OBSIDIAN_FOLDER,
   BOOKMARKS_FILE,
   isNoteFile,
   MAX_DEPTH,
@@ -147,7 +148,7 @@ const readNote = async (path: string, file: File): Promise<VaultFile | null> =>
  */
 const readBookmarksFile = async (root: FileSystemDirectoryHandle): Promise<File | null> => {
   try {
-    const folder = await root.getDirectoryHandle(".obsidian");
+    const folder = await root.getDirectoryHandle(OBSIDIAN_FOLDER);
     return await (await folder.getFileHandle("bookmarks.json")).getFile();
   } catch {
     return null;

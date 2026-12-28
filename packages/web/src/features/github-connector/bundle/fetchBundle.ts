@@ -288,7 +288,7 @@ const buildBundle = async (gh: Gh, input: BuildInput): Promise<GitHubBundle> => 
   for (const [index, release] of releases.entries()) {
     signal?.throwIfAborted();
     onProgress?.(`Placing pull requests in releases (${index + 1} of ${releases.length})`);
-    const base = index === 0 ? input.predecessor?.tag_name : oldestFirst[index - 1]!.tag_name;
+    const base = index === 0 ? input.predecessor?.tag_name : oldestFirst[index - 1].tag_name;
     windows.push({
       releaseId: release.id,
       releaseOrder: release.releaseOrder,

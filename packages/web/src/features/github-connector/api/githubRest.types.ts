@@ -1,4 +1,3 @@
-/* eslint-disable -- generated: the shape is openapi-typescript's, not ours */
 /**
  * GitHub REST API 2026-03-10, the paths the GitHub Connector calls. Generated from GitHub's
  * own description by packages/server/scripts/generateGithubRestTypes.ts; do not edit by hand.
@@ -3332,7 +3331,7 @@ export interface components {
                 index?: number;
                 message?: string;
                 resource?: string;
-                value?: (string | null) | (number | null) | (string[] | null);
+                value?: string | number | string[] | null;
             }[];
             message: string;
         };

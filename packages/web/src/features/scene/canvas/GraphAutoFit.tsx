@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { fitCameraToGraph } from "@/features/scene/camera/fitCameraToGraph";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 import { useCameraControlsStore } from "@/shared/store/cameraControlsStore";
 
 /** Delay after nodes first appear before fitting the camera, so the initial layout can spread out. */

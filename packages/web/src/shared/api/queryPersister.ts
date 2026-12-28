@@ -41,7 +41,7 @@ export const createIdbAsyncStorage = (): AsyncStorage<string> => {
     try {
       store = createStore(DB_NAME, STORE_NAME);
       try {
-        globalThis.indexedDB.deleteDatabase(LEGACY_DB_NAME);
+        indexedDB.deleteDatabase(LEGACY_DB_NAME);
       } catch {
         // housekeeping only
       }

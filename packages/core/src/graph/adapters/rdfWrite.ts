@@ -20,6 +20,7 @@
  */
 
 import type { Blueprint, FieldType } from "../blueprint/types";
+
 import type { RdfResource, RdfTerm, RdfTriple } from "./rdfXml";
 
 const RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
@@ -205,9 +206,23 @@ export const blueprintToTurtle = (blueprint: Blueprint, options: RdfWriteOptions
 // ---------------------------------------------------------------------------------------------
 // RDF/XML
 
+/** XML 1.0 holds no control character but tab, line feed and carriage return, nor U+FFFE and U+FFFF. */
+const isXmlUnit = (unit: number): boolean =>
+  unit < 0x20 ? unit === 0x09 || unit === 0x0a || unit === 0x0d : unit < 0xfffe;
+
+const withoutXmlForbidden = (value: string): string => {
+  let kept = "";
+  let from = 0;
+  for (let at = 0; at < value.length; at += 1) {
+    if (isXmlUnit(value.charCodeAt(at))) continue;
+    kept += value.slice(from, at);
+    from = at + 1;
+  }
+  return kept + value.slice(from);
+};
+
 const xml = (value: string): string =>
-  wellFormed(value)
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+  withoutXmlForbidden(wellFormed(value))
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const XML_PREFIXES: Array<[string, string]> = [

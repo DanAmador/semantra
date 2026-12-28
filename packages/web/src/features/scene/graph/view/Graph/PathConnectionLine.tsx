@@ -21,6 +21,7 @@ import {
   SCENE_SELECTION_COLOR,
 } from "@/features/scene/canvas/sceneTheme";
 import { useGraphRenderRuntime } from "@/features/scene/graph/runtime/GraphRenderRuntime";
+import { newElement } from "@/shared/lib/dom";
 
 // Interactive "draw a path" rubber-band overlay: not a graphology node/edge, it reads the start node's position + live pointer and mutates only its own geometry/material in useFrame. Tip snaps to the "armed" signal when hovering another node, signaling "release to connect".
 
@@ -57,7 +58,7 @@ const POSITIONS = new Float32Array(6);
 /** A soft radial sprite texture for the endpoint dots (built once): neutral, so the sprite colour decides. */
 const makeGlowTexture = (): CanvasTexture => {
   const size = 128;
-  const canvas = document.createElement("canvas");
+  const canvas = newElement("canvas");
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);

@@ -5,6 +5,7 @@ import type { QueryListItem } from "./useQueryRegistry";
 import { useGraphStore } from "@/entities/brain/store";
 import { useOntologyPreviewStore } from "@/entities/ontology/store/ontologyPreviewStore";
 import { queryOwnedPreviewForQuery } from "@/features/scene/derivation/previewEdgeKeys";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 const CLEAR_DELAY_MS = 120;
 

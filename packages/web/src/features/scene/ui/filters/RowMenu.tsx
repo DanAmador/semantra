@@ -14,6 +14,7 @@ import {
 
 import { FILTERS_COPY } from "./filtersCopy";
 
+import { isHtmlElement } from "@/shared/lib/dom";
 import { cn } from "@/shared/lib/utils";
 import { IconButton, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/shared/ui";
 
@@ -95,7 +96,7 @@ export const RowMenu = ({
   // An event from a popover the row's own content opens (the swatch's picker) is portalled out of
   // the row's DOM but bubbles through React to it: it is not the row's.
   const isOnRow = (event: { currentTarget: HTMLElement; target: EventTarget }): boolean =>
-    event.target instanceof Node && event.currentTarget.contains(event.target);
+    event.currentTarget.contains(event.target as Node);
 
   const onContextMenu = (event: MouseEvent<HTMLElement>) => {
     rowProps?.onContextMenu?.(event);
@@ -112,7 +113,7 @@ export const RowMenu = ({
     event.preventDefault();
     event.stopPropagation();
     const active = document.activeElement;
-    openFrom(active instanceof HTMLElement && rowRef.current?.contains(active) ? active : rowMain());
+    openFrom(isHtmlElement(active) && rowRef.current?.contains(active) ? active : rowMain());
   };
 
   return (

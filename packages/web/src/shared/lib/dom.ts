@@ -1,3 +1,19 @@
+import { setTimeout } from "@/shared/lib/timers";
+
+/**
+ * A new element, made in the document of the node it will sit `beside`, so one for a popped-out window
+ * belongs to that window. The website has no Obsidian, so Obsidian's own `createEl` is not there to call.
+ */
+export const newElement = <K extends keyof HTMLElementTagNameMap>(tag: K, beside: Node = document): HTMLElementTagNameMap[K] =>
+  (beside.ownerDocument ?? document).createElement(tag);
+
+/** An element or a node of any window: `instanceof` is false for one of a popped-out window. */
+export const isElement = (target: unknown): target is Element =>
+  typeof target === "object" && target !== null && (target as Node).nodeType === 1;
+
+export const isHtmlElement = (target: unknown): target is HTMLElement =>
+  isElement(target) && target.namespaceURI === "http://www.w3.org/1999/xhtml";
+
 /**
  * True when `target` is an editable surface, used to keep global shortcuts from hijacking
  * keystrokes in a field. A select counts: a letter typed on it picks the option that starts with it.
@@ -52,16 +68,17 @@ export const isInsideKeyOwner = (target: EventTarget | null): boolean =>
  */
 export const inertWhen = (hidden: boolean): { inert?: "" } => (hidden ? { inert: "" } : {});
 
-/** Trigger a browser file download for `blob` under `fileName`; appends the anchor before `click()` for Firefox compat. */
+/** Saves `blob` under `fileName`, the browser's own way. The link sits in the page for the click: Firefox needs it. */
 export const triggerFileDownload = (blob: Blob, fileName: string): void => {
   const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  const link = newElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // The browser has what it needs once the save starts.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 /**

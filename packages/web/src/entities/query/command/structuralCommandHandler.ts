@@ -8,13 +8,14 @@ import { byId } from "@/entities/query/model/derivedQuery";
 import { producerReferencesSource, uniqueHandle } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
-import { orderTimelineByField } from "@/features/scene/sequence/orderByField";
 import {
   loadableSceneSources,
   loadAllIntoScene,
   unavailableLoadableSceneSources,
 } from "@/features/scene/query-explorer/loadAllControls";
+import { orderTimelineByField } from "@/features/scene/sequence/orderByField";
 import { errorMessage } from "@/shared/lib/errors";
+import { askToConfirm } from "@/shared/ui/askToConfirm";
 
 /**
  * The three commands that are not queries: `attach`/`detach` bind/unbind a data
@@ -22,9 +23,9 @@ import { errorMessage } from "@/shared/lib/errors";
  * (the command is the gesture, the producer the durable thing).
  */
 
-const confirmLoadAll = (count: number): boolean => {
+const confirmLoadAll = async (count: number): Promise<boolean> => {
   if (count <= 1 || typeof window === "undefined") return true;
-  return window.confirm(`Load ${count} sources into the Scene?`);
+  return askToConfirm({ title: `Load ${count} sources into the Scene?`, yes: "Load", no: "Not now" });
 };
 
 /**
@@ -52,7 +53,7 @@ const runLoadAll = async (): Promise<void> => {
     );
     return;
   }
-  if (!confirmLoadAll(sources.length)) return;
+  if (!(await confirmLoadAll(sources.length))) return;
   if (skipped.length > 0) {
     toast.warning(skippedSourcesNotice(skipped.map((s) => s.sourceName)));
   }

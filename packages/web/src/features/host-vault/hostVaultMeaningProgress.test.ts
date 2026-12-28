@@ -50,7 +50,7 @@ describe("the host vault's embed pass, said", () => {
     askVaultMeaning();
     vault = createHostValue<VaultIndexSnapshot | null>(null);
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
   });
   afterEach(() => {
     forgetHostVault();

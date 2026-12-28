@@ -217,7 +217,7 @@ export const QuickStartSuggestions = ({
   const sourcesKey = Array.from(attachedSources.keys()).join("|");
   useEffect(() => {
     setSuggestions(buildSuggestions());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `sourcesKey` stands for the attached sources, whose map is a new object on every store write
   }, [sourcesKey, shuffleNonce]);
 
   const handleShuffle = useCallback(() => setShuffleNonce((n) => n + 1), []);

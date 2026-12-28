@@ -8,6 +8,8 @@ import type { App, CachedMetadata, TFile } from "obsidian";
  * imports Obsidian's types only (plugin spec R33).
  */
 export interface ObsidianRuntime {
+  /** Obsidian's `Platform`: runs on an Apple computer. */
+  apple?: boolean;
   getAllTags(cache: CachedMetadata): string[] | null;
   parseLinktext(linktext: string): { path: string; subpath: string };
   isModEvent(event?: MouseEvent | KeyboardEvent | null): boolean | "tab" | "split" | "window";

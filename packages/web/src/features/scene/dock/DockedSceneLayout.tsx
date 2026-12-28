@@ -26,10 +26,11 @@ import { bootDock } from "./watchDock";
 
 import { useDrawerPanelBridge } from "@/features/datasets/drawer/useDrawerPanelBridge";
 import { SceneSurface } from "@/features/scene/SceneSurface";
-import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { useDevModeStore } from "@/shared/config/devMode";
 import { isStaticMode } from "@/shared/config/staticMode";
+import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { getHost } from "@/shared/host/currentHost";
+import { newElement } from "@/shared/lib/dom";
 
 /**
  * Put the starting Layout on screen. A Layout that cannot be built (a throwing kept arrangement, a
@@ -76,7 +77,7 @@ const exposeDockForLiveCheck = (api: DockviewApi): void => {
 };
 
 const createSceneHost = (): HTMLDivElement => {
-  const element = document.createElement("div");
+  const element = newElement("div");
   element.setAttribute("data-scene-host", "");
   element.className = "relative h-full w-full";
   return element;

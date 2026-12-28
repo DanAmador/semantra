@@ -8,7 +8,9 @@ import { useGraphStore } from "@/entities/brain/store";
 import { selectAndFocusNode } from "@/features/command-palette/sceneNodeRows";
 import { renderQueue } from "@/features/scene/canvas/render/renderQueue";
 import { inAppScope } from "@/shared/host/appScope";
+import { isElement } from "@/shared/lib/dom";
 import { isEntityActive } from "@/shared/lib/graphAttrHelpers";
+import { cancelAnimationFrame, clearTimeout, requestAnimationFrame, setTimeout } from "@/shared/lib/timers";
 import { useCameraControlsStore } from "@/shared/store/cameraControlsStore";
 import { useSimulationConfigStore } from "@/shared/store/simulationConfigStore";
 import type { CameraControlsImpl } from "@/shared/types/cameraControls";
@@ -84,7 +86,7 @@ export const AmbientCamera = () => {
     if (!running) return;
     // Inside Obsidian only the app's own input stops it: typing in a note is not a touch on the Scene.
     const onInput = inAppScope((event: Event) => {
-      if (event.target instanceof Element && event.target.closest(`[${AMBIENT_CONTROLS_ATTR}]`)) return;
+      if (isElement(event.target) && event.target.closest(`[${AMBIENT_CONTROLS_ATTR}]`)) return;
       stopAmbient();
     });
     for (const type of STOP_EVENTS) window.addEventListener(type, onInput, { capture: true, passive: true });

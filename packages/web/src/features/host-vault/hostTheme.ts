@@ -3,6 +3,7 @@ import { appScopeRoots } from "@/shared/host/appScope";
 import type { HostPort, HostTheme } from "@/shared/host/hostPort";
 import { applyHostTheme, clearHostTheme, hostSceneTheme } from "@/shared/host/themeFromHost";
 import { useThemeStore } from "@/shared/lib/theme/themeStore";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 /** The Scene's own tables, kept to fill from and to give back when the host stops. */
 const OWN_SCENE_THEMES: Readonly<Record<SceneThemeName, SceneTheme>> = { ...SCENE_THEMES };

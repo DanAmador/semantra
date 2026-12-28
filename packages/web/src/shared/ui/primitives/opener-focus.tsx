@@ -1,5 +1,7 @@
 import * as React from "react"
 
+import { isHtmlElement } from "@/shared/lib/dom"
+
 /*
  * A dialog returns focus to what opened it (design.md, Dialogs; audit L7, #187). Radix does that
  * through a `DialogTrigger`. A dialog opened from state (a store, a shortcut, a menu row, a mount
@@ -18,7 +20,7 @@ const MENU = '[role="menu"], [role="dialog"], [role="listbox"]'
 
 const readOpener = (): Opener | null => {
   const element = document.activeElement
-  if (!(element instanceof HTMLElement) || element === document.body) return null
+  if (!isHtmlElement(element) || element === document.body) return null
   const menuId = element.closest(MENU)?.id
   const menuButton = menuId
     ? [...document.querySelectorAll<HTMLElement>("[aria-controls]")].find(

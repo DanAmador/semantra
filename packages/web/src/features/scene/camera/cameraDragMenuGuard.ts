@@ -1,4 +1,5 @@
 import { subscribePointerLifecycle } from "@/features/interaction/utils";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 interface DragEmitter {
   addEventListener: (type: "controlstart" | "control" | "controlend", listener: () => void) => void;

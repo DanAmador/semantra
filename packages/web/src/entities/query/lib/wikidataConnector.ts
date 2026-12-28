@@ -38,7 +38,7 @@ import { searchWikidataEntities, searchWikidataResolvedEntities } from "./wikida
 import {
   asString,
   DEFAULT_LIMIT,
-  simplifyBindings,
+  readSparqlRows,
   type ExpandDirection,
   type SparqlRow,
 } from "./wikidataConnector/sparql";
@@ -474,7 +474,7 @@ class WikidataConnector implements ConnectorDefinition {
         // The matched type rides along: every row satisfies `wdt:P31 wd:<type>`,
         // so the nodes are typed without a second round-trip.
         const payload = buildMatchPayload(
-          simplifyBindings(await response.json()),
+          await readSparqlRows(response),
           "remote",
           plan.sourceId,
           operation.type.label,
@@ -489,7 +489,7 @@ class WikidataConnector implements ConnectorDefinition {
           ...(options?.signal ? { signal: options.signal } : {}),
         });
         const payload = buildExpandPayload(
-          simplifyBindings(await response.json()),
+          await readSparqlRows(response),
           "remote",
           plan.sourceId,
           operation.anchor,

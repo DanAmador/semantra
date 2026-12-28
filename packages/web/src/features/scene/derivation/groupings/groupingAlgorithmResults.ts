@@ -8,6 +8,7 @@ import { groupingSpecKey, type GroupingAlgorithm } from "@/entities/query/model/
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { errorMessage } from "@/shared/lib/errors";
 import type { TaskRunner } from "@/shared/lib/offThread";
+import { clearTimeout, setTimeout } from "@/shared/lib/timers";
 
 /**
  * The Grouping algorithms' results (#126): Louvain, connected components and k-core, computed

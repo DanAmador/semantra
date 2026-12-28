@@ -160,7 +160,7 @@ export const buildOutlineTerritories = (
 
   const regionIndexByNode = new Map<string, number>();
   const regions: TerritoryRegion[] = orderedRegions.map(([groupId, memberIds], index) => {
-    const family = families[familyIndex.get(familyOf.get(groupId)!)!]!;
+    const family = families[familyIndex.get(familyOf.get(groupId)!)!];
     const shade = family.regions.length;
     family.regions.push(index);
     for (const id of memberIds) {

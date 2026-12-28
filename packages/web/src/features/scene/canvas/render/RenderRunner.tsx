@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 
 import { renderQueue } from "./renderQueue";
 
+import { cancelAnimationFrame, requestAnimationFrame } from "@/shared/lib/timers";
+
 export const RenderRunner = () => {
   const invalidate = useThree((state) => state.invalidate);
   const lastStateRef = useRef(renderQueue.getState());

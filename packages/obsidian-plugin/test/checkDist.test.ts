@@ -84,9 +84,9 @@ describe("checkDist public (tickets 037, 294)", () => {
   });
 
   it("refuses a model file inside main.js: it weighs more than an app and its worker", () => {
-    const result = check(release(`${MAIN}//${"x".repeat(10_000_001)}`));
+    const result = check(release(`${MAIN}//${"x".repeat(5_000_000)}`));
     expect(result.ok).toBe(false);
-    expect(result.output).toContain("something large is bundled in it");
+    expect(result.output).toContain("must stay under 5,000,000");
   });
 
   it("refuses a main.js that does not pin a file it must fetch", () => {

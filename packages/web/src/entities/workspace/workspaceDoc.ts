@@ -96,7 +96,7 @@ export interface WorkspaceDocV1 {
    */
   simulationPresetId?: string;
   viewportControls?: ViewportControlsSettings;
-  /** @deprecated No longer written (docked layout spec R7); read only for the timeline's legacy collapse. */
+  /** For old saved files only: never written (docked layout spec R7), read for whether the timeline was collapsed. */
   panels?: WorkspacePanelLayout;
   /**
    * Additive-optional, no V2, no migration. These have a READER: the filmstrip.

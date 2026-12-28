@@ -30,25 +30,20 @@ const getTouchPoint = (event: TouchEvent): Touch | null =>
   event.changedTouches[0] ?? event.touches[0] ?? null;
 
 const isTouchEvent = (event: PointerInputEvent): event is TouchEvent =>
-  typeof TouchEvent !== "undefined" && event instanceof TouchEvent;
+  !!event && "changedTouches" in event;
 
 const toNativeEvent = (event: PointerInputEvent): PointerDomEvent | null => {
   if (!event) return null;
-  if (event instanceof PointerEvent || event instanceof MouseEvent) {
-    return event;
-  }
   if (isR3FPointerEvent(event)) {
     return event.nativeEvent;
   }
-  return null;
+  // By what it carries, not `instanceof`: an event of a popped-out window is of that window's kind.
+  return "clientX" in event && "button" in event ? event : null;
 };
 
 export const asPointerEvent = (event: PointerInputEvent): PointerEvent | null => {
   const nativeEvent = toNativeEvent(event);
-  if (nativeEvent instanceof PointerEvent) {
-    return nativeEvent;
-  }
-  if (nativeEvent instanceof MouseEvent) {
+  if (nativeEvent) {
     return nativeEvent as PointerEvent;
   }
   if (isTouchEvent(event)) {

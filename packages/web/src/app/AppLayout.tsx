@@ -7,6 +7,7 @@ import { isSceneRoutePath } from "./sceneRoutePath";
 import type { AppOutletContext } from "@/features/shell/workbench/sceneBehind";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { isEmbedded } from "@/shared/host/currentHost";
+import { ConfirmDialog } from "@/shared/ui/askToConfirm";
 import { LoadingState } from "@/shared/ui/LoadingState";
 import { Toaster } from "@/shared/ui/primitives/sonner";
 import { TooltipProvider } from "@/shared/ui/primitives/tooltip";
@@ -66,6 +67,7 @@ export const AppLayout = () => {
     <TooltipProvider delayDuration={200}>
       <Outlet context={NO_SCENE} />
       <Toaster />
+      <ConfirmDialog />
     </TooltipProvider>
   );
 };

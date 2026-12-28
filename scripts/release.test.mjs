@@ -57,6 +57,13 @@ test("release.yml runs on a tag, installs from the open repo alone, builds, chec
   assert.match(wf, /contents: write/);
 });
 
+test("release.yml runs Obsidian's own review before it builds", () => {
+  const review = wf.indexOf("run: pnpm run check:obsidian");
+  assert.ok(review > wf.indexOf("pnpm install --frozen-lockfile"));
+  assert.ok(review < wf.indexOf("run: pnpm run build"));
+  assert.equal(json(here("../package.json")).scripts["check:obsidian"], "node scripts/obsidianCheck.mjs");
+});
+
 test("release.yml signs the three files before the release and takes its notes from docs/releases", () => {
   for (const permission of ["id-token", "attestations", "artifact-metadata"]) assert.match(wf, new RegExp(`${permission}: write`));
   const signs = wf.indexOf("uses: actions/attest@");

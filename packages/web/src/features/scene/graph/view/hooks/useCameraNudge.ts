@@ -186,11 +186,11 @@ export const useCameraNudge = () => {
 
     if (Math.abs(moveX - springTargetsRef.current.x) > SPRING_EPSILON) {
       springTargetsRef.current.x = moveX;
-      springs.x.start({ to: moveX, config: NUDGE_SPRING_CONFIG });
+      void springs.x.start({ to: moveX, config: NUDGE_SPRING_CONFIG });
     }
     if (Math.abs(moveY - springTargetsRef.current.y) > SPRING_EPSILON) {
       springTargetsRef.current.y = moveY;
-      springs.y.start({ to: moveY, config: NUDGE_SPRING_CONFIG });
+      void springs.y.start({ to: moveY, config: NUDGE_SPRING_CONFIG });
     }
 
     const dtMs = Math.min(delta * 1000, 50);

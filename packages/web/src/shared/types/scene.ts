@@ -13,5 +13,5 @@ export type PanelId =
   | "datasets"
   | "connector-library";
 
-/** @deprecated Only the legacy WorkspaceDocV1.panels type reads it. */
+/** For old saved files only: the mode their `panels` were kept with. */
 export type UIModeId = "explore" | "edit";
