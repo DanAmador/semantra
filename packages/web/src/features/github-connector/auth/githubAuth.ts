@@ -5,6 +5,7 @@ import { client } from "@/shared/api/apiClient";
 import { safeReturnPath } from "@/shared/auth/signInReturn";
 import { absoluteAppUrl, ROUTES } from "@/shared/config/routes";
 import { isEmbedded } from "@/shared/host/currentHost";
+import { websiteStorage } from "@/shared/host/hostStorage";
 
 /**
  * GitHub authorization for the GitHub connector (spec `2026-10-07-github-connector-design.md`):
@@ -190,7 +191,7 @@ const notify = () => listeners.forEach((listener) => listener());
 
 const readTokens = (): GithubTokens | null => {
   try {
-    const raw = localStorage.getItem(GITHUB_TOKENS_KEY);
+    const raw = websiteStorage.getItem(GITHUB_TOKENS_KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<GithubTokens>;
     if (typeof value.accessToken !== "string" || !value.accessToken) return null;
@@ -201,12 +202,9 @@ const readTokens = (): GithubTokens | null => {
 };
 
 const writeTokens = (tokens: GithubTokens | null): void => {
-  try {
-    if (tokens) localStorage.setItem(GITHUB_TOKENS_KEY, JSON.stringify(tokens));
-    else localStorage.removeItem(GITHUB_TOKENS_KEY);
-  } catch {
-    // Storage that refuses: the connection lasts as long as nothing else needs it.
-  }
+  // Storage that refuses: the connection lasts as long as nothing else needs it.
+  if (tokens) websiteStorage.setItem(GITHUB_TOKENS_KEY, JSON.stringify(tokens));
+  else websiteStorage.removeItem(GITHUB_TOKENS_KEY);
   notify();
 };
 

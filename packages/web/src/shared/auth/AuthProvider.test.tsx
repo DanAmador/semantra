@@ -412,12 +412,14 @@ describe("AuthProvider inside a host (Obsidian)", () => {
   it("signs in through the system browser: never a signInWithOAuth without skipBrowserRedirect", async () => {
     const { setHost } = await import("@/shared/host/currentHost");
     const { createHostValue } = await import("@/shared/host/hostPort");
+    const { browserStorage } = await import("@/shared/host/browserStorage");
     const openExternal = vi.fn();
     const undo = setHost({
       kind: "obsidian",
       vault: createHostValue(null),
       activeNote: createHostValue<string | null>(null),
       theme: createHostValue({ mode: "dark" as const }),
+      storage: browserStorage,
       onCommand: () => () => undefined,
       openExternal,
     });

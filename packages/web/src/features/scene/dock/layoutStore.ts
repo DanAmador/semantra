@@ -1,9 +1,11 @@
 import type { SerializedDockview } from "dockview-react";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 
 import type { LayoutName } from "./namedLayouts";
 import type { PanelId } from "./panelIds";
+
+import { followStorage, savedJson } from "@/shared/host/hostStorage";
 
 export const LAYOUT_STORAGE_KEY = "semantra.layouts.v1";
 
@@ -65,32 +67,7 @@ export const migrateLayouts = (persisted: unknown, version: number): PersistedLa
   return { active: state.active ?? null, kept, sceneQueriesDue };
 };
 
-/** Read `localStorage` at each call, not at import, and let a browser that refuses it keep Layouts for this page only. */
-const browserStorage = {
-  getItem: (key: string): string | null => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  setItem: (key: string, value: string): void => {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      // Not kept past this page.
-    }
-  },
-  removeItem: (key: string): void => {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // Nothing to remove.
-    }
-  },
-};
-
-/** Layouts belong to the browser, never to a Workspace (spec §7, R7). */
+/** Layouts belong to the browser (inside Obsidian, to the vault), never to a Workspace (spec §7, R7). */
 export const useLayoutStore = create<LayoutStoreState>()(
   persist(
     (set, get) => ({
@@ -115,7 +92,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
     }),
     {
       name: LAYOUT_STORAGE_KEY,
-      storage: createJSONStorage(() => browserStorage),
+      storage: savedJson(),
       version: 1,
       migrate: migrateLayouts,
       partialize: (state): PersistedLayouts => ({
@@ -126,3 +103,4 @@ export const useLayoutStore = create<LayoutStoreState>()(
     },
   ),
 );
+followStorage(useLayoutStore);

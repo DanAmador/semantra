@@ -10,6 +10,7 @@ import {
   type SceneSettingValues,
   type SliderSetting,
 } from "../../../web/src/features/settings/sceneSettings";
+import type { HostStorage } from "../../../web/src/shared/host/hostPort";
 
 import { DEFAULT_SETTINGS, keyList, type SemantraSettings } from "./settings";
 import type { SimilarControls } from "./similarSetup";
@@ -30,6 +31,8 @@ export class SemantraSettingTab extends PluginSettingTab {
     plugin: Plugin,
     private readonly settings: SemantraSettings,
     private readonly save: (next: Partial<SemantraSettings>) => Promise<void>,
+    /** The host's storage, where the Scene reads its look settings at start. */
+    private readonly storage: HostStorage,
     /** Similar's downloads, in the public edition only (ticket 037). */
     private readonly similar?: SimilarControls,
     /** The Scene's look settings (the list the Settings page also draws); tests pass their own. */
@@ -71,17 +74,17 @@ export class SemantraSettingTab extends PluginSettingTab {
   }
 
   /**
-   * The Scene's look settings, drawn from the shared list. They are kept in the renderer's localStorage,
-   * where the Scene reads them at start, so a choice made here is the one the Scene opens with.
+   * The Scene's look settings, drawn from the shared list. They are kept in this vault's own storage,
+   * the one the Scene reads, so a choice made here stays in this vault.
    */
   private showSceneSettings(): void {
     const { containerEl } = this;
     const list = sceneSettingsFor("plugin", this.sceneSettings);
     if (list.length === 0) return;
-    const values = loadSceneSettings(window.localStorage, this.sceneSettings);
+    const values = loadSceneSettings(this.storage, this.sceneSettings);
     const change = (setting: SceneSetting, value: boolean | number) => {
-      const next: SceneSettingValues = { ...loadSceneSettings(window.localStorage, this.sceneSettings), [setting.key]: value };
-      saveSceneSettings(window.localStorage, next);
+      const next: SceneSettingValues = { ...loadSceneSettings(this.storage, this.sceneSettings), [setting.key]: value };
+      saveSceneSettings(this.storage, next);
       if (this.sceneSettings.some((other) => other.kind === "slider" && other.whileOn === setting.key)) this.display();
     };
     new Setting(containerEl).setName("Scene").setHeading();

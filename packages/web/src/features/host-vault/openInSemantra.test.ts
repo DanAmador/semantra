@@ -43,6 +43,7 @@ import {
 import { saveNewWorkspace, saveOverWorkspace } from "@/features/scene/saved/saveWorkspace";
 import { useSceneSessionStore } from "@/features/scene/state/sceneSessionStore";
 import { forgetSignInThroughHost } from "@/shared/auth/hostSignIn";
+import { browserStorage } from "@/shared/host/browserStorage";
 import { setHost } from "@/shared/host/currentHost";
 import { createHostValue, type HostPort } from "@/shared/host/hostPort";
 
@@ -57,6 +58,7 @@ const makeHost = () => {
     vault: createHostValue({ name: "Second Brain", notes: [] }),
     activeNote: createHostValue<string | null>(null),
     theme: createHostValue({ mode: "dark" as const }),
+    storage: browserStorage,
     onCommand: () => () => undefined,
     openExternal,
     onAuthReturn: (listener) => {

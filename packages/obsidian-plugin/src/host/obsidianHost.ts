@@ -2,6 +2,7 @@
 import type { VaultIndexSnapshot } from "@semantra/core";
 import type { App, HoverParent, Plugin, WorkspaceLeaf } from "obsidian";
 
+import { browserStorage } from "../../../web/src/shared/host/browserStorage";
 import {
   createHostCommands,
   createHostValue,
@@ -12,6 +13,7 @@ import {
   type HostTheme,
   type HostValue,
 } from "../../../web/src/shared/host/hostPort";
+import { createVaultStorage } from "../../../web/src/shared/host/vaultStorage";
 
 import { canReadDrag, dragSummary, draggableOf, dragSupport, itemsFromDraggable, itemsFromUriText } from "./dragItems";
 import { readIndexSnapshot, type ObsidianRuntime } from "./indexSnapshot";
@@ -234,6 +236,11 @@ export const createObsidianHost = (
     drops,
     onCommand: (...args) => commands.onCommand(...args),
     preferredLayout: "thin",
+    // This vault's own Layouts and settings; what an older Semantra kept for all vaults is taken over once.
+    storage: createVaultStorage(
+      { load: (key) => app.loadLocalStorage(key) as unknown, save: (key, value) => app.saveLocalStorage(key, value) },
+      browserStorage,
+    ),
     ...(options.openSettings ? { openSettings: options.openSettings } : {}),
     // Obsidian's own store per vault and device: never synced, gone with the vault.
     viewMemory: {

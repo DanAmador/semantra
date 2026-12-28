@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 
 import { inAppScope } from "@/shared/host/appScope";
+import { followStorage, savedJson } from "@/shared/host/hostStorage";
 import { isEditableTarget } from "@/shared/lib/dom";
 
 export const DEV_MODE_STORAGE_KEY = "semantra.devMode";
@@ -34,13 +35,14 @@ export const createDevModeStore = () =>
       }),
       {
         name: DEV_MODE_STORAGE_KEY,
-        storage: createJSONStorage(() => localStorage),
+        storage: savedJson(),
         partialize: (state) => ({ devMode: state.devMode }),
       }
     )
   );
 
 export const useDevModeStore = createDevModeStore();
+followStorage(useDevModeStore);
 
 export const DevModeHotkey = () => {
   useEffect(() => {

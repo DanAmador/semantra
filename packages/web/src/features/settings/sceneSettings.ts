@@ -5,6 +5,7 @@
  * no React, no app imports). A feature adds a setting by adding one entry to `SCENE_SETTINGS`; both
  * places draw it, keep it, and read it back safely.
  */
+import type { HostStorage } from "../../shared/host/hostPort";
 
 interface SceneSettingBase {
   /** The saved name. Never reuse one for a different meaning. */
@@ -84,15 +85,15 @@ export const readSceneSettings = (raw: unknown, list: readonly SceneSetting[] = 
 export const sceneSettingsFor = (surface: "page" | "plugin", list: readonly SceneSetting[] = SCENE_SETTINGS): SceneSetting[] =>
   surface === "plugin" ? list.filter((setting) => setting.inPlugin) : [...list];
 
-/** The browser key, shared by the app and (inside Obsidian) the plugin tab: one renderer, one localStorage. */
+/** The key, shared by the app and (inside Obsidian) the plugin tab: both keep it in the host's storage. */
 export const SCENE_SETTINGS_STORAGE_KEY = "semantra.scene-settings";
 
-type ReadStorage = Pick<Storage, "getItem">;
-type WriteStorage = Pick<Storage, "setItem">;
+type ReadStorage = Pick<HostStorage, "get">;
+type WriteStorage = Pick<HostStorage, "set">;
 
 export const loadSceneSettings = (storage: ReadStorage | null, list: readonly SceneSetting[] = SCENE_SETTINGS): SceneSettingValues => {
   try {
-    const text = storage?.getItem(SCENE_SETTINGS_STORAGE_KEY);
+    const text = storage?.get(SCENE_SETTINGS_STORAGE_KEY);
     return readSceneSettings(text ? JSON.parse(text) : null, list);
   } catch {
     return readSceneSettings(null, list);
@@ -101,7 +102,7 @@ export const loadSceneSettings = (storage: ReadStorage | null, list: readonly Sc
 
 export const saveSceneSettings = (storage: WriteStorage | null, values: SceneSettingValues): void => {
   try {
-    storage?.setItem(SCENE_SETTINGS_STORAGE_KEY, JSON.stringify(values));
+    storage?.set(SCENE_SETTINGS_STORAGE_KEY, JSON.stringify(values));
   } catch {
     // Storage full or blocked: the choice still holds for this visit.
   }

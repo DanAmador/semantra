@@ -24,6 +24,11 @@
       "rule": "@typescript-eslint/no-unnecessary-type-assertion",
       "file": "packages/web/src/features/scene/graph/view/Graph/Territories/outlineTerritories.ts",
       "reason": "Kept (333): a Map.get result needs the assertion under strict null checks; removing it broke the typecheck."
+    },
+    {
+      "rule": "no-restricted-globals",
+      "file": "packages/web/src/shared/host/browserStorage.ts",
+      "reason": "Kept (340): the website has no vault, so its storage is the browser's localStorage. The plugin reads this only to take over what older versions kept for all vaults; everything else goes through the host's storage."
     }
   ],
   "counts": {
@@ -184,17 +189,10 @@
       "packages/web/src/entities/query/lib/wikidataVectorClient.ts": 2,
       "packages/web/src/features/datasets/model/sampleGraphs.ts": 2,
       "packages/web/src/features/datasets/model/useGraphImport.ts": 1,
-      "packages/web/src/features/github-connector/auth/githubAuth.ts": 3,
       "packages/web/src/features/saved-workspaces/datasetFileStorage.ts": 1,
-      "packages/web/src/features/scene/dock/layoutStore.ts": 3,
-      "packages/web/src/features/scene/graph/simulation/state/presetTuningStore.ts": 1,
-      "packages/web/src/features/scene/persistence/staticWorkspacePersistence.ts": 13,
-      "packages/web/src/features/shell/zones/sceneChromeStore.ts": 3,
       "packages/web/src/shared/api/mock/staticFetch.ts": 1,
       "packages/web/src/shared/api/serverFetch.ts": 1,
-      "packages/web/src/shared/auth/authStorage.ts": 4,
-      "packages/web/src/shared/auth/githubSignInToken.ts": 3,
-      "packages/web/src/shared/config/devMode.ts": 1,
+      "packages/web/src/shared/host/browserStorage.ts": 1,
       "packages/web/src/shared/lib/staleBuild.ts": 1
     },
     "obsidianmd/commands/no-plugin-name-in-command-name": {

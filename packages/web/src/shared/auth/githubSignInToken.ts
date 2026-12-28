@@ -1,5 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 
+import { websiteStorage } from "@/shared/host/hostStorage";
+
 /**
  * The GitHub token a GitHub sign-in hands over (Supabase's `provider_token`), kept for the GitHub
  * connector. Supabase's GitHub provider is a classic OAuth App asking only for `user:email`, so the
@@ -22,7 +24,7 @@ const GITHUB_OAUTH_TOKEN = /^gho_[A-Za-z0-9_]+$/;
 
 const read = (): Kept | null => {
   try {
-    const raw = localStorage.getItem(GITHUB_SIGN_IN_TOKEN_KEY);
+    const raw = websiteStorage.getItem(GITHUB_SIGN_IN_TOKEN_KEY);
     if (!raw) return null;
     const kept = JSON.parse(raw) as Partial<Kept>;
     return typeof kept.userId === "string" && typeof kept.token === "string" ? { userId: kept.userId, token: kept.token } : null;
@@ -32,11 +34,7 @@ const read = (): Kept | null => {
 };
 
 export const forgetGithubSignInToken = (): void => {
-  try {
-    localStorage.removeItem(GITHUB_SIGN_IN_TOKEN_KEY);
-  } catch {
-    // Storage is blocked: nothing was kept.
-  }
+  websiteStorage.removeItem(GITHUB_SIGN_IN_TOKEN_KEY);
 };
 
 /**
@@ -50,11 +48,8 @@ export const followGithubSignInToken = (session: Session | null): void => {
   }
   const token = session.provider_token;
   if (typeof token === "string" && GITHUB_OAUTH_TOKEN.test(token)) {
-    try {
-      localStorage.setItem(GITHUB_SIGN_IN_TOKEN_KEY, JSON.stringify({ userId: session.user.id, token }));
-    } catch {
-      // Storage is blocked: the connector reads with the App or without a token.
-    }
+    // Storage that refuses: the connector reads with the App or without a token.
+    websiteStorage.setItem(GITHUB_SIGN_IN_TOKEN_KEY, JSON.stringify({ userId: session.user.id, token }));
     return;
   }
   if (read()?.userId !== session.user.id) forgetGithubSignInToken();

@@ -5,6 +5,7 @@ import { useSavedSceneOfferStore } from "./savedSceneOffer";
 import { hydrateWorkspace, serializeWorkspace } from "@/entities/workspace/workspaceDoc";
 import { isStaticMode } from "@/shared/config/staticMode";
 import { isEmbedded } from "@/shared/host/currentHost";
+import { savedState } from "@/shared/host/hostStorage";
 import { triggerFileDownload } from "@/shared/lib/dom";
 
 export const STATIC_WORKSPACE_KEY = "semantra.static.workspace.v1";
@@ -53,11 +54,11 @@ export const saveStaticWorkspaceNow = (): void => {
     if (
       !docHasQueries(doc) &&
       docHasSources(doc) &&
-      rawHasQueries(localStorage.getItem(STATIC_WORKSPACE_KEY))
+      rawHasQueries(savedState.getItem(STATIC_WORKSPACE_KEY))
     ) {
       return;
     }
-    localStorage.setItem(STATIC_WORKSPACE_KEY, JSON.stringify(doc));
+    savedState.setItem(STATIC_WORKSPACE_KEY, JSON.stringify(doc));
   } catch {
     // Quota/serialization failures must never break the app; the demo just
     // loses persistence for this change.
@@ -85,22 +86,17 @@ const downloadQuarantinedDoc = (raw: string): void => {
  * no modal: boot and recovery must never block.
  */
 const quarantineStaticWorkspace = (raw: string): void => {
-  try {
-    // "Latest wins" is only safe when the newcomer is at least as rich as the parked
-    // doc, so keep the query-bearing copy when the incoming doc has none.
-    const incomingHasQueries = rawHasQueries(raw);
-    const existingHasQueries = rawHasQueries(
-      localStorage.getItem(STATIC_WORKSPACE_QUARANTINE_KEY),
-    );
-    if (incomingHasQueries || !existingHasQueries) {
-      localStorage.setItem(STATIC_WORKSPACE_QUARANTINE_KEY, raw);
-    }
-  } catch {
+  // "Latest wins" is only safe when the newcomer is at least as rich as the parked
+  // doc, so keep the query-bearing copy when the incoming doc has none.
+  const incomingHasQueries = rawHasQueries(raw);
+  const existingHasQueries = rawHasQueries(savedState.getItem(STATIC_WORKSPACE_QUARANTINE_KEY));
+  if (incomingHasQueries || !existingHasQueries) {
     // If even parking fails (quota), we still clear the poisoned live key below
     // so the app can boot — losing persistence beats an unrecoverable brick.
+    savedState.setItem(STATIC_WORKSPACE_QUARANTINE_KEY, raw);
   }
-  localStorage.removeItem(STATIC_WORKSPACE_KEY);
-  localStorage.removeItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY);
+  savedState.removeItem(STATIC_WORKSPACE_KEY);
+  savedState.removeItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY);
   toast("Your saved workspace couldn't be loaded, so the Scene starts fresh.", {
     action: {
       label: "Download",
@@ -115,13 +111,9 @@ const quarantineStaticWorkspace = (raw: string): void => {
  */
 export const markStaticWorkspaceHealthy = (): void => {
   if (!isStaticMode) return;
-  try {
-    localStorage.removeItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY);
-  } catch {
-    // A storage read/write failure here just means we can't clear the sentinel;
-    // worst case the next boot conservatively quarantines a fine doc, which is
-    // recoverable via the Download action.
-  }
+  // A storage that refuses here just means the sentinel stays: worst case the next boot
+  // conservatively quarantines a fine doc, which is recoverable via the Download action.
+  savedState.removeItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY);
 };
 
 /**
@@ -132,11 +124,11 @@ export const markStaticWorkspaceHealthy = (): void => {
 export const resetStaticWorkspaceAndReload = (): void => {
   // Inside another app the window is the host's (Obsidian): reloading it restarts every plugin (F2).
   if (isEmbedded()) return;
-  const raw = localStorage.getItem(STATIC_WORKSPACE_KEY);
+  const raw = savedState.getItem(STATIC_WORKSPACE_KEY);
   if (raw) {
     quarantineStaticWorkspace(raw);
   } else {
-    localStorage.removeItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY);
+    savedState.removeItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY);
   }
   window.location.reload();
 };
@@ -146,12 +138,12 @@ export const sceneStartFresh = (): (() => void) | undefined =>
   isStaticMode && !isEmbedded() ? resetStaticWorkspaceAndReload : undefined;
 
 export const restoreStaticWorkspace = async (): Promise<void> => {
-  const raw = localStorage.getItem(STATIC_WORKSPACE_KEY);
+  const raw = savedState.getItem(STATIC_WORKSPACE_KEY);
   if (!raw) return;
 
   // Crash-loop guard: a leftover sentinel means the previous boot hydrated this
   // valid-but-poisoned doc and never reached a healthy render.
-  if (localStorage.getItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY)) {
+  if (savedState.getItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY)) {
     quarantineStaticWorkspace(raw);
     return;
   }
@@ -159,11 +151,8 @@ export const restoreStaticWorkspace = async (): Promise<void> => {
   // Arm the sentinel BEFORE hydrating so a render-time crash (which happens
   // after this resolves) leaves evidence for the next boot. Cleared by
   // markStaticWorkspaceHealthy() once the scene paints.
-  try {
-    localStorage.setItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY, "1");
-  } catch {
-    // Non-fatal — we just lose crash-loop protection for this boot.
-  }
+  // A storage that refuses is non-fatal: we just lose crash-loop protection for this boot.
+  savedState.setItem(STATIC_WORKSPACE_BOOT_SENTINEL_KEY, "1");
 
   try {
     await hydrateWorkspace(JSON.parse(raw));
@@ -179,13 +168,7 @@ export const restoreStaticWorkspace = async (): Promise<void> => {
  * off" offer (#61). Must run at boot, before the autosave interval can overwrite it.
  */
 export const captureSavedSceneAtBoot = (): void => {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(STATIC_WORKSPACE_KEY);
-  } catch {
-    // Storage unavailable: nothing to offer.
-  }
-  useSavedSceneOfferStore.getState().offer(raw);
+  useSavedSceneOfferStore.getState().offer(savedState.getItem(STATIC_WORKSPACE_KEY));
 };
 
 /** The share route. Only a boot into this path may hydrate the stored doc. */
@@ -231,8 +214,8 @@ let autosaveStarted = false;
  * Not from boot (#178): a page opened on its own, such as Settings, has no Scene, and
  * its empty Workspace (no Datasets, no queries) would overwrite the visitor's saved one.
  *
- * Never when embedded (plugin spec R7): the browser storage there is shared by every vault of an
- * Obsidian install, and the interval would keep serializing after the app unmounts. The host is
+ * Never when embedded (plugin spec R7): a vault's Scene starts from the vault, and the interval would
+ * keep serializing after the app unmounts. The host is
  * set before the app mounts, so `AppShell`'s call already sees it.
  */
 export const startStaticWorkspaceAutosave = (): void => {

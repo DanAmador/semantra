@@ -146,6 +146,18 @@ export interface HostVaultSource {
   linkPassage?(source: string, target: string): Promise<HostLinkPassage | null>;
 }
 
+/**
+ * Small text values the app keeps between starts (its Layouts, settings, folds), by key. Each call may
+ * throw where the store is refused; the app reads and writes through `hostStorage.ts`, which allows for it.
+ */
+export interface HostStorage {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+  /** The keys that hold a value. */
+  keys(): string[];
+}
+
 /** What the host offers for signing in. */
 export interface HostAuth {
   /**
@@ -196,6 +208,8 @@ export interface HostPort extends HostVaultSource, HostAuth, HostAssets {
   /** The note open in the host's editor, by vault path. */
   activeNote: HostValue<string | null>;
   theme: HostValue<HostTheme>;
+  /** Where the app keeps its Layouts and settings: this browser's, or this vault's own. */
+  storage: HostStorage;
   /** The Layout the host's pane opens in, when it asks for one. */
   preferredLayout?: "thin";
   /**

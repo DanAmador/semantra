@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 import type { StepBaseline } from "./useTourSnapshot";
 
 import { useSequenceStore } from "@/entities/query/store/sequenceStore";
+import { followStorage, savedJson } from "@/shared/host/hostStorage";
 
 export type TourStatus = "idle" | "running";
 
@@ -117,6 +118,7 @@ export const useTourStore = create<TourStoreState>()(
     }),
     {
       name: "semantra.tour.v1",
+      storage: savedJson(),
       // Only completion is durable. Mid-tour position is session state: resuming
       // someone into beat 4 of a scene they no longer have would be worse than
       // re-offering the tour. `reconciling` in particular must NEVER persist: a
@@ -125,3 +127,4 @@ export const useTourStore = create<TourStoreState>()(
     },
   ),
 );
+followStorage(useTourStore);

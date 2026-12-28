@@ -1,3 +1,5 @@
+import { savedState } from "@/shared/host/hostStorage";
+
 /** One version of the hint: the full line, and a short one for narrower windows. */
 export interface GestureHintCopy {
   full: string;
@@ -57,32 +59,8 @@ export const gestureHintCopy = (
 
 export const GESTURE_HINT_DISMISSED_KEY = "semantra.scene.gestureHintDismissed";
 
-/**
- * The viewer's own browser storage, or null where it is unavailable (private
- * windows, blocked site data, sandboxed previews) and the accessor throws.
- */
-const viewerStorage = (): Storage | null => {
-  try {
-    return typeof window === "undefined" ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-};
-
 /** Has this viewer dismissed the hint before? False whenever storage is unreadable. */
-export const readGestureHintDismissed = (): boolean => {
-  try {
-    return viewerStorage()?.getItem(GESTURE_HINT_DISMISSED_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
+export const readGestureHintDismissed = (): boolean => savedState.getItem(GESTURE_HINT_DISMISSED_KEY) === "1";
 
 /** Remember the dismissal; a storage failure only means the hint returns next visit. */
-export const writeGestureHintDismissed = (): void => {
-  try {
-    viewerStorage()?.setItem(GESTURE_HINT_DISMISSED_KEY, "1");
-  } catch {
-    // Unavailable storage: the dismissal still holds for this page view.
-  }
-};
+export const writeGestureHintDismissed = (): void => savedState.setItem(GESTURE_HINT_DISMISSED_KEY, "1");

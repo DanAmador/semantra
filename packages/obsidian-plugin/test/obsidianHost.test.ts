@@ -321,4 +321,24 @@ describe("createObsidianHost (plugin spec §8)", () => {
     expect(await host.linkPassage!("gone.md", "b.md")).toBeNull();
     host.dispose();
   });
+
+  it("keeps the app's state in the vault's own store, never the shared one (store-review 340)", () => {
+    const { app } = fakeApp();
+    const kept = new Map<string, unknown>();
+    const vaultApp = {
+      ...app,
+      loadLocalStorage: (key: string) => kept.get(key) ?? null,
+      saveLocalStorage: (key: string, value: unknown) => void (value ? kept.set(key, value) : kept.delete(key)),
+    };
+    const shared = new Map([["semantra.layouts.v1", "old"]]);
+    vi.stubGlobal("localStorage", { getItem: (key: string) => shared.get(key) ?? null });
+    const host = createObsidianHost(vaultApp as never, { registerEvent: () => undefined }, runtime);
+    expect(host.storage.get("semantra.layouts.v1")).toBe("old");
+    host.storage.set("semantra.layouts.v1", "mine");
+    expect(kept.get("semantra.layouts.v1")).toBe("mine");
+    expect(shared.get("semantra.layouts.v1")).toBe("old");
+    expect(host.storage.keys()).toEqual(["semantra.layouts.v1"]);
+    host.dispose();
+    vi.unstubAllGlobals();
+  });
 });

@@ -31,6 +31,7 @@ vi.mock("./loadSupabaseAuth", () => ({ loadSupabaseAuth: async () => ({ getSupab
 import { onSignedInHere } from "./authStorage";
 import { finishSignInThroughHost, forgetSignInThroughHost, signInThroughHost } from "./hostSignIn";
 
+import { browserStorage } from "@/shared/host/browserStorage";
 import { setHost } from "@/shared/host/currentHost";
 import { createHostValue, type HostPort } from "@/shared/host/hostPort";
 
@@ -42,6 +43,7 @@ const host: HostPort = {
   vault: createHostValue(null),
   activeNote: createHostValue<string | null>(null),
   theme: createHostValue({ mode: "dark" as const }),
+  storage: browserStorage,
   onCommand: () => () => undefined,
   openExternal: vi.fn(),
 };

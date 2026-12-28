@@ -1,7 +1,8 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 
 import type { ForceSpec } from "@/features/scene/graph/simulation/domain/forceEngine/types";
+import { followStorage, savedJson } from "@/shared/host/hostStorage";
 import type { TunableParam } from "@/shared/types/simulation";
 
 export const PRESET_TUNING_STORAGE_KEY = "semantra.presetTuning.v1";
@@ -36,9 +37,10 @@ export const usePresetTuningStore = create<PresetTuningState>()(
           return { strengths };
         }),
     }),
-    { name: PRESET_TUNING_STORAGE_KEY, storage: createJSONStorage(() => localStorage) },
+    { name: PRESET_TUNING_STORAGE_KEY, storage: savedJson() },
   ),
 );
+followStorage(usePresetTuningStore);
 
 /** The preset's resolved specs with the kept strengths on top. Untouched specs keep their identity. */
 export const applyKeptStrengths = (presetId: string, specs: ForceSpec[]): ForceSpec[] => {

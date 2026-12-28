@@ -8,9 +8,10 @@ import {
   type SceneSettingValues,
 } from "./sceneSettings";
 
+import { onStorageMoved, savedState } from "@/shared/host/hostStorage";
 import { useSimulationConfigStore } from "@/shared/store/simulationConfigStore";
 
-const storage = (): Storage | null => (typeof window === "undefined" ? null : window.localStorage);
+const storage = { get: savedState.getItem, set: savedState.setItem };
 
 /** Where a setting lives in the Scene: how to apply a saved value, and how to read the Scene's current one. */
 interface Bridge {
@@ -34,14 +35,15 @@ interface SceneSettingsState {
 
 /** The saved values. `set` keeps them and puts them in the Scene. */
 export const useSceneSettingsStore = create<SceneSettingsState>((set, get) => ({
-  values: loadSceneSettings(storage()),
+  values: loadSceneSettings(storage),
   set: (key, value) => {
-    const values = { ...loadSceneSettings(storage()), ...get().values, [key]: value };
+    const values = { ...loadSceneSettings(storage), ...get().values, [key]: value };
     set({ values });
-    saveSceneSettings(storage(), values);
+    saveSceneSettings(storage, values);
     BRIDGES[key]?.apply(value);
   },
 }));
+onStorageMoved({ read: () => useSceneSettingsStore.setState({ values: loadSceneSettings(storage) }) });
 
 /** What the Scene has now, for the keys that have a bridge. */
 const sceneValues = (): SceneSettingValues =>
@@ -53,7 +55,7 @@ const sceneValues = (): SceneSettingValues =>
  * the Scene's View menu, or the Obsidian tab, changes one. Returns the unsubscribe.
  */
 export const startSceneSettings = (): (() => void) => {
-  const saved = loadSceneSettings(storage());
+  const saved = loadSceneSettings(storage);
   useSceneSettingsStore.setState({ values: saved });
   for (const { key } of SCENE_SETTINGS) {
     const value = saved[key];
@@ -63,8 +65,8 @@ export const startSceneSettings = (): (() => void) => {
     const now = sceneValues();
     const { values } = useSceneSettingsStore.getState();
     if (Object.keys(now).every((key) => now[key] === values[key])) return;
-    const next = { ...loadSceneSettings(storage()), ...values, ...now };
+    const next = { ...loadSceneSettings(storage), ...values, ...now };
     useSceneSettingsStore.setState({ values: next });
-    saveSceneSettings(storage(), next);
+    saveSceneSettings(storage, next);
   });
 };

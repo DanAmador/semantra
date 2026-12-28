@@ -215,7 +215,7 @@ export const installSemantra = async (
     }
   };
   persist = save;
-  plugin.addSettingTab(new SemantraSettingTab(plugin.app, plugin, settings, save, publicSimilar?.controls));
+  plugin.addSettingTab(new SemantraSettingTab(plugin.app, plugin, settings, save, host.storage, publicSimilar?.controls));
 
   addSemantraIcon();
   plugin.addRibbonIcon(SEMANTRA_ICON, "Open Semantra", () => fire(reveal()));

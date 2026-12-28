@@ -23,7 +23,7 @@ const controls = (initial: { mode: "ask" | "on" | "off"; kept: boolean }) => {
 
 /** The tab drawn once its Similar section had the time to land. */
 const open = async (similar?: SimilarControls) => {
-  const tab = new SemantraSettingTab({} as never, {} as never, SETTINGS, vi.fn(), similar, []);
+  const tab = new SemantraSettingTab({} as never, {} as never, SETTINGS, vi.fn(), {} as never, similar, []);
   tab.display();
   await later();
   const rows = () => settingsIn((tab as unknown as { containerEl: FakeEl }).containerEl);
@@ -92,7 +92,7 @@ describe("Settings > Semantra > Similar", () => {
   });
 
   it("a display drawn again before the status came back leaves one Similar section, not two", async () => {
-    const tab = new SemantraSettingTab({} as never, {} as never, SETTINGS, vi.fn(), controls({ mode: "ask", kept: false }).similar, []);
+    const tab = new SemantraSettingTab({} as never, {} as never, SETTINGS, vi.fn(), {} as never, controls({ mode: "ask", kept: false }).similar, []);
     tab.display();
     tab.display();
     await later();

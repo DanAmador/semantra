@@ -1,6 +1,7 @@
 // packages/web/src/shared/host/browserHost.ts
 import type { VaultIndexSnapshot } from "@semantra/core";
 
+import { browserStorage } from "./browserStorage";
 import { createHostCommands, createHostValue, type HostPort, type HostTheme, type HostValue } from "./hostPort";
 
 import { useThemeStore, type ThemeName } from "@/shared/lib/theme/themeStore";
@@ -22,5 +23,6 @@ export const browserHost: HostPort = {
   vault: createHostValue<VaultIndexSnapshot | null>(null),
   activeNote: createHostValue<string | null>(null),
   theme: appTheme,
+  storage: browserStorage,
   onCommand: createHostCommands().onCommand,
 };

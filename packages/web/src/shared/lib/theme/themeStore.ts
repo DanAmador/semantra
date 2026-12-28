@@ -1,5 +1,7 @@
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 
+import { onStorageMoved, savedState } from "@/shared/host/hostStorage";
+
 /**
  * Light and dark mode (#131).
  *
@@ -135,11 +137,18 @@ export const createThemeStore = (env: ThemeEnvironment): UseBoundStore<StoreApi<
 export const browserEnvironment = (embedded: boolean = __SEMANTRA_EMBEDDED__): ThemeEnvironment => {
   const hasWindow = typeof window !== "undefined";
   return {
-    getStorage: () => (hasWindow ? window.localStorage : null),
+    getStorage: () => (hasWindow ? savedState : null),
     matchMedia: !embedded && hasWindow && typeof window.matchMedia === "function" ? (query) => window.matchMedia(query) : null,
     root: !embedded && typeof document !== "undefined" ? document.documentElement : null,
   };
 };
 
 /** The app's one theme store. */
-export const useThemeStore = createThemeStore(browserEnvironment());
+const environment = browserEnvironment();
+export const useThemeStore = createThemeStore(environment);
+onStorageMoved({
+  read: () => {
+    const preference = readStoredPreference(environment);
+    useThemeStore.setState(({ systemTheme }) => ({ preference, theme: resolveTheme(preference, systemTheme) }));
+  },
+});

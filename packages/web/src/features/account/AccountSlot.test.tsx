@@ -259,12 +259,14 @@ describe("AccountSlot inside a host (Obsidian)", () => {
   it("opens the host's sign-in dialog, with neutral words, and never leaves for /login", async () => {
     const { setHost } = await import("@/shared/host/currentHost");
     const { createHostValue } = await import("@/shared/host/hostPort");
+    const { browserStorage } = await import("@/shared/host/browserStorage");
     const { useOpenInSemantraStore } = await import("@/features/host-vault/hostSignInStore");
     const undo = setHost({
       kind: "obsidian",
       vault: createHostValue(null),
       activeNote: createHostValue<string | null>(null),
       theme: createHostValue({ mode: "dark" as const }),
+      storage: browserStorage,
       onCommand: () => () => undefined,
     });
     try {

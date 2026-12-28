@@ -61,18 +61,24 @@ const { SemantraSettingTab } = await import("../src/host/settingsTab");
 
 const memory = () => {
   const map = new Map<string, string>();
-  return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) };
+  return {
+    get: (k: string) => map.get(k) ?? null,
+    set: (k: string, v: string) => void map.set(k, v),
+    remove: (k: string) => void map.delete(k),
+    keys: () => [...map.keys()],
+  };
 };
+let storage = memory();
 
 const draw = (list?: readonly SceneSetting[]) => {
-  const tab = new SemantraSettingTab({} as never, {} as never, { ...DEFAULT_SETTINGS }, async () => undefined, undefined, list);
+  const tab = new SemantraSettingTab({} as never, {} as never, { ...DEFAULT_SETTINGS }, async () => undefined, storage, undefined, list);
   tab.display();
   return rows.map((r) => r.name);
 };
 
 beforeEach(() => {
   rows.splice(0);
-  vi.stubGlobal("window", { localStorage: memory() });
+  storage = memory();
 });
 
 describe("the plugin tab's Scene settings", () => {
@@ -86,9 +92,9 @@ describe("the plugin tab's Scene settings", () => {
   it("keeps 3D off for the next start, where the Scene reads it", () => {
     draw();
     rows.find((r) => r.name === "3D")?.toggle?.(false);
-    const stored = JSON.parse(window.localStorage.getItem(SCENE_SETTINGS_STORAGE_KEY) ?? "{}");
+    const stored = JSON.parse(storage.get(SCENE_SETTINGS_STORAGE_KEY) ?? "{}");
     expect(stored.threeD).toBe(false);
-    expect(loadSceneSettings(window.localStorage).threeD).toBe(false);
+    expect(loadSceneSettings(storage).threeD).toBe(false);
   });
 
   it("shows Field of view once Depth is on, and keeps the other values when one changes", () => {
@@ -96,7 +102,7 @@ describe("the plugin tab's Scene settings", () => {
     rows.find((r) => r.name === "Depth")?.toggle?.(true);
     expect(rows.map((r) => r.name)).toContain("Field of view");
     rows.find((r) => r.name === "Field of view")?.slider?.(60);
-    expect(loadSceneSettings(window.localStorage)).toMatchObject({ threeD: true, depth: true, fieldOfView: 60 });
+    expect(loadSceneSettings(storage)).toMatchObject({ threeD: true, depth: true, fieldOfView: 60 });
   });
 
   it("shows a setting added to the list, and not one the list keeps out of the plugin", () => {
