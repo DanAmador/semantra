@@ -15,7 +15,7 @@ const viewType = `${pluginId}-view`;
 
 /** Every command the plugin gives Obsidian. A new one is added here too, so a lost one is noticed. */
 const COMMANDS = {
-  open: "Open Semantra",
+  open: "Open",
   "show-active-note": "Show the open note",
   "show-vault": "Show the whole vault",
   "group-by-meaning": "Group notes by meaning",
@@ -957,6 +957,16 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     }
     assert.ok(await inSettings(), "No window shows Obsidian's settings.");
     await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "obsidian-settings.png"));
+    if (!process.env.SEMANTRA_E2E_BROWSER) {
+      const search = await $(".mod-settings input[placeholder='Search settings...']");
+      await search.waitForDisplayed();
+      await search.setValue("follow the open note");
+      const result = await $(".setting-search-result-item*=Follow the open note");
+      await result.waitForDisplayed({ timeoutMsg: "Obsidian settings search did not find Semantra's switch." });
+      await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "obsidian-settings-search.png"));
+      await result.click();
+      await browser.waitUntil(async () => (await shownTab())?.id === pluginId, { timeoutMsg: "The search result did not open Semantra's settings." });
+    }
     await browser.switchToWindow(pane);
     await browser.executeObsidian(({ app }) => app.setting.close());
     await browser.waitUntil(async () => (await shownTab()) === null, { timeoutMsg: "Obsidian's settings did not close." });

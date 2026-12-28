@@ -14,11 +14,11 @@ pane beside your notes.**
 - **Before it is in the store**, install the beta with BRAT (the beta installer plugin): in BRAT choose
   **Add beta plugin** and enter `DanAmador/semantra`.
 
-Free, open source, and it works without an account. Desktop only, Obsidian 1.10 or later.
+Free, open source, and it works without an account. Desktop only, Obsidian 1.13 or later.
 
 ## What it does
 
-- **Shows your vault as a graph.** Notes, folders, tags and links, laid out in a pane that takes your
+- **Shows your vault as a graph.** Run `Semantra: Open` from the command palette. Notes, folders, tags and links, laid out in a pane that takes your
   theme and follows the note you have open. It sits beside Obsidian's own graph view and does not
   replace it.
 - **Opens notes where you are.** Open any note from a node's Inspect menu or the Inspector, or hold
@@ -93,7 +93,7 @@ lets the command-line tool `semantra` search the same vault while Obsidian is cl
 
 ## Requirements
 
-Obsidian 1.10 or later, desktop only. Similar, if you turn it on, needs about 160 MB of free space in
+Obsidian 1.13 or later, desktop only (version 0.1.0 supports Obsidian 1.10). Similar, if you turn it on, needs about 160 MB of free space in
 Obsidian's browser storage, about 3 MB in your vault for every 1,000 notes, and a network connection
 the first time.
 

@@ -414,6 +414,7 @@ const control = (el, read) => {
     setButtonText: (text) => ((el.textContent = text), self),
     setCta: () => (el.classList.add("mod-cta"), self),
     setWarning: () => (el.classList.add("mod-warning"), self),
+    setDestructive: () => (el.classList.add("mod-warning"), self),
     setDisabled: (disabled) => ((el.disabled = disabled), self),
     onClick: (run) => (el.addEventListener("click", run), self),
   };
@@ -456,6 +457,25 @@ class PluginSettingTab {
   constructor(theApp, plugin) {
     Object.assign(this, { app: theApp, plugin, id: plugin.manifest.id, containerEl: document.createElement("div") });
   }
+  update() {
+    this.settingItems = this.getSettingDefinitions();
+    if (setting.activeTab !== this) return;
+    this.containerEl.replaceChildren();
+    const draw = (items) => {
+      for (const item of items) {
+        if (item.visible === false || (typeof item.visible === "function" && !item.visible())) continue;
+        if (item.items) {
+          if (item.heading) new Setting(this.containerEl).setName(item.heading).setHeading();
+          draw(item.items);
+        } else {
+          const row = new Setting(this.containerEl).setName(item.name).setDesc(item.desc ?? "");
+          item.render?.(row);
+        }
+      }
+    };
+    draw(this.settingItems);
+  }
+
 }
 
 const settingsWindow = new Modal();
@@ -468,7 +488,7 @@ const setting = {
   openTabById: (id) => {
     setting.activeTab = tabs.get(id);
     settingsWindow.contentEl.replaceChildren(setting.activeTab.containerEl);
-    setting.activeTab.display();
+    setting.activeTab.update();
   },
   close: () => settingsWindow.close(),
 };

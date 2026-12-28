@@ -178,7 +178,7 @@ describe("installSemantra: what start-up registers, and what stopping removes", 
     expect(install.viewType).toBe("semantra-local-view");
     expect([...obsidian.views.keys()]).toEqual(["semantra-local-view"]);
     expect([...obsidian.commands.keys()].sort()).toEqual(["check-links", "group-by-meaning", "open", "show-active-note", "show-vault"]);
-    expect(obsidian.commands.get("open")!.name).toBe("Open Semantra");
+    expect(obsidian.commands.get("open")!.name).toBe("Open");
     expect(obsidian.plugin.addRibbonIcon).toHaveBeenCalledWith("semantra", "Open Semantra", expect.any(Function));
     expect(obsidian.plugin.addSettingTab).toHaveBeenCalledTimes(1);
     expect(obsidian.plugin.registerHoverLinkSource).toHaveBeenCalledWith("semantra-local", { display: "Semantra", defaultMod: true });

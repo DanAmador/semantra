@@ -24,7 +24,7 @@ const controls = (initial: { mode: "ask" | "on" | "off"; kept: boolean }) => {
 /** The tab drawn once its Similar section had the time to land. */
 const open = async (similar?: SimilarControls) => {
   const tab = new SemantraSettingTab({} as never, {} as never, SETTINGS, vi.fn(), {} as never, similar, []);
-  tab.display();
+  tab.update();
   await later();
   const rows = () => settingsIn((tab as unknown as { containerEl: FakeEl }).containerEl);
   return { tab, rows, row: (name: string) => rows().find((setting) => setting.name === name), names: () => rows().map((setting) => setting.name) };
@@ -91,12 +91,34 @@ describe("Settings > Semantra > Similar", () => {
     expect(names()).not.toContain("Remove the downloads");
   });
 
-  it("a display drawn again before the status came back leaves one Similar section, not two", async () => {
+  it("definitions refreshed again before the status came back leaves one Similar section, not two", async () => {
     const tab = new SemantraSettingTab({} as never, {} as never, SETTINGS, vi.fn(), {} as never, controls({ mode: "ask", kept: false }).similar, []);
-    tab.display();
-    tab.display();
+    tab.update();
+    tab.update();
     await later();
     const rows = settingsIn((tab as unknown as { containerEl: FakeEl }).containerEl);
     expect(rows.filter((setting) => setting.name === "Similar")).toHaveLength(1);
+  });
+});
+
+
+describe("searchable settings definitions", () => {
+  it("lists and saves every vault setting through its rendered control", async () => {
+    const settings = { ...DEFAULT_SETTINGS };
+    const save = vi.fn(async (next: Partial<SemantraSettings>) => { Object.assign(settings, next); });
+    const tab = new SemantraSettingTab({} as never, {} as never, settings, save, {} as never, undefined, []);
+    tab.update();
+    const rows = settingsIn((tab as unknown as { containerEl: FakeEl }).containerEl);
+    expect(tab.getSettingDefinitions().map((definition) => "name" in definition && definition.name)).toEqual(rows.map((row) => row.name));
+    for (const [name, value, expected] of [
+      ["Follow the open note", false, { followActiveNote: false }],
+      ["Open Semantra when Obsidian starts", true, { openOnStartup: true }],
+      ["Show the open note: depth", "2", { localViewDepth: 2 }],
+      ["Up properties", "parent, above", { upKeys: ["parent", "above"] }],
+      ["Related properties", "see also, related", { relatedKeys: ["see also", "related"] }],
+    ] as const) {
+      await rows.find((row) => row.name === name)!.controls[0]!.change(value);
+      expect(save).toHaveBeenLastCalledWith(expected);
+    }
   });
 });

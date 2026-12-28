@@ -8,56 +8,9 @@ import {
   type SceneSetting,
 } from "../../web/src/features/settings/sceneSettings";
 
-// A fake of the few Obsidian classes the tab draws with: each Setting records its name and controls.
-const rows: { name: string; kind?: "toggle" | "slider"; toggle?: (v: boolean) => void; slider?: (v: number) => void }[] = [];
-vi.mock("obsidian", () => {
-  class Setting {
-    row: (typeof rows)[number] = { name: "" };
-    constructor() {
-      rows.push(this.row);
-    }
-    setName(name: string) {
-      this.row.name = name;
-      return this;
-    }
-    setDesc() {
-      return this;
-    }
-    setHeading() {
-      return this;
-    }
-    addToggle(build: (t: unknown) => void) {
-      const control = { setValue: () => control, onChange: (f: (v: boolean) => void) => ((this.row.toggle = f), control) };
-      this.row.kind = "toggle";
-      build(control);
-      return this;
-    }
-    addSlider(build: (s: unknown) => void) {
-      const control = { setLimits: () => control, setValue: () => control, setDynamicTooltip: () => control, onChange: (f: (v: number) => void) => ((this.row.slider = f), control) };
-      this.row.kind = "slider";
-      build(control);
-      return this;
-    }
-    addDropdown(build: (d: unknown) => void) {
-      const control = { addOptions: () => control, setValue: () => control, onChange: () => control };
-      build(control);
-      return this;
-    }
-    addText(build: (t: unknown) => void) {
-      const control = { setValue: () => control, onChange: () => control };
-      build(control);
-      return this;
-    }
-  }
-  class PluginSettingTab {
-    containerEl = { empty: () => rows.splice(0) };
-    constructor(public app: unknown, public plugin: unknown) {}
-  }
-  return { Setting, PluginSettingTab };
-});
-
-const { DEFAULT_SETTINGS } = await import("../src/host/settings");
-const { SemantraSettingTab } = await import("../src/host/settingsTab");
+import { settingsIn, type FakeEl } from "./obsidianStub";
+import { DEFAULT_SETTINGS } from "../src/host/settings";
+import { SemantraSettingTab } from "../src/host/settingsTab";
 
 const memory = () => {
   const map = new Map<string, string>();
@@ -70,14 +23,15 @@ const memory = () => {
 };
 let storage = memory();
 
+let tab: SemantraSettingTab;
+const rows = () => settingsIn((tab as unknown as { containerEl: FakeEl }).containerEl);
 const draw = (list?: readonly SceneSetting[]) => {
-  const tab = new SemantraSettingTab({} as never, {} as never, { ...DEFAULT_SETTINGS }, async () => undefined, storage, undefined, list);
-  tab.display();
-  return rows.map((r) => r.name);
+  tab = new SemantraSettingTab({} as never, {} as never, { ...DEFAULT_SETTINGS }, async () => undefined, storage, undefined, list);
+  tab.update();
+  return rows().map((r) => r.name);
 };
 
 beforeEach(() => {
-  rows.splice(0);
   storage = memory();
 });
 
@@ -91,7 +45,7 @@ describe("the plugin tab's Scene settings", () => {
 
   it("keeps 3D off for the next start, where the Scene reads it", () => {
     draw();
-    rows.find((r) => r.name === "3D")?.toggle?.(false);
+    rows().find((r) => r.name === "3D")?.controls[0]?.change(false);
     const stored = JSON.parse(storage.get(SCENE_SETTINGS_STORAGE_KEY) ?? "{}");
     expect(stored.threeD).toBe(false);
     expect(loadSceneSettings(storage).threeD).toBe(false);
@@ -99,10 +53,13 @@ describe("the plugin tab's Scene settings", () => {
 
   it("shows Field of view once Depth is on, and keeps the other values when one changes", () => {
     draw();
-    rows.find((r) => r.name === "Depth")?.toggle?.(true);
-    expect(rows.map((r) => r.name)).toContain("Field of view");
-    rows.find((r) => r.name === "Field of view")?.slider?.(60);
+    rows().find((r) => r.name === "Depth")?.controls[0]?.change(true);
+    expect(rows().map((r) => r.name)).toContain("Field of view");
+    rows().find((r) => r.name === "Field of view")?.controls[0]?.change(60);
     expect(loadSceneSettings(storage)).toMatchObject({ threeD: true, depth: true, fieldOfView: 60 });
+    rows().find((r) => r.name === "Depth")?.controls[0]?.change(false);
+    expect(rows().map((r) => r.name)).not.toContain("Field of view");
+    expect(loadSceneSettings(storage).fieldOfView).toBe(60);
   });
 
   it("shows a setting added to the list, and not one the list keeps out of the plugin", () => {

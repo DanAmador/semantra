@@ -122,7 +122,7 @@ export const installSemantra = async (
       })
     : null;
   // Nothing is read or shown at load (ticket 226): the ribbon icon and the commands are the doors. A tab
-  // restored behind another is a deferred view in Obsidian 1.7.2+ (minAppVersion 1.10.0), so its view is not
+  // restored behind another is a deferred view in Obsidian 1.7.2+ (minAppVersion 1.13.0), so its view is not
   // built, and the app not mounted, until the tab is shown; the host stays quiet until that first mount.
   let shown = false;
   const host = createObsidianHost(quietUntilShown(plugin.app, () => shown), plugin, runtime, {
@@ -200,7 +200,7 @@ export const installSemantra = async (
     await workspace.revealLeaf(leaf);
   };
 
-  plugin.addCommand({ id: "open", name: "Open Semantra", callback: () => fire(reveal()) });
+  plugin.addCommand({ id: "open", name: "Open", callback: () => fire(reveal()) });
 
   const save = async (next: Partial<SemantraSettings>) => {
     const keys = JSON.stringify([settings.upKeys, settings.relatedKeys]);

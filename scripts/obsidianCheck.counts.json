@@ -34,7 +34,6 @@
   "counts": {
     "@typescript-eslint/no-deprecated": {
       "packages/core/src/api/githubAppSchemas.ts": 1,
-      "packages/obsidian-plugin/src/host/settingsTab.ts": 2,
       "packages/web/src/entities/workspace/workspaceDoc.ts": 2,
       "packages/web/src/features/saved-workspaces/savedWorkspaceApi.ts": 1,
       "packages/web/src/features/scene/camera/arrivalFraming.ts": 3,
@@ -195,9 +194,6 @@
       "packages/web/src/shared/host/browserStorage.ts": 1,
       "packages/web/src/shared/lib/staleBuild.ts": 1
     },
-    "obsidianmd/commands/no-plugin-name-in-command-name": {
-      "packages/obsidian-plugin/src/host/plugin.ts": 1
-    },
     "obsidianmd/hardcoded-config-path": {
       "packages/cli/src/args.ts": 1,
       "packages/cli/src/vault.ts": 1,
@@ -309,9 +305,6 @@
       "packages/web/src/entities/query/lib/importedConnector/embedNotice.ts": 3,
       "packages/web/src/entities/query/lib/importedConnector/hostEmbedRunner.ts": 4,
       "packages/web/src/features/host-vault/hostVaultSync.ts": 1
-    },
-    "obsidianmd/settings-tab/prefer-setting-definitions": {
-      "packages/obsidian-plugin/src/host/settingsTab.ts": 1
     },
     "unused-disable-directive": {
       "packages/web/src/entities/query/model/namedQuery.ts": 1,

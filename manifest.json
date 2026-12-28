@@ -2,7 +2,7 @@
   "id": "semantra",
   "name": "Semantra",
   "version": "0.1.1",
-  "minAppVersion": "1.10.0",
+  "minAppVersion": "1.13.0",
   "description": "See your vault as an interactive graph of notes, folders, tags and links. Opens and previews notes in place, finds similar notes by meaning, and keeps everything on your computer.",
   "author": "Dan Amador",
   "isDesktopOnly": true

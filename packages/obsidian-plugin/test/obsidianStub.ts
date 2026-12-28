@@ -108,6 +108,9 @@ export class FakeButton {
     this.warning = true;
     return this;
   }
+  setDestructive(): this {
+    return this.setWarning();
+  }
   setDisabled(disabled: boolean): this {
     this.disabled = disabled;
     return this;
@@ -121,6 +124,21 @@ export class FakeButton {
     return Promise.resolve(this.handler());
   }
 }
+
+class FakeControl<T> {
+  private handler: (value: T) => unknown = () => undefined;
+  constructor(public value: T) {}
+  setValue(value: T): this { this.value = value; return this; }
+  onChange(handler: (value: T) => unknown): this { this.handler = handler; return this; }
+  addOptions(): this { return this; }
+  setLimits(): this { return this; }
+  change(value: T): Promise<unknown> {
+    this.value = value;
+    return Promise.resolve(this.handler(value));
+  }
+}
+
+type Definition = import("obsidian").SettingDefinitionItem;
 
 const settingOf = new WeakMap<FakeEl, Setting>();
 export class Setting {
@@ -149,25 +167,23 @@ export class Setting {
     this.buttons.push(button);
     return this;
   }
-  // The settings tab's three other controls are built and ignored here.
-  addToggle(build: (toggle: { setValue(value: boolean): unknown; onChange(handler: unknown): unknown }) => unknown): this {
-    const toggle = { setValue: () => toggle, onChange: () => toggle };
-    build(toggle);
-    return this;
+  readonly controls: FakeControl<boolean | string | number>[] = [];
+  addToggle(build: (control: FakeControl<boolean>) => unknown): this {
+    return this.addControl(build, false);
   }
-  addDropdown(build: (dropdown: { addOptions(options: unknown): unknown; setValue(value: string): unknown; onChange(handler: unknown): unknown }) => unknown): this {
-    const dropdown = { addOptions: () => dropdown, setValue: () => dropdown, onChange: () => dropdown };
-    build(dropdown);
-    return this;
+  addDropdown(build: (control: FakeControl<string>) => unknown): this {
+    return this.addControl(build, "");
   }
-  addText(build: (text: { setValue(value: string): unknown; onChange(handler: unknown): unknown }) => unknown): this {
-    const text = { setValue: () => text, onChange: () => text };
-    build(text);
-    return this;
+  addText(build: (control: FakeControl<string>) => unknown): this {
+    return this.addControl(build, "");
   }
-  addSlider(build: (slider: { setLimits(min: number, max: number, step: number): unknown; setValue(value: number): unknown; setDynamicTooltip(): unknown; onChange(handler: unknown): unknown }) => unknown): this {
-    const slider = { setLimits: () => slider, setValue: () => slider, setDynamicTooltip: () => slider, onChange: () => slider };
-    build(slider);
+  addSlider(build: (control: FakeControl<number>) => unknown): this {
+    return this.addControl(build, 0);
+  }
+  private addControl<T extends boolean | string | number>(build: (control: FakeControl<T>) => unknown, initial: T): this {
+    const control = new FakeControl<T>(initial);
+    build(control);
+    this.controls.push(control as FakeControl<boolean | string | number>);
     return this;
   }
 }
@@ -181,6 +197,26 @@ export class PluginSettingTab {
     readonly app: unknown,
     readonly plugin: unknown,
   ) {}
+  settingItems: Definition[] = [];
+  getSettingDefinitions(): Definition[] { return []; }
+  update(): void {
+    this.settingItems = this.getSettingDefinitions();
+    this.containerEl.empty();
+    const draw = (items: Definition[]) => {
+      for (const item of items) {
+        if (item.visible === false || (typeof item.visible === "function" && !item.visible())) continue;
+        if ("items" in item) {
+          if ("heading" in item && item.heading) new Setting(this.containerEl).setName(item.heading).setHeading();
+          draw(item.items ?? []);
+        } else if ("name" in item) {
+          const row = new Setting(this.containerEl).setName(item.name);
+          if (typeof item.desc === "string") row.setDesc(item.desc);
+          if ("render" in item) item.render?.(row as never, {} as never);
+        }
+      }
+    };
+    draw(this.settingItems);
+  }
 }
 
 /** The dialogs opened and not yet closed, so a test can answer the one on screen. */
