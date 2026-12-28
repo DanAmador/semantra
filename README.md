@@ -50,6 +50,13 @@ The plugin uses the network only for these, and never sends your notes:
 The privacy policy is at https://graph.drevolan.com/privacy and the Impressum at
 https://graph.drevolan.com/impressum.
 
+### What Semantra can access
+
+- **Your vault:** it sees every file's path and reads your notes, canvases and bookmarks to draw the graph. It does not edit them. Other files are read only if you pick or drop them in, and an export saves a new one.
+- **Your disk:** for speed it reads notes and canvases straight from the vault's folder. With Similar on, it also reads and writes `.semantra/` there, where a marker holds this computer's name while Similar works.
+- **Your clipboard:** it writes to it when you press a copy button, such as for a link or a query. It does not read it.
+- **Browser storage:** layouts, settings and imported data are kept in storage on this computer, and so are Similar's downloads. A few plugin settings are saved in the plugin's own folder.
+
 ## Similar: find notes by meaning (optional download)
 
 Similar is off until you say yes. The first time Semantra needs it, a dialog asks once. If you answer
