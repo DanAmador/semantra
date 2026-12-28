@@ -138,6 +138,19 @@ describe("useSceneObstructionsPublisher: the chrome, card by card (#206)", () =>
     expect(hasCard(900, 300, 100, 100)).toBe(true);
   });
 
+  it("remeasures when an obstruction from another window appears", async () => {
+    await mount();
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const foreign = frame.contentDocument!.createElement("div");
+    foreign.setAttribute(SCENE_OBSTRUCTION_ATTR, "");
+    foreign.setAttribute(RECT_ATTR, "20,200,300,400");
+    foreign.getBoundingClientRect = () => rectOf(foreign);
+    document.body.append(foreign);
+    await nextMeasure();
+    expect(hasCard(20, 200, 300, 400)).toBe(true);
+  });
+
   it("does not measure for a DOM change that touches no marked element", async () => {
     await mount();
     const before = measures;

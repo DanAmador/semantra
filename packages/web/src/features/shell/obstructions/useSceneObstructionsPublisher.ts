@@ -60,9 +60,11 @@ const measure = (root: HTMLElement, cards: readonly Element[]) => {
 /** Whether a DOM change adds, removes or re-marks an element that opts in with `SCENE_OBSTRUCTION_ATTR`. */
 const touchesMarkedElement = (record: MutationRecord): boolean => {
   if (record.type === "attributes") return true;
-  const carriesMark = (node: Node) =>
-    node instanceof Element &&
-    (node.hasAttribute(SCENE_OBSTRUCTION_ATTR) || node.querySelector(`[${SCENE_OBSTRUCTION_ATTR}]`) !== null);
+  const carriesMark = (node: Node) => {
+    if (node.nodeType !== 1) return false;
+    const element = node as Element;
+    return element.hasAttribute(SCENE_OBSTRUCTION_ATTR) || element.querySelector(`[${SCENE_OBSTRUCTION_ATTR}]`) !== null;
+  };
   return [...record.addedNodes].some(carriesMark) || [...record.removedNodes].some(carriesMark);
 };
 
