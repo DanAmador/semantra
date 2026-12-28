@@ -1,4 +1,4 @@
-import type { Effector, Source } from "./derivedQuery";  
+import type { Effector, Source } from "./derivedQuery"; // eslint-disable-line import/order -- import/order misgroups this file's mixed ./ + @/ + re-export layout; the rule both requires and forbids the group separator here, so it can't be satisfied per-file.
 export { isSerializableQuery } from "./queryOrigin";
 
 import type { GroupingProducer } from "./grouping";

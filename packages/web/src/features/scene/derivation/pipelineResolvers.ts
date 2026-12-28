@@ -12,7 +12,7 @@ import type { GraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistryStore";
 import { groupingDeps } from "@/entities/query/model/collectQueryRefs";
 import { pathStopSources, type Effector, type Source } from "@/entities/query/model/derivedQuery";
-import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";  
+import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore"; // eslint-disable-line import/order -- import/order misgroups this file's mixed ./ + @/ layout; the rule both requires and forbids the group separator here, so it can't be satisfied per-file.
 
 export type { ResolvedTargets };
 export { resolveSource, applyEffectors };
