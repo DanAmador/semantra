@@ -22,7 +22,8 @@
 .semantra-root .dv-content-container {
   min-width: 0;
 }
-/* Over the Scene's overlay (z 1) and dockview's resize handle (z 99), which both lie outside the Scene's column. */
+/* Over the Scene's overlay (z 1) and dockview's resize handle (z 99), which both lie outside the Scene's column.
+   `!important`: dockview writes left and width on the element itself. */
 @container semantra-pane (max-width: 479.98px) {
   .semantra-root .dv-view:has(> .dv-edge-group:not(.dv-edge-collapsed)) {
     left: 0 !important;
@@ -55,7 +56,7 @@
 }
 /* The Inspector in the pane is a narrow column: a property's value goes under its name, and a long name (the note's
    source, say) wraps instead of being cut. */
-.semantra-root:not(#\#) [data-semantra-panel="node-details"] .grid:has(> [data-triple-value]) {
+.semantra-root:not(#\#) [data-semantra-panel="node-details"] [data-value-row] {
   grid-template-columns: minmax(0, 1fr);
   row-gap: var(--size-4-1);
 }
@@ -77,8 +78,8 @@
 
 /* While the pane says what it shows (ticket 318), toasts stand above that line: a narrow pane has no
    room beside it, and one that stays (Similar starting) would cover its way back. */
-.semantra-root:has([data-vault-shown]) [data-sonner-toaster][data-y-position="bottom"] {
-  bottom: calc(var(--semantra-shown-clearance, 180px) + 8px) !important;
+.semantra-root:not(#\#):has([data-vault-shown]) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: calc(var(--semantra-shown-clearance, 180px) + 8px);
 }
 
 /*

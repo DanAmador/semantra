@@ -57,6 +57,21 @@ test("release.yml runs on a tag, installs from the open repo alone, builds, chec
   assert.match(wf, /contents: write/);
 });
 
+test("release.yml signs the three files before the release and takes its notes from docs/releases", () => {
+  for (const permission of ["id-token", "attestations", "artifact-metadata"]) assert.match(wf, new RegExp(`${permission}: write`));
+  const signs = wf.indexOf("uses: actions/attest@");
+  const releases = wf.indexOf("gh release create");
+  assert.ok(signs > wf.indexOf("checkDist.mjs public") && signs < releases, "signed after the check, before the release");
+  const signed = wf.slice(signs, releases).match(/dist\/public\/\S+/g) ?? [];
+  for (const file of ["main.js", "manifest.json", "styles.css"]) assert.ok(signed.includes(`dist/public/${file}`), file);
+  assert.match(wf, /--notes-file "docs\/releases\/\$\{GITHUB_REF_NAME\}\.md"/);
+});
+
+test("the version in manifest.json has release notes", () => {
+  const { version } = json(here("../manifest.json"));
+  assert.ok(readFileSync(here(`../docs/releases/${version}.md`), "utf8").trim().length > 0);
+});
+
 test("release.yml uses no secret but GITHUB_TOKEN", () => {
   const used = [...wf.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]);
   assert.ok(used.length > 0 && used.every((n) => n === "GITHUB_TOKEN"), used.join());

@@ -133,13 +133,19 @@
   }
 
   body {
-    min-height: 100vh; /* fallback for browsers without dvh support */
-    min-height: 100dvh; /* tracks the visual viewport as mobile browser chrome collapses/expands */
+    min-height: 100vh; /* for browsers without dvh, see the @supports below */
     margin: 0;
     overscroll-behavior: none;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family: var(--font-body);
+  }
+
+  /* Tracks the visual viewport as mobile browser chrome collapses and expands. */
+  @supports (min-height: 100dvh) {
+    body {
+      min-height: 100dvh;
+    }
   }
 }
 

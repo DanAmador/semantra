@@ -105,3 +105,22 @@ export const blueprintCornerArea = ({
     height: Math.max(0, box.height - 2 * MARGIN),
   };
 };
+
+/** The room the Blueprint's title and controls take from the left edge, in px, all of them showing. */
+export const BLUEPRINT_CONTROLS_WIDTH = 420;
+
+/**
+ * Where the Blueprint's row of title and controls starts: the top of the Scene, or right under the
+ * chrome standing there (the Workspace card, and on a narrow Scene the toolbar), so neither covers
+ * the other. Only what is over the row counts: the view cube in the far corner does not push it down.
+ */
+export const blueprintControlsTop = (chrome: SceneObstructions | null, height: number): number => {
+  if (!chrome) return 0;
+  if (!chrome.cards) return chrome.top;
+  let top = 0;
+  for (const card of [...chrome.cards].sort((a, b) => a.y - b.y)) {
+    if (card.x < BLUEPRINT_CONTROLS_WIDTH && card.y < top + height && card.y + card.height > top) top = card.y + card.height;
+  }
+  // Cards all the way down (a phone's drawer) leave no gap: the top row's edge is the best there is.
+  return top + height <= chrome.bottom ? top : Math.min(chrome.top, Math.max(0, chrome.bottom - height));
+};

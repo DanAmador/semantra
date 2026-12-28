@@ -84,7 +84,7 @@ describe("SceneToolbar (#83)", () => {
   });
 
   // Ticket quiet-scene/132: the bar is the controls used every minute, in this order.
-  it("lays out the command palette, Group, Order by, Blueprint, View, Share and More actions in order, and nothing else", () => {
+  it("lays out the command palette, Blueprint, Group, Order by, View, Share and More actions in order, and nothing else", () => {
     renderToolbar();
     const toolbar = screen.getByRole("toolbar", { name: "Scene tools" });
     const names = [...toolbar.querySelectorAll("button, a[href]")].map(
@@ -92,10 +92,10 @@ describe("SceneToolbar (#83)", () => {
     );
     expect(names).toEqual([
       "Command palette",
+      "Blueprint",
       "Group on or off",
       "Grouping options",
       "Order by",
-      "Blueprint",
       "View",
       "Share",
       "More actions",

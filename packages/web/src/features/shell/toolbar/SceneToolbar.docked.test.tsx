@@ -105,10 +105,10 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
     renderAt(88);
     expect(barNames()).toEqual([
       "Command palette",
+      "Blueprint",
       "Group on or off",
       "Grouping options",
       "Order by",
-      "Blueprint",
       "View",
       "Share",
       "More actions",
@@ -157,7 +157,7 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
   it("on a 390 px phone (28.5 rem at its 13 px root) the bar also has Order by, and the menu does not", () => {
     asPhone();
     renderAt((390 - 19.5) / 13);
-    expect(barNames()).toEqual(["Command palette", "Undo", "Group", "Order by", "Blueprint", "View", "More actions"]);
+    expect(barNames()).toEqual(["Command palette", "Blueprint", "Undo", "Group", "Order by", "View", "More actions"]);
     fireEvent.click(overflowButton());
     expect(rowNames()[0]).toBe("Share");
     expect(rowNames()).not.toContain("Order by");
@@ -166,7 +166,7 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
   // A 1024 px window with Panels docked: about 37.4 rem. Share, Order by and the palette's button are on the bar.
   it("in a 1024 px docked Scene (37.4 rem) has the palette's button, Group, Order by, View and Share", () => {
     renderAt(37.4);
-    expect(barNames()).toEqual(["Command palette", "Group on or off", "Grouping options", "Order by", "Blueprint", "View", "Share", "More actions"]);
+    expect(barNames()).toEqual(["Command palette", "Blueprint", "Group on or off", "Grouping options", "Order by", "View", "Share", "More actions"]);
   });
 
   it("folds Share into the overflow under 33 rem", () => {

@@ -489,6 +489,26 @@ describe("BlueprintLens (#159)", () => {
     }
   });
 
+  it("starts its title and controls under the Workspace card, not on it", async () => {
+    await importEngine();
+    act(() =>
+      useSceneObstructionsStore.getState().setObstructions({
+        width: 960,
+        height: 640,
+        top: 150,
+        bottom: 480,
+        rightDock: null,
+        cards: [
+          { x: 12, y: 12, width: 208, height: 42 },
+          { x: 860, y: 70, width: 80, height: 80 },
+        ],
+      }),
+    );
+    const { container } = render(<BlueprintLens />);
+    openLens();
+    expect(container.querySelector<HTMLElement>("[data-blueprint-controls]")!.style.top).toBe("54px");
+  });
+
   it("spreads its kinds across the room its corner gives it", async () => {
     await importEngine();
     await addWikidata();

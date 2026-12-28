@@ -3,7 +3,8 @@ body { margin: 0; height: 100vh; overflow: hidden; }
 .stand-in { display: flex; height: 100vh; background: var(--background-primary); color: var(--text-normal); }
 .stand-in-ribbon { flex: none; width: 44px; padding: 8px 4px; display: flex; flex-direction: column; gap: 6px; background: var(--background-secondary); }
 .stand-in-ribbon button { padding: 0; font-size: 9px; width: 100%; }
-.stand-in .workspace-split { display: flex; flex-direction: row !important; align-items: stretch !important; height: 100%; min-width: 0; position: relative; }
+.stand-in:not(#\#) .workspace-split { flex-direction: row; align-items: stretch; }
+.stand-in .workspace-split { display: flex; height: 100%; min-width: 0; position: relative; }
 .stand-in .workspace-split.mod-root { flex: 1 1 0; }
 .stand-in .workspace-split:is(.mod-left-split, .mod-right-split) { flex: none; border: 0 solid var(--background-modifier-border); }
 .stand-in .mod-left-split { border-right-width: 1px; }
