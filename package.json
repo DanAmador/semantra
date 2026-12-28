@@ -7,6 +7,7 @@
     "build": "pnpm --filter @semantra/core build && pnpm --filter web similar:check && pnpm --filter web build:plugin-app:public && pnpm --filter web check:plugin-app:public && pnpm --filter @semantra/obsidian-plugin build:public",
     "typecheck": "pnpm --filter web exec tsc --noEmit && pnpm --filter @semantra/core exec tsc --noEmit && pnpm --filter @semantra/obsidian-plugin exec tsc --noEmit && pnpm --filter @semantra/cli exec tsc --noEmit",
     "lint": "eslint .",
+    "check:obsidian": "node scripts/obsidianCheck.mjs",
     "test": "pnpm -r --if-present test",
     "test:release": "node --test scripts/*.test.mjs",
     "e2e:obsidian": "pnpm --filter @semantra/obsidian-e2e e2e",
