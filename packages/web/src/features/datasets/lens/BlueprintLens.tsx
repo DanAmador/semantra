@@ -21,7 +21,13 @@ import {
   Territories,
   type KindHandlers,
 } from "./BlueprintMarks";
-import { blueprintCornerArea, emptiestCorner, type BlueprintCorner } from "./blueprintPlacement";
+import {
+  BLUEPRINT_CONTROLS_WIDTH,
+  blueprintControlsTop,
+  type BlueprintCorner,
+  blueprintCornerArea,
+  emptiestCorner,
+} from "./blueprintPlacement";
 import { ExportRdfMenu } from "./ExportRdfMenu";
 import { LENS_COPY } from "./lensCopy";
 import { LensDock } from "./LensDock";
@@ -222,6 +228,7 @@ const LensLayer = () => {
   // while it stays shown so the map never jumps as the Scene changes; a resize fits it again in
   // the same corner. In the map's own coordinates, under its controls.
   const chrome = useSceneObstructionsStore((state) => state.obstructions);
+  const controlsTop = blueprintControlsTop(chrome, CONTROLS_HEIGHT);
   const [corner, setCorner] = useState<BlueprintCorner | null>(null);
   useLayoutEffect(() => {
     if (corner === null && screen !== null) setCorner(emptiestCorner({ size, chrome, positions: screen.positions }));
@@ -231,8 +238,12 @@ const LensLayer = () => {
     // The controls row sits at the top of the canvas, not in the corner: the frame keeps the box's
     // full height, moved up by the row only as far as the map's own top allows.
     const y = Math.min(Math.max(0, box.y - CONTROLS_HEIGHT), Math.max(0, mapHeight - box.height));
-    return { x: box.x, y, width: box.width, height: Math.min(box.height, mapHeight) };
-  }, [size, chrome, corner, mapHeight]);
+    const height = Math.min(box.height, mapHeight);
+    // Where the box runs under the controls, it starts below them. `controlsTop` is the row's top on
+    // the canvas, and so its bottom in the map's own coordinates.
+    const under = box.x < BLUEPRINT_CONTROLS_WIDTH ? Math.max(0, controlsTop - y) : 0;
+    return { x: box.x, y: y + under, width: box.width, height: Math.max(0, height - under) };
+  }, [size, chrome, corner, mapHeight, controlsTop]);
   const pinned = useMemo(
     () => new Map(Object.entries(pins).map(([key, pin]) => [key, { x: pin.x * mapWidth, y: pin.y * mapHeight }] as const)),
     [pins, mapWidth, mapHeight],
@@ -473,7 +484,11 @@ const LensLayer = () => {
         className="absolute inset-0 z-[15] select-none text-foreground"
         style={{ width: area.width, height: area.height }}
       >
-        <div className="absolute inset-x-0 top-0 flex items-center gap-2 px-3" style={{ height: CONTROLS_HEIGHT }}>
+        <div
+          data-blueprint-controls=""
+          className="absolute inset-x-0 flex items-center gap-2 px-3"
+          style={{ top: controlsTop, height: CONTROLS_HEIGHT }}
+        >
           <span className={cn("font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground", HALO)}>
             {LENS_COPY.lens}
           </span>

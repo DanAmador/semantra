@@ -70,8 +70,8 @@ const selectCanRedo = (state: { future: unknown[]; busy: boolean }) => state.fut
 
 /**
  * The Scene's top-right toolbar (#83; scene-chrome R3 to R6; ticket quiet-scene/132): the controls used
- * every minute. Left to right: the command palette's button (Cmd-K and `/` open the same pop-up), Undo
- * (a phone's only: a desktop has Cmd-Z), Group (G, #151), Order by, the Blueprint, the View menu, Share and the
+ * every minute. Left to right: the command palette's button (Cmd-K and `/` open the same pop-up), the
+ * Blueprint, Undo (a phone's only: a desktop has Cmd-Z), Group (G, #151), Order by, the View menu, Share and the
  * overflow ⋯ "More actions". The Workspace menu is the strip's (`WorkspaceMenu`: Datasets, Save, the
  * Workspace overview); Capture, Labels and 2D/3D are View's rows (`ViewMenu`). The overflow
  * holds Fit, Undo and Redo (on a desktop), the keyboard shortcuts, the account slot (#218: Sign in, or

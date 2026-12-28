@@ -18,8 +18,8 @@ export interface ToolbarItems {
   /** What the fit folded into the overflow, and what only the overflow holds, in the overflow's order. */
   overflow: ToolbarItemId[];
   /**
-   * The whole bar, left to right: the command palette's button, Undo (a phone's only), Group, Order by,
-   * Blueprint, View, Share, then the overflow button (always: Fit, Redo and the shortcuts are in it). `SceneToolbar`
+   * The whole bar, left to right: the command palette's button, Blueprint, Undo (a phone's only), Group,
+   * Order by, View, Share, then the overflow button (always: Fit, Redo and the shortcuts are in it). `SceneToolbar`
    * renders exactly this, so the order is stated once. Group and View are never items: they never fold.
    */
   layout: ToolbarSlot[];
@@ -52,9 +52,11 @@ export const toolbarItems = (fit: SceneFit, has: { account: boolean; phone: bool
   ];
 
   const layout: ToolbarSlot[] = [
-    ...bar.filter((id) => id === "palette" || id === "undo"),
+    ...bar.filter((id) => id === "palette"),
+    ...bar.filter((id) => id === "blueprint"),
+    ...bar.filter((id) => id === "undo"),
     "group",
-    ...bar.filter((id) => id === "order" || id === "blueprint"),
+    ...bar.filter((id) => id === "order"),
     "view",
     ...bar.filter((id) => id === "share"),
     "overflow",

@@ -15,8 +15,8 @@ const PHONE = { account: true, phone: true };
 describe("toolbarItems: the bar at 1440 x 900 (a Scene alone is about 88 rem wide)", () => {
   const wide = toolbarItems(fitForWidth(88), DESKTOP);
 
-  it("is the palette's button, Group, Order by, Blueprint, View and Share, then the overflow", () => {
-    expect(wide.layout).toEqual(["palette", "group", "order", "blueprint", "view", "share", "overflow"]);
+  it("is the palette's button, Blueprint, Group, Order by, View and Share, then the overflow", () => {
+    expect(wide.layout).toEqual(["palette", "blueprint", "group", "order", "view", "share", "overflow"]);
   });
 
   it("holds everything else one step away: in the overflow (Undo is a key on a desktop), View or the Workspace menu", () => {

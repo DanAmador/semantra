@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BLUEPRINT_MIN_SIZE, blueprintCornerArea, emptiestCorner } from "./blueprintPlacement";
+import { BLUEPRINT_MIN_SIZE, blueprintControlsTop, blueprintCornerArea, emptiestCorner } from "./blueprintPlacement";
 
 import type { SceneObstructions } from "@/features/shell/obstructions/sceneObstructions";
 
@@ -74,5 +74,31 @@ describe("blueprintCornerArea", () => {
     const area = blueprintCornerArea({ size, chrome: null, corner: "top-left" });
     expect(area.width).toBeLessThanOrEqual(size.width / 2);
     expect(area.height).toBeLessThanOrEqual(size.height / 2);
+  });
+});
+
+describe("blueprintControlsTop: the title row clears the chrome over it", () => {
+  const rows = { width: 960, height: 640, top: 150, bottom: 560, rightDock: null };
+  const workspace = { x: 12, y: 12, width: 208, height: 42 };
+
+  it("is the top of the Scene with nothing there, and the top row's end when only that is known", () => {
+    expect(blueprintControlsTop(null, 40)).toBe(0);
+    expect(blueprintControlsTop({ ...rows, cards: [] }, 40)).toBe(0);
+    expect(blueprintControlsTop(rows, 40)).toBe(150);
+  });
+
+  it("goes under the Workspace card, and is not pushed by the view cube in the far corner", () => {
+    const cube = { x: 860, y: 70, width: 80, height: 80 };
+    expect(blueprintControlsTop({ ...rows, cards: [cube, workspace] }, 40)).toBe(54);
+  });
+
+  it("goes under a second card right below the first, and ignores one with room above it", () => {
+    const second = { x: 12, y: 60, width: 208, height: 40 };
+    const low = { x: 12, y: 500, width: 40, height: 40 };
+    expect(blueprintControlsTop({ ...rows, cards: [workspace, second, low] }, 40)).toBe(100);
+  });
+
+  it("stays above the bottom chrome when cards fill the left side", () => {
+    expect(blueprintControlsTop({ ...rows, cards: [{ x: 0, y: 0, width: 400, height: 640 }] }, 40)).toBe(150);
   });
 });
