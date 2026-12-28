@@ -262,6 +262,8 @@ const TripleRow = memo(
     onLoadNode?: (nodeId: string) => void;
   }) => (
     <div
+      // A row that ends in a value, not a node: the Obsidian pane stacks it (plugin.css).
+      data-value-row={triple.kind === "relation" && triple.object ? undefined : ""}
       className={cn(
         "grid items-center gap-3 px-3 py-2.5",
         rowGridClass(Boolean(selectable), Boolean(hideSubject)),

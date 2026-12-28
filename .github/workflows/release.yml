@@ -9,6 +9,10 @@ on:
 
 permissions:
   contents: write
+  # The signed proof that the files were built here, from this source (actions/attest).
+  id-token: write
+  attestations: write
+  artifact-metadata: write
 
 jobs:
   release:
@@ -22,15 +26,25 @@ jobs:
           cache: pnpm
       - name: Tag must equal manifest.json's version
         run: node scripts/version.mjs --check "${GITHUB_REF_NAME}"
+      - name: The release has notes
+        run: test -s "docs/releases/${GITHUB_REF_NAME}.md"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - name: Release files are exactly the three the store installs
         run: node packages/obsidian-plugin/scripts/checkDist.mjs public
+      - name: Sign where the release files came from
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            packages/obsidian-plugin/dist/public/main.js
+            packages/obsidian-plugin/dist/public/manifest.json
+            packages/obsidian-plugin/dist/public/styles.css
       - name: Attach the three files to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --verify-tag \
+            --notes-file "docs/releases/${GITHUB_REF_NAME}.md" \
             packages/obsidian-plugin/dist/public/main.js \
             packages/obsidian-plugin/dist/public/manifest.json \
             packages/obsidian-plugin/dist/public/styles.css
