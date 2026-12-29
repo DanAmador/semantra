@@ -38,7 +38,7 @@ export type PlanAnswer =
 export type PlannerState =
   | { phase: "idle" }
   | { phase: "planning"; owner: PlannerOwner; prompt: string; status: string }
-  | { phase: "ready"; owner: PlannerOwner; prompt: string; plan: Plan; compiled: CompiledPlan; local?: true; gate?: AskGate }
+  | { phase: "ready"; owner: PlannerOwner; prompt: string; plan: Plan; compiled: CompiledPlan; /** Planned on this device: why the model did not. */ local?: string; gate?: AskGate }
   | { phase: "applied"; owner: PlannerOwner; prompt: string; plan: Plan; answer: PlanAnswer }
   | { phase: "error"; owner: PlannerOwner; prompt: string; message: string; gate?: AskGate };
 
@@ -107,7 +107,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
     try {
       const { scene, compileContext } = readPlannerScene(context);
       let outcome: PlannerOutcome;
-      let local = false;
+      let local: string | undefined;
       let gate: AskGate | undefined;
       try {
         outcome = await runPlanner(
@@ -142,9 +142,9 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
         }
         if ("message" in asked) throw new PlannerError(asked.message, { cause: error.cause });
         outcome = asked.outcome;
-        local = true;
+        local = error.message;
       }
-      if (current()) set({ state: { phase: "ready", owner, prompt: trimmed, ...outcome, ...(local ? { local: true as const, gate } : {}) } });
+      if (current()) set({ state: { phase: "ready", owner, prompt: trimmed, ...outcome, ...(local ? { local, gate } : {}) } });
     } catch (error) {
       if (!current() || controller.signal.aborted) return;
       const message = error instanceof PlannerError ? error.message : "Could not make a plan right now.";

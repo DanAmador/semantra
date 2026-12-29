@@ -238,6 +238,12 @@ const ReadyPlan = ({
         </p>
       ))}
 
+      {state.local && (
+        <p className="flex items-start gap-1.5 text-[12px] text-foreground">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          {state.local} This plan was made on this device, so there will be no written answer.
+        </p>
+      )}
       {state.gate ? <AskGateNotice gate={state.gate} /> : !state.local && runnable > 0 && <AskSendingNotice />}
 
       <div className="flex items-center justify-end gap-2">

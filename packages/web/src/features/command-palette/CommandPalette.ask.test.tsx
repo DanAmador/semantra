@@ -233,6 +233,17 @@ describe("asking the query planner from the palette", () => {
     expect(screen.getByRole("button", { name: /I want Pro/ })).toBeTruthy();
   });
 
+  it("says why the model was not used when the plan was made on this device", async () => {
+    pathContext = { nodes };
+    const refused = new ServerError("Asking in plain words is not set up on this server.", "AUTH_NOT_CONFIGURED");
+    requestPlanTurn.mockRejectedValue(new PlannerError(refused.message, { cause: refused }));
+    render(<CommandPaletteContent sourceId="s" query="what is around Crash" setQuery={() => {}} />);
+    fireEvent.keyDown(composer(), { key: "Enter", metaKey: true });
+    expect(
+      await screen.findByText(/not set up on this server\. This plan was made on this device/, undefined, { timeout: 6000 })
+    ).toBeTruthy();
+  }, 10_000);
+
   it("sends the words of a drawn vault note with the question, and says the answer used them", async () => {
     const undo = registerNoteReader(async ({ path }) => (path === "crash.md" ? "The crash came from the cache." : null));
     useGraphStore.getState().brain.graph.setNodeAttribute("i1", "properties", {
