@@ -16,11 +16,11 @@ vi.mock("./PanelRow", async (importOriginal) => {
 vi.mock("./PanelContent", () => ({ PanelContent: () => null }));
 
 import { openPanel } from "./panelCommands";
+import { PanelList } from "./PanelList";
 import { panelById } from "./panelRegistry";
 import { PhonePanelSheet } from "./phone/PhonePanelSheet";
 import { usePhoneSheetStore } from "./phone/phoneSheetStore";
 
-import { PanelsSection } from "@/features/shell/toolbar/PanelsSection";
 import { useDevModeStore } from "@/shared/config/devMode";
 
 const initialSheet = usePhoneSheetStore.getState();
@@ -60,7 +60,7 @@ describe("Panel pickers", () => {
 
   it("the corner's list and the phone's render the same PanelRow, reading the same", () => {
     usePhoneSheetStore.getState().setMounted(true);
-    render(<PanelsSection />);
+    render(<PanelList label="Panels" density="compact" />);
     const corner = read(screen.getByRole("list", { name: "Panels" }));
     cleanup();
 
@@ -78,7 +78,7 @@ describe("Panel pickers", () => {
   });
 
   it("names a row by its label alone, with the description as its hint", () => {
-    render(<PanelsSection />);
+    render(<PanelList label="Panels" density="compact" />);
     const row = screen.getByRole("checkbox", { name: "Physics", checked: false });
     const description = panelById("physics")!.description!;
     expect(screen.getByRole("checkbox", { name: "Physics", description })).toBe(row);

@@ -174,7 +174,7 @@ export const PhonePanelSheet = () => {
                   aria-label={label}
                   title={isActive ? undefined : label}
                   className={cn(
-                    "relative h-[44px] min-h-[44px] touch-manipulation rounded-lg text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none",
+                    "relative h-[44px] min-h-[44px] touch-manipulation rounded-lg text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none",
                     isActive
                       ? "shrink-0 gap-[6px] px-[10px]"
                       : "min-w-[28px] flex-[0_1_44px] px-0 before:absolute before:left-1/2 before:top-1/2 before:h-[44px] before:w-[44px] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",

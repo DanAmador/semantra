@@ -1,8 +1,8 @@
+import { INSPECTOR_PANEL_ID } from "./panelIds";
 import { PanelRow, type PanelRowDensity } from "./PanelRow";
 import { usePanelsMenu } from "./usePanelsMenu";
 
 import { useSelectedNodeIds } from "@/features/interaction/state/selectedIds";
-import { INSPECTOR_PANEL_ID } from "@/features/shell/inspector/openInspector";
 
 /**
  * The offered Panels as rows (spec R28: the ones everyone sees, and the ones Developer tools adds),

@@ -9,6 +9,9 @@ export type { PanelId };
 
 export const SCENE_PANEL_ID = "scene";
 
+/** The inspector is the (renamed) Node Details Panel. */
+export const INSPECTOR_PANEL_ID = "node-details" as const;
+
 /**
  * Offered only with Developer tools on (spec R28); the registry's `devOnly` flags, pinned by
  * `panelRegistry.test.ts`. Scene Queries is everyone's Panel since ticket 072.

@@ -37,7 +37,7 @@ export const SinkErrorNotice = ({
         <AlertCircle className="h-3 w-3 shrink-0" />
         <span>{error.message}</span>
         {settings ? (
-          <Button size="sm" variant="ghost" className="h-6 shrink-0 px-2 text-[10px] text-slate-300 hover:text-slate-100" onClick={settings.onClick}>
+          <Button size="sm" variant="ghost" className="h-6 shrink-0 px-2 text-[10px] text-muted-foreground hover:text-foreground" onClick={settings.onClick}>
             {settings.label}
           </Button>
         ) : null}
@@ -61,7 +61,7 @@ export const SinkErrorNotice = ({
       <Button
         size="sm"
         variant="ghost"
-        className="h-6 shrink-0 gap-1 px-2 text-[10px] text-slate-300 hover:text-slate-100 disabled:opacity-40"
+        className="h-6 shrink-0 gap-1 px-2 text-[10px] text-muted-foreground hover:text-foreground disabled:opacity-40"
         disabled={retryDisabled}
         onClick={retrySinkSemanticRuns}
       >

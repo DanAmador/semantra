@@ -1,7 +1,7 @@
 import { openPanel } from "@/features/scene/dock/panelCommands";
+import { INSPECTOR_PANEL_ID } from "@/features/scene/dock/panelIds";
 
-/** The inspector is the (renamed) Node Details Panel. */
-export const INSPECTOR_PANEL_ID = "node-details" as const;
+export { INSPECTOR_PANEL_ID };
 
 /**
  * Open the full inspector for the selection: from the selection chip's Inspect

@@ -68,7 +68,7 @@ export const PathEndField = ({
     <div
       data-path-end
       className={cn(
-        "pointer-events-auto flex w-72 max-w-full flex-col gap-1.5 rounded-xl border border-violet-400/40 bg-slate-900/95 p-2 text-[12px] text-violet-100 shadow-lg shadow-black/40",
+        "pointer-events-auto flex w-72 max-w-full flex-col gap-1.5 rounded-xl border border-border bg-card/95 p-2 text-[12px] text-foreground shadow-lg shadow-black/40",
         className
       )}
     >
@@ -82,18 +82,18 @@ export const PathEndField = ({
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseMove={() => setAt(index)}
                 onClick={() => pick(suggestion.id)}
-                className={cn("flex w-full min-w-0 items-baseline justify-start gap-2 rounded-md px-2 py-1 text-left", index === active && "bg-violet-500/25")}
+                className={cn("flex w-full min-w-0 items-baseline justify-start gap-2 rounded-md px-2 py-1 text-left", index === active && "bg-foreground/10")}
               >
                 <span className="max-w-full shrink-0 truncate">{suggestion.label}</span>
-                <span className="min-w-0 truncate text-[10px] text-slate-400">{suggestion.detail}</span>
+                <span className="min-w-0 truncate text-[10px] text-muted-foreground">{suggestion.detail}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {typed.trim() && suggestions.length === 0 && <div className="px-2 py-1 text-slate-400">No note by that name</div>}
+      {typed.trim() && suggestions.length === 0 && <div className="px-2 py-1 text-muted-foreground">No note by that name</div>}
       <div className="flex min-w-0 items-center gap-2 pl-1">
-        <Route className="h-3.5 w-3.5 shrink-0 text-violet-300" />
+        <Route className="h-3.5 w-3.5 shrink-0 text-foreground" />
         <span role="status" className="min-w-0 flex-1 truncate" title={`Path from ${startLabel}`}>
           Path from {startLabel} to…
         </span>
@@ -101,7 +101,7 @@ export const PathEndField = ({
           type="button"
           onClick={onCancel}
           aria-label="Cancel path mode"
-          className="shrink-0 rounded-full p-1 text-violet-200/80 transition-colors hover:bg-violet-500/20 hover:text-violet-100"
+          className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
         >
           <X className="h-3 w-3" />
         </button>
@@ -128,7 +128,7 @@ export const PathEndField = ({
             setAt((active + step + suggestions.length) % suggestions.length);
           }
         }}
-        className="w-full min-w-0 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[12px] text-slate-100 outline-none placeholder:text-slate-500 focus:border-violet-400/70"
+        className="w-full min-w-0 rounded-md border border-border bg-background px-2 py-1 text-[12px] text-foreground outline-none placeholder:text-muted-foreground focus:border-ring"
       />
     </div>
   );
