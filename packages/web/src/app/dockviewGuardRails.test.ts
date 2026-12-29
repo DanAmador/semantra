@@ -32,6 +32,8 @@ describe("dockview guard rails (spec §1)", () => {
     const eslint = new ESLint({ cwd: repoRoot });
     // A real file under packages/web/src: the typed lint blocks parse only files its tsconfig includes.
     const filePath = fileURLToPath(import.meta.url);
+    // With CI set, typescript-eslint reads a file's first lint from disk and not from the given text: let that one go by.
+    await eslint.lintText("", { filePath });
     for (const source of ['import "dockview-enterprise";\n', 'import "dockview-enterprise/extra";\n']) {
       const [result] = await eslint.lintText(source, { filePath });
       const banned = result.messages.filter((message) => message.ruleId === "no-restricted-imports");

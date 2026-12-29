@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 /** The lint rules are the repo root's ESLint config: a checkout without it (the public copy today) skips these. */
@@ -19,6 +19,11 @@ const seamMessages = async (eslint: ESLint, source: string, relative: string): P
 };
 
 describe.skipIf(!hasLintConfig)("the Obsidian seam (plugin spec §6)", () => {
+  // With CI set, typescript-eslint reads a file's first lint from disk and not from the given text: let that one go by.
+  beforeAll(async () => {
+    await new ESLint({ cwd: repoRoot }).lintText("", { filePath: fileURLToPath(import.meta.url) });
+  }, 120_000);
+
   it("bans importing obsidian anywhere in the app, and the dockview ban still holds", async () => {
     const eslint = new ESLint({ cwd: repoRoot });
     const filePath = fileURLToPath(import.meta.url);
