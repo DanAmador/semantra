@@ -21,7 +21,7 @@ import { queryClient } from "@/shared/api/queryClient";
 /**
  * #273: the bundled Map of math sample (`public/samples/map-of-math.json`, written by
  * `tools/lean-proofmap/scripts/map_of_math.py`) imports through the Lean Ready mapping, opens
- * whole with its 81 areas, five kinds of link (#279) and 365 Wikidata-linked famous items (#278), and
+ * whole with its 81 areas, six kinds of link (#279, 355) and 365 Wikidata-linked famous items (#278), and
  * each theorem's Mathlib docs URL opens like any node's link.
  */
 
@@ -30,7 +30,7 @@ const BUNDLED_TEXT = readFileSync(
   "utf8",
 );
 
-type SampleLink = { source: string; target: string; relation: string; weight?: number };
+interface SampleLink { source: string; target: string; relation: string; weight?: number; steps?: number; through?: string[] }
 const SAMPLE = JSON.parse(BUNDLED_TEXT) as { nodes: { id: string; label: string; type: string }[]; links: SampleLink[] };
 const SAMPLE_COUNTS = SAMPLE.links.reduce<Record<string, number>>((counts, link) => {
   counts[link.relation] = (counts[link.relation] ?? 0) + 1;
@@ -73,20 +73,20 @@ describe("the bundled Map of math sample (#273)", () => {
     expect(brain().order).toBe(446);
     expect(useCommandPaletteStore.getState().isOpen).toBe(false);
 
-    // Blueprint: Area, Theorem & Concept kinds; `part of` nests (parent at target), the other four links are dependencies.
+    // Blueprint: Area, Theorem & Concept kinds; `part of` nests (parent at target), the other five links are dependencies.
     expect(Object.fromEntries(dataset.blueprint.kinds.map((kind) => [kind.name, kind.count]))).toEqual({
       Theorem: 196,
       Concept: 169,
       Area: 81,
     });
     expect(new Set(dataset.blueprint.relations.map((rel) => rel.name))).toEqual(
-      new Set(["part of", "builds on", "proves with", "is about", "uses"]),
+      new Set(["part of", "builds on", "proves with", "is about", "uses", "rests on"]),
     );
     expect(dataset.blueprint.relations.find((rel) => rel.name === "part of")).toMatchObject({
       character: "containment",
       parentEnd: "target",
     });
-    for (const name of ["builds on", "proves with", "is about", "uses"]) {
+    for (const name of ["builds on", "proves with", "is about", "uses", "rests on"]) {
       expect(dataset.blueprint.relations.find((rel) => rel.name === name)).toMatchObject({ character: "dependency" });
     }
 
@@ -142,7 +142,7 @@ describe("the bundled Map of math sample (#273)", () => {
 
   // #277: every famous item has a plain name (never a bare Wikidata id) and is a Theorem or a Concept.
   describe("famous items' names and kinds (#277)", () => {
-        type SampleNode = {
+        interface SampleNode {
       id: string;
       label: string;
       type: string;
@@ -151,7 +151,7 @@ describe("the bundled Map of math sample (#273)", () => {
       statements?: string[];
       statementKinds?: string[];
       statementDocs?: string[];
-    };
+    }
     /** A node's statements as rows, from the three lists the script writes. */
     const statementsOf = (node: SampleNode) => node.statements!.map((decl, i) => ({ decl, leanKind: node.statementKinds![i]!, docsUrl: node.statementDocs![i]! }));
     const nodes = (JSON.parse(BUNDLED_TEXT) as { nodes: SampleNode[] }).nodes;
@@ -213,13 +213,13 @@ describe("the bundled Map of math sample (#273)", () => {
     const statement0Url = (node: SampleNode) => node.statementDocs![0]!;
   });
 
-  // #279: five links instead of two.
-  describe("the five links (#279)", () => {
+  // #279: five links instead of two; 355: `rests on`, the chains between theorems.
+  describe("the six links (#279)", () => {
     const byId = new Map(SAMPLE.nodes.map((node) => [node.id, node]));
     const famous = (id: string) => byId.get(id)!.type !== "Area";
 
-    it("has exactly the link kinds part of, builds on, proves with, is about and uses", () => {
-      expect(new Set(Object.keys(SAMPLE_COUNTS))).toEqual(new Set(["part of", "builds on", "proves with", "is about", "uses"]));
+    it("has exactly the link kinds part of, builds on, proves with, is about, uses and rests on", () => {
+      expect(new Set(Object.keys(SAMPLE_COUNTS))).toEqual(new Set(["part of", "builds on", "proves with", "is about", "uses", "rests on"]));
     });
 
     it("joins areas by builds on and proves with, and famous items by is about (theorem to concept) and uses", () => {
@@ -229,6 +229,12 @@ describe("the bundled Map of math sample (#273)", () => {
         if (link.relation === "builds on" || link.relation === "proves with") expect([from, to, link.weight! > 0]).toEqual(["Area", "Area", true]);
         if (link.relation === "is about") expect([from, to]).toEqual(["Theorem", "Concept"]);
         if (link.relation === "uses") expect(famous(link.source) && famous(link.target)).toBe(true);
+        if (link.relation === "rests on") {
+          expect([from, to]).toEqual(["Theorem", "Theorem"]);
+          // `through` names the Lean steps between: one fewer than the uses, two to eight of them.
+          expect(link.through).toHaveLength(link.steps! - 1);
+          expect(link.steps! >= 2 && link.steps! <= 8).toBe(true);
+        }
         if (link.relation === "part of") expect(to).toBe("Area");
       }
     });

@@ -462,8 +462,8 @@ export interface NodeLinkRecords<N, L> {
   links: readonly L[];
 }
 
-type NodeRecord = { id: string; label?: string | null };
-type LinkRecord = { id?: string | null; source: string; target: string; type?: string | null };
+interface NodeRecord { id: string; label?: string | null }
+interface LinkRecord { id?: string | null; source: string; target: string; type?: string | null }
 
 /**
  * A compact graph of a node-link read, with the source that makes its nodes and links from the
@@ -588,6 +588,8 @@ export const proofMapIndex = (
           return nodeLabel(graph, node);
         case "externalId":
           return compactNodeId(graph, node);
+        case LEAN_WIKIDATA_PROPERTY:
+          return graph.wikidata?.[node] ?? null;
         case "sourceId":
         case stamp.datasetProperty:
           return datasetId;

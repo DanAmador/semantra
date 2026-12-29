@@ -32,6 +32,8 @@ export interface PlannerScene {
   queries: SceneDigest["queries"];
   timelines: SceneDigest["timelines"];
   selected: number;
+  /** Kinds the attached Dataset has and the Scene does not draw. */
+  undrawnKinds?: readonly string[];
 }
 
 /** Property keys that are bookkeeping, not data a person asks about. */
@@ -53,7 +55,7 @@ const INTERNAL_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+Z?(?:[+-]\d{2}:?\d{2})?)?$/;
-const MAX_VALUE_CHARS = 60;
+const MAX_VALUE_CHARS = 40;
 
 /** A scalar as the planner sees it, or null for no value (empty, an object, a list). */
 const scalarOf = (raw: unknown): string | number | boolean | null => {
@@ -95,7 +97,8 @@ const fieldOf = (name: string, tally: FieldTally): DigestField => {
       ? { min: String(tally.min), max: String(tally.max) }
       : {}),
     distinct: tally.values.size,
-    ...(type === "string" || type === "boolean"
+    // The commonest of values that are nearly all different say nothing, and cost the most.
+    ...(type === "boolean" || (type === "string" && (tally.values.size <= DIGEST_LIMITS.topValues || tally.values.size < tally.count / 3))
       ? {
           top: [...tally.values]
             .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -177,6 +180,7 @@ export const buildSceneDigest = (scene: PlannerScene): SceneDigest => {
     queries: scene.queries.slice(0, DIGEST_LIMITS.queries),
     timelines: scene.timelines.slice(0, DIGEST_LIMITS.timelines),
     selected: scene.selected,
+    ...(scene.undrawnKinds?.length ? { undrawnKinds: scene.undrawnKinds.slice(0, DIGEST_LIMITS.kinds) } : {}),
   };
 };
 

@@ -26,6 +26,7 @@ export const refusesDevOnlyPanel = (id: PanelId, devMode: boolean): boolean => !
 
 /** The Panels menu's order (R28); a Panel not listed (a private pack's) comes after, in registration order. */
 export const PANEL_ORDER: readonly PanelId[] = [
+  "ask",
   "node-details",
   "timeline",
   "datasets",

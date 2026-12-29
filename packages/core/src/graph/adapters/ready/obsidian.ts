@@ -32,6 +32,10 @@ const reading = (kind: string): MappingKindReading => ({
 export const OBSIDIAN_READY_MAPPING: ReadyMapping = {
   id: "obsidian",
   name: "Obsidian",
+  // What one note says of another. A folder two notes share, or a tag, joins them without saying anything.
+  importance: {
+    chainRelations: ["links_to", "links_to_block", "embeds", "up", "related", "property", "refers_to", "blocked_by", "on_canvas", "canvas_edge"],
+  },
   shape: [{ keys: ["vault", "nodes", "links"], fields: { nodes: ["kind", "group"], links: ["relation"] } }],
   mapping: {
     version: 2,

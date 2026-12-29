@@ -6,6 +6,7 @@ vi.mock("@/entities/query/lib/connectors", () => ({}));
 vi.mock("@/features/github-connector/registerGithubConnector", () => ({ registerGithubConnector: () => undefined }));
 vi.mock("@/features/obsidian-connector/registerObsidianConnector", () => ({ registerObsidianConnector: () => undefined }));
 vi.mock("@/features/trustgraph-connector/registerTrustGraphConnector", () => ({ registerTrustGraphConnector: () => undefined }));
+vi.mock("@/features/query-planner/registerAskPanel", () => ({ registerAskPanel: () => undefined }));
 vi.mock("@/features/private-connectors/loadPrivateConnectorPacks", () => ({ loadPrivateConnectorPacks: async () => undefined }));
 vi.mock("@/entities/query/lib/importedConnector/savedMappings", () => ({ loadSavedMappings: async () => undefined }));
 vi.mock("@/features/scene/persistence/staticWorkspacePersistence", () => ({ initStaticWorkspacePersistence: init }));

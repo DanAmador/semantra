@@ -6,11 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const toast = vi.hoisted(() => ({ error: vi.fn(), message: vi.fn(), success: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 /** The folder remembered for Refresh, per Dataset (IndexedDB); none unless a test remembers one. */
-const remembered = vi.hoisted(() => ({ recallVault: vi.fn() }));
+const remembered = vi.hoisted(() => ({ recallVault: vi.fn(), readVaultFiles: vi.fn() }));
 vi.mock("./vaultDirectory", async (actual) => ({ ...(await actual<typeof import("./vaultDirectory")>()), ...remembered }));
 
 import { OBSIDIAN_COPY } from "./obsidianCopy";
-import { openFileNode } from "./openFileNode";
+import { haveVaultTexts, openFileNode } from "./openFileNode";
 import type { FileSource } from "./vaultDirectory";
 import { forgetFileSources, keepFileSources } from "./vaultFileSources";
 
@@ -98,6 +98,36 @@ const folderHandleOf = (paths: readonly string[], prefix = "", permission = perm
       return { kind: "file", name, getFile: async () => fileOf(path), ...permissionOf("granted") };
     }),
   }) as unknown as FileSystemDirectoryHandle;
+
+describe("haveVaultTexts", () => {
+  const note = { path: "why.md", text: "The queue stalled because the lease ran out.", size: 44, modified: 1 };
+  const importNote = async (path: string) => {
+    const files = [{ ...note, path }];
+    const imported = await importGraphFile(
+      { name: "project.vault.json", text: JSON.stringify(readVault("project", files)), datasetName: "Vault · project" },
+      { readWith: OBSIDIAN_READY_MAPPING.id },
+    );
+    remembered.readVaultFiles.mockResolvedValue({ files, entries: [], unreadable: [], cut: false, ignored: 0 });
+    return { datasetId: imported.sourceId, found: () => importedConnector.rankSource!(imported.sourceId)!.search!("why did the lease run out", 5) };
+  };
+
+  it("after a reload, reads the remembered folder once, so a note is found by what it says", async () => {
+    const { datasetId, found } = await importNote("a/one.md");
+    expect(found()).toEqual([]);
+    remembered.recallVault.mockResolvedValue(folderHandleOf([]));
+    await haveVaultTexts(datasetId);
+    await haveVaultTexts(datasetId);
+    expect(found()).toHaveLength(1);
+    expect(remembered.readVaultFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it("searches by name when the person does not allow the folder", async () => {
+    const { datasetId } = await importNote("b/lease.md");
+    remembered.recallVault.mockResolvedValue(folderHandleOf([], "", permissionOf("prompt", "denied")));
+    await haveVaultTexts(datasetId);
+    expect(remembered.readVaultFiles).not.toHaveBeenCalled();
+  });
+});
 
 describe("openFileNode", () => {
   it("reads the file the drop kept and opens it as its own Dataset under its file node", async () => {

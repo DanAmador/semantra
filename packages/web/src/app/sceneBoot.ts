@@ -1,6 +1,7 @@
 import { matchPath } from "react-router-dom";
 
 import { loadPrivateConnectorPacks } from "@/features/private-connectors/loadPrivateConnectorPacks";
+import { askOffered } from "@/features/query-planner/askOffered";
 import { ROUTES } from "@/shared/config/routes";
 
 /**
@@ -62,6 +63,11 @@ export const bootScene = (options: { restoreWorkspace?: boolean } = {}): Promise
     registerObsidianConnector();
     const { registerTrustGraphConnector } = await import("@/features/trustgraph-connector/registerTrustGraphConnector");
     registerTrustGraphConnector();
+    // A build with no server has nothing to ask, and shows no trace of it.
+    if (askOffered) {
+      const { registerAskPanel } = await import("@/features/query-planner/registerAskPanel");
+      registerAskPanel();
+    }
     // Before the Workspace is restored: a private Connector's panel and Ready mapping are there
     // by the time a saved Scene or a drop asks for them.
     await loadPrivateConnectorPacks();

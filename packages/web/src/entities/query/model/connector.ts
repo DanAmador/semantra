@@ -1,3 +1,5 @@
+import type { RankGraph, RankRules } from "@semantra/core";
+
 import type { GraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import type { BrainNodeAttributes } from "@/entities/brain/model/graphologyBrain.types";
 import type {
@@ -382,6 +384,12 @@ export interface ConnectorDefinition {
 
   // Resolve a `find <type> where <filter>` phrase into typed predicates; the property dictionary
   // is connector-private, so this is a connector method, not parser logic.
+  /**
+   * One of its Datasets as a graph to rank (Ask's "most important"), or null when it is not held
+   * here. The whole Dataset, drawn or not; the connector says what "important" means in it.
+   */
+  rankSource?: (sourceId: string) => RankSource | null;
+
   resolveMatchTerms?: (input: {
     type: string;
     filters: ReadonlyArray<{ field: string; value: string; op?: NumericMatchOp }>;
@@ -411,6 +419,15 @@ export interface ConnectorDefinition {
   // that reads files has the "semantic" capability, and only a file that carries vectors (a
   // Corpus's) offers it. Absent: every Dataset of a connector with the capability does.
   storesMeaning?: (sourceId: string) => boolean;
+}
+
+/** A graph to rank, what "important" means in it, and the kinds of node it has. */
+export interface RankSource {
+  graph: RankGraph;
+  /** Its nodes whose own text best matches the words, best first, by node number; absent when it holds no text. */
+  search?: (words: string, limit: number) => number[];
+  rules: RankRules;
+  kinds: readonly string[];
 }
 
 export interface ConnectorMeaningWatch {

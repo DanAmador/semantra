@@ -739,6 +739,8 @@ export const withinPayload = (dataset: ImportedDataset, within: LoadWithin): Raw
     const rootId = resolveNodeRef(dataset, raw);
     if (!rootId) continue;
     kept.add(rootId);
+    // Depth 0 is the root alone, whether or not it holds anything (`LoadWithin.depth`).
+    if (maxDepth === 0) continue;
     if (childrenOf(rootId).length > 0) {
       // Level by level, so a node reached by two routes counts at its shallowest level and a
       // depth cuts the same nodes whatever the order of the links.

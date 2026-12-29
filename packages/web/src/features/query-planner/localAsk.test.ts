@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { kindByWords, planLocally, type Embed } from "./localAsk";
 import type { PlanCompileContext } from "./compilePlan";
+import { kindByWords, planLocally, type Embed } from "./localAsk";
 
 const nodes = [
   { id: "n:ada", label: "Ada", type: "Person", properties: {} },

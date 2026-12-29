@@ -40,7 +40,6 @@ import {
   useImportedDatasetStore,
 } from "./importedConnector/datasetStore";
 import { ImportedFileError } from "./importedConnector/errors";
-import { pathEndingText } from "./pathEnding";
 import { openFileAt, type FileNodeAt } from "./importedConnector/fileNodes";
 import {
   fileStem,
@@ -53,6 +52,7 @@ import { matchPayload, resolveImportedMatchTerms } from "./importedConnector/mat
 import { datasetMeaning, meaningRevision, prewarmMeaning, scoreByMeaning, storesMeaning } from "./importedConnector/meaning";
 import { isMeaningPending, useMeaningPendingStore } from "./importedConnector/meaningPending";
 import { importedNodeActions } from "./importedConnector/nodeActions";
+import { rankSourceOf } from "./importedConnector/rankSource";
 import { readRunner } from "./importedConnector/readRunner";
 import {
   declaredBlueprintOf,
@@ -64,6 +64,7 @@ import {
   type SizedGraphFile,
 } from "./importedConnector/readTasks";
 import { allReadyMappings, fillMissingSummary, readyMappingOf } from "./importedConnector/savedMappings";
+import { pathEndingText } from "./pathEnding";
 
 import type { RawGraphPayload } from "@/entities/brain/model/graphologyBrain";
 import type { BrainNodeAttributes } from "@/entities/brain/model/graphologyBrain.types";
@@ -88,6 +89,7 @@ import type {
   NodeFold,
   SourceSceneEntry,
   SourceTarget,
+  RankSource,
 } from "@/entities/query/model/connector";
 import { LOAD_FROM_SOURCE } from "@/entities/query/model/connector";
 import { sceneEntryForReadyMapping, TOP_LEVEL_ABOVE_NODES } from "@/entities/query/model/connectorEntries";
@@ -708,6 +710,11 @@ class ImportedConnector implements ConnectorDefinition {
 
   resolveEntities = async ({ query, sourceId }: { query: string; signal?: AbortSignal; sourceId?: string }): Promise<ResolvedEntity[]> =>
     resolveImportedEntities(query, sourceId);
+
+  rankSource = (sourceId: string): RankSource | null => {
+    const dataset = getImportedDataset(sourceId);
+    return dataset ? rankSourceOf(dataset, dataset.readWith ? readyMappingOf(dataset.readWith.id)?.importance : undefined) : null;
+  };
 
   resolveMatchTerms = async (input: {
     type: string;

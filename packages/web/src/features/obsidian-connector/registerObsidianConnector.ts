@@ -1,8 +1,8 @@
 import { closeOpenedFilesWithTheirFolder, forgetVaultsWhenRemoved } from "./obsidianDataset";
-import { openFileNode, readNoteText } from "./openFileNode";
+import { haveVaultTexts, openFileNode, readNoteText } from "./openFileNode";
 import { ObsidianConnectPane } from "./ui/ObsidianConnectPane";
 
-import { registerFileOpener, registerNoteReader } from "@/entities/query/lib/importedConnector/fileNodes";
+import { registerFileOpener, registerNoteReader, registerNoteTexts } from "@/entities/query/lib/importedConnector/fileNodes";
 import { registerConnectPane } from "@/features/connectors/connectPanes";
 
 /**
@@ -29,5 +29,6 @@ export const registerObsidianConnector = (): void => {
   forgetVaultsWhenRemoved();
   registerFileOpener(openFileNode);
   registerNoteReader(readNoteText);
+  registerNoteTexts(haveVaultTexts);
   closeOpenedFilesWithTheirFolder();
 };

@@ -1,4 +1,4 @@
-import type { Plan, PlanRequest, PlanTurn } from "@semantra/core/api";
+import { MAX_TEXT_MATCHES, type Exchange, type NameCandidate, type Plan, type PlanRequest, type PlanTurn } from "@semantra/core/api";
 
 import { compilePlan, withSourceEnds, type CompiledPlan, type PlanCompileContext } from "./compilePlan";
 import { PlannerError } from "./planClient";
@@ -15,6 +15,8 @@ export interface PlannerDeps {
   requestTurn: (request: PlanRequest, signal?: AbortSignal) => Promise<PlanTurn>;
   scene: PlannerScene;
   compileContext: PlanCompileContext;
+  /** What was asked and answered before, oldest first. */
+  history?: readonly Exchange[];
   onStatus?: (status: string) => void;
 }
 
@@ -33,6 +35,15 @@ export const runPlanner = async (prompt: string, deps: PlannerDeps, signal?: Abo
     fields: digest.fields.map((field) => field.name),
   });
 
+  // What the notes say, not only what they are called: the model picks its names and words from these.
+  const source = deps.compileContext.rankSources?.find((entry) => entry.search);
+  const matches: NameCandidate[] = (source?.search?.(prompt, MAX_TEXT_MATCHES) ?? []).map((node) => {
+    const kind = source!.graph.kind(node);
+    return { id: source!.graph.id(node), label: source!.graph.label(node), ...(kind ? { kind } : {}) };
+  });
+  const history = deps.history ?? [];
+  const compileContext: PlanCompileContext = { ...deps.compileContext, prompt, earlierNodeIds: history.at(-1)?.nodes.map((node) => node.id) ?? [] };
+
   let turns = 0;
   const ask = async (request: PlanRequest): Promise<Extract<PlanTurn, { kind: "plan" }>> => {
     let turn = await deps.requestTurn(request, signal);
@@ -45,10 +56,16 @@ export const runPlanner = async (prompt: string, deps: PlannerDeps, signal?: Abo
     return turn;
   };
 
-  const compile = async (plan: Plan) => compilePlan(plan, await withSourceEnds(plan, deps.compileContext, signal));
+  const compile = async (plan: Plan) => compilePlan(plan, await withSourceEnds(plan, compileContext, signal));
 
   deps.onStatus?.("Planning");
-  const first = await ask({ prompt, digest, ...(candidates.length > 0 ? { candidates } : {}) });
+  const first = await ask({
+    prompt,
+    digest,
+    ...(candidates.length > 0 ? { candidates } : {}),
+    ...(matches.length > 0 ? { matches } : {}),
+    ...(history.length > 0 ? { history: [...history] } : {}),
+  });
   const compiled = await compile(first.plan);
   if (compiled.diagnostics.length === 0) return { plan: first.plan, compiled };
 

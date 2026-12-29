@@ -1,4 +1,4 @@
-import { passagesOf } from "@semantra/core";
+import { bm25, passagesOf, termDoc, termIndex } from "@semantra/core";
 import { ANSWER_LIMITS, type AnswerNode } from "@semantra/core/api";
 
 import type { FileNodeAt } from "@/entities/query/lib/importedConnector/fileNodes";
@@ -11,29 +11,13 @@ import type { FileNodeAt } from "@/entities/query/lib/importedConnector/fileNode
 
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
 
-const wordsOf = (text: string): Set<string> => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
-
-/** How many of the question's words the passage holds. */
-const scoreOf = (question: ReadonlySet<string>, passage: string): number => {
-  const words = wordsOf(passage);
-  let score = 0;
-  for (const word of question) if (words.has(word)) score += 1;
-  return score;
-};
-
-/** The note's passage closest to the question; its first one when none shares a word. */
-export const bestPassage = (question: ReadonlySet<string>, text: string): { text: string; score: number } | null => {
-  let best: { text: string; score: number } | null = null;
-  for (const passage of passagesOf(text.replace(FRONTMATTER, ""))) {
-    const score = scoreOf(question, passage);
-    if (!best || score > best.score) best = { text: passage, score };
-  }
-  return best;
-};
+/** Of one note at most this many, so one long note does not crowd the others out. */
+const PER_NOTE = 2;
 
 /**
- * The nodes, the best few carrying a passage of their note. `at` says where a node's note is;
- * `read` gives its text, or null when it cannot be read, which leaves the node with its name alone.
+ * The nodes, some carrying words of their note: every note's closest passage first, then the closest
+ * second ones, up to the request's cap. `at` says where a node's note is; `read` gives its text, or
+ * null when it cannot be read, which leaves the node with its name alone.
  */
 export const withPassages = async (
   question: string,
@@ -41,20 +25,33 @@ export const withPassages = async (
   at: (id: string) => FileNodeAt | null,
   read: (at: FileNodeAt) => Promise<string | null>,
 ): Promise<AnswerNode[]> => {
-  const asked = wordsOf(question);
-  const found: { id: string; text: string; score: number }[] = [];
+  const found: { id: string; text: string; at: number; score: number }[] = [];
   // One at a time: the first read may ask the person to allow the folder again.
   for (const node of nodes) {
     const where = at(node.id);
     const text = where ? await read(where) : null;
-    const best = text ? bestPassage(asked, text) : null;
-    if (best) found.push({ id: node.id, ...best });
+    if (text) passagesOf(text.replace(FRONTMATTER, "")).forEach((passage, index) => found.push({ id: node.id, text: passage, at: index, score: 0 }));
   }
-  const kept = new Map(
-    found
-      .sort((a, b) => b.score - a.score)
-      .slice(0, ANSWER_LIMITS.passages)
-      .map((passage) => [passage.id, passage.text.slice(0, ANSWER_LIMITS.passage)]),
-  );
-  return nodes.map((node) => (kept.has(node.id) ? { ...node, text: kept.get(node.id) } : node));
+  const scores = bm25(termIndex(found.map((passage, index) => [String(index), termDoc(passage.text)] as const)), question);
+  found.forEach((passage, index) => {
+    passage.score = scores.get(String(index)) ?? 0;
+  });
+  found.sort((a, b) => b.score - a.score || a.at - b.at);
+  const taken = new Map<string, typeof found>();
+  // A note's first passage stands for it even when it shares no word; a second one has to earn its place.
+  const ranked = found.map((passage) => {
+    const of = taken.get(passage.id) ?? [];
+    taken.set(passage.id, [...of, passage]);
+    return { passage, round: of.length };
+  });
+  const kept = ranked
+    .filter(({ passage, round }) => round < PER_NOTE && (round === 0 || passage.score > 0))
+    .sort((a, b) => a.round - b.round)
+    .slice(0, ANSWER_LIMITS.passages);
+  const texts = new Map<string, string>();
+  for (const { passage } of kept) {
+    const before = texts.get(passage.id);
+    texts.set(passage.id, (before ? `${before}\n[...]\n${passage.text}` : passage.text).slice(0, ANSWER_LIMITS.passage));
+  }
+  return nodes.map((node) => (texts.has(node.id) ? { ...node, text: texts.get(node.id) } : node));
 };

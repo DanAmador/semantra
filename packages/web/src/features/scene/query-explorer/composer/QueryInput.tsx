@@ -135,7 +135,6 @@ export interface QueryInputProps {
   ghost?: string;
   /** Hand the text to the query planner; with it, an Ask button sits at the input's end. */
   onAsk?: () => void;
-  isAsking?: boolean;
   /** Signal focus ring for the empty Scene's card; the pop-up palette keeps its default look. */
   focusTone?: "default" | "signal";
 }
@@ -148,7 +147,6 @@ export const QueryInput = ({
   selectorOnly = false,
   ghost,
   onAsk,
-  isAsking = false,
   focusTone = "default",
 }: QueryInputProps) => {
   const renderNode = (node: RenderNode): ReactNode => {
@@ -336,7 +334,7 @@ export const QueryInput = ({
                 <button
                   type="button"
                   aria-label="Ask in plain words"
-                  disabled={isAsking || state.value.trim() === ""}
+                  disabled={state.value.trim() === ""}
                   onMouseDown={(event) => {
                     event.preventDefault();
                     onAsk();
@@ -346,7 +344,7 @@ export const QueryInput = ({
                     PHONE_HIT_AREA
                   )}
                 >
-                  {isAsking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                  <Sparkles className="h-3 w-3" />
                   Ask
                 </button>
               </TooltipTrigger>

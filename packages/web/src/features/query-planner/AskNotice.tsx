@@ -13,14 +13,15 @@ import { ROUTES } from "@/shared/config/routes";
 const buttonClass =
   "inline-flex w-fit items-center rounded-md border border-foreground/40 bg-foreground/10 px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:bg-foreground/15 disabled:cursor-not-allowed disabled:opacity-50";
 
-const useAllowance = () => {
+/** `asked`: read again after each question, so the count is the one after it. */
+const useAllowance = (asked = 0) => {
   const [allowance, setAllowance] = useState<AskAllowance | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     // Only a count to show: without it the card says nothing about it.
     requestAllowance(controller.signal).then(setAllowance, () => {});
     return () => controller.abort();
-  }, []);
+  }, [asked]);
   return [allowance, setAllowance] as const;
 };
 
@@ -52,6 +53,7 @@ const ProInterest = () => {
       setSending(false);
     }
   };
+  if (allowance?.plan === "pro") return <p className="text-[12px] text-muted-foreground">Your questions start again next month.</p>;
   if (allowance?.wantsPro) {
     return <p className="text-[12px] text-foreground">Noted. You will get one email when Pro opens.</p>;
   }
@@ -74,13 +76,14 @@ const Gate = ({ gate }: { gate: AskGate }) => {
 };
 
 /** What will leave this device, said before it does, and how many free questions are left. */
-const Sending = () => {
-  const [allowance] = useAllowance();
+const Sending = ({ asked }: { asked?: number }) => {
+  const [allowance] = useAllowance(asked);
   return (
     <p className="text-[11px] text-muted-foreground">
-      Running this sends your question, the names it finds and passages from up to {ANSWER_LIMITS.passages} notes to Google, to
-      write the answer.
-      {allowance && ` ${Math.max(allowance.limit - allowance.used, 0)} of ${allowance.limit} free questions left this month.`}
+      Asking sends your question, the names it finds and passages from up to {ANSWER_LIMITS.passages} notes to Google, to write
+      the answer.
+      {allowance &&
+        ` ${Math.max(allowance.limit - allowance.used, 0)} of ${allowance.limit} ${allowance.plan === "pro" ? "" : "free "}questions left this month.`}
     </p>
   );
 };

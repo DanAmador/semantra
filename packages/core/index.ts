@@ -401,6 +401,21 @@ export {
   searchLabels,
   stringAt,
 } from "./src/graph/index/compactGraph";
+// The most important nodes of a graph, by a number said in plain words, and the chains that join them
+export { countDependents, findRoutes, joinNodes, MAX_CHAIN_LINKS, rankNodes } from "./src/graph/index/rankNodes";
+export type {
+  ChainLink,
+  ImportanceRule,
+  JoinedNodes,
+  RankGraph,
+  RankInput,
+  RankMeasure,
+  Route,
+  RankRules,
+  RankWords,
+  RankedNode,
+  Ranking,
+} from "./src/graph/index/rankNodes";
 export type {
   Adjacency,
   CompactGraph,

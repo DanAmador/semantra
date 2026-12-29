@@ -1,9 +1,11 @@
 import { OBSIDIAN_COPY } from "./obsidianCopy";
 import { readVaultBundle } from "./obsidianDataset";
-import { ensureVaultPermission, recallVault, type FileSource } from "./vaultDirectory";
+import { ensureVaultPermission, readVaultFiles, recallVault, type FileSource } from "./vaultDirectory";
+import { embeddableNotes } from "./vaultEmbedding";
 import { fileSourceOf } from "./vaultFileSources";
 
 import { isImportedDatasetId } from "@/entities/query/lib/importedConnector/identity";
+import { rememberTermDocs, termDocAt } from "@/entities/query/lib/importedConnector/termDocs";
 import type { ImportableFile } from "@/entities/query/model/connector";
 import { fillMessage } from "@/features/datasets/drawer/datasetsCopy";
 import { importerFor, importOpenedFile } from "@/features/datasets/model/importGraph";
@@ -103,6 +105,22 @@ export const readNoteText = async ({ datasetId, path }: { datasetId: string; pat
   if (!readVaultBundle(datasetId)) return null;
   const read = await readFileOf(datasetId, path);
   return "file" in read ? (read.file.text ?? null) : null;
+};
+
+/**
+ * Has the vault's words in memory for Ask's search. Importing or refreshing puts them there; a reload
+ * forgets them, so the first question after one reads the remembered folder again, which may ask the
+ * person to allow it (the question is the gesture that takes). Vectors are not made here.
+ */
+export const haveVaultTexts = async (datasetId: string): Promise<void> => {
+  const bundle = readVaultBundle(datasetId);
+  if (!bundle) return;
+  const isKnown = bundle.nodes.some((node) => typeof node.path === "string" && termDocAt(node.path) !== undefined);
+  if (isKnown) return;
+  const folder = await recallVault(datasetId);
+  if (!folder || !(await ensureVaultPermission(folder))) return;
+  const { files } = await readVaultFiles(folder);
+  rememberTermDocs(embeddableNotes(bundle, files));
 };
 
 export const openFileNode = async (at: { datasetId: string; path: string }): Promise<void> => {

@@ -1,4 +1,5 @@
 import type { BlueprintSummary } from "../blueprint/summary";
+import type { ImportanceRule } from "../index/rankNodes";
 
 import { applyMapping, fitPlaces, inferMapping, type GraphFile, type Mapping } from "./graphFiles";
 import { NodeLinkParseError, type NodeLinkParseResult } from "./nodeLink";
@@ -41,6 +42,8 @@ export interface ReadyMapping {
    * property keep sizing by links.
    */
   nodeSize?: { property: string; over: string };
+  /** What "most important" means in its files, and how the most important ones are joined; absent: by links. */
+  importance?: ImportanceRule;
 }
 
 /**

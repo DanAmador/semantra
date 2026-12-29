@@ -327,6 +327,9 @@ export interface Database {
     };
     Views: Record<never, never>;
     Functions: {
+      ask_begin: { Args: { p_user: string; p_question: boolean }; Returns: Json };
+      ask_spend: { Args: { p_user: string; p_input: number; p_output: number; p_cost: number }; Returns: undefined };
+      ask_state: { Args: { p_user: string }; Returns: Json };
       ask_take: {
         Args: { p_user: string; p_question: boolean; p_question_limit: number; p_call_limit: number };
         Returns: string;

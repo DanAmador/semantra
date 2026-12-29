@@ -38,10 +38,10 @@ describe("the Lean Ready mapping", () => {
     expect(LEAN_READY_MAPPING.mapping.containment).toEqual(["in", "topic"]);
   });
 
-  it("names the map of math's five links, nests by part of alone (parent at the target), and reads the other four as dependencies", () => {
-    expect([MAP_OF_MATH_PART_OF, ...MAP_OF_MATH_DEPENDENCIES]).toEqual(["part of", "builds on", "proves with", "is about", "uses"]);
+  it("names the map of math's six links, nests by part of alone (parent at the target), and reads the other five as dependencies", () => {
+    expect([MAP_OF_MATH_PART_OF, ...MAP_OF_MATH_DEPENDENCIES]).toEqual(["part of", "builds on", "proves with", "is about", "uses", "rests on"]);
     const relations = LEAN_READY_MAPPING.summary!.relations;
-    expect(relations.map((relation) => relation.name)).toEqual(["part of", "builds on", "proves with", "is about", "uses"]);
+    expect(relations.map((relation) => relation.name)).toEqual(["part of", "builds on", "proves with", "is about", "uses", "rests on"]);
     expect(relations.filter((relation) => relation.character === "containment")).toEqual([
       expect.objectContaining({ name: "part of", parentEnd: "target" }),
     ]);

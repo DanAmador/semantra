@@ -58,9 +58,10 @@ import { plainDiagnostic } from "@/entities/query/command/text/plainWords";
 import { isCommandShaped } from "@/entities/query/command/text/structuralVerbs";
 import { isSimilarRow, similarNotesPalette } from "@/features/host-vault/similarNotesPalette";
 import { useQueryAuthoring } from "@/features/query-authoring/useQueryAuthoring";
+import { askOffered } from "@/features/query-planner/askOffered";
 import { isAskRow, withAskRow } from "@/features/query-planner/askRow";
-import { PlanCard } from "@/features/query-planner/PlanCard";
-import { usePlannerStore, type PlannerOwner } from "@/features/query-planner/plannerStore";
+import { usePlannerStore } from "@/features/query-planner/plannerStore";
+import { openPanel } from "@/features/scene/dock/panelCommands";
 import { getComposerDescriptor } from "@/features/scene/query-explorer/composer/composerRegistry";
 import { QueryInput } from "@/features/scene/query-explorer/composer/QueryInput";
 import { useComposerState } from "@/features/scene/query-explorer/composer/useComposerState";
@@ -311,41 +312,21 @@ export const CommandPaletteContent = ({
   const power = useViewportControlsStore((s) => s.power);
   const setPower = useViewportControlsStore((s) => s.setPower);
   const remoteProposal = useRemoteQueryProposal(autocompleteQuery, queryContext, propertyPhrases);
-  // The query planner (spec 2026-10-11): the Ask row, the Ask button and ⌘↵ hand the text to it,
-  // and its card takes the list's place until the plan runs or the person goes back. Never while
-  // typing, and not in the static demo, which has no server to plan on.
-  const plannerOwner: PlannerOwner = inline ? "inline" : "dialog";
-  const plannerState = usePlannerStore((s) => s.state);
-  const askPlanner = usePlannerStore((s) => s.ask);
-  const runPlan = usePlannerStore((s) => s.run);
-  const cancelPlan = usePlannerStore((s) => s.cancel);
-  const planHere = plannerState.phase !== "idle" && plannerState.owner === plannerOwner ? plannerState : null;
+  // The Ask row, the Ask button and ⌘↵ hand the text to the Ask Panel, where the answer is written
+  // beside the graph and can be followed up. Never while typing, and not in the static demo, which
+  // has no server to ask.
   // Asking reads the whole text, so a half-typed triple or path in it does not matter; only a
   // composer that replaces the input (path, neighbors, a descriptor form) turns it off.
-  const askEnabled = !isStaticMode && mode === null && descriptorId === null;
+  const askEnabled = askOffered && mode === null && descriptorId === null;
   const ask = useCallback(
     (text: string) => {
-      if (askEnabled && text.trim()) void askPlanner(text, { ...queryContext, activeSourceId: sourceId }, plannerOwner);
+      if (!askEnabled || !text.trim()) return;
+      usePlannerStore.getState().propose(text);
+      openPanel("ask");
+      setQuery("");
+      onClose?.();
     },
-    [askEnabled, askPlanner, queryContext, sourceId, plannerOwner]
-  );
-  const runPlanAndClose = useCallback(async () => {
-    // The card stays after the plan runs: the short answer lands in it. Its Done button leaves.
-    await runPlan(sourceId);
-  }, [runPlan, sourceId]);
-  // A plan answers the text it was asked for: editing the text drops it.
-  useEffect(() => {
-    const current = usePlannerStore.getState().state;
-    if (current.phase !== "idle" && current.owner === plannerOwner && current.prompt !== query.trim()) {
-      cancelPlan();
-    }
-  }, [query, plannerOwner, cancelPlan]);
-  useEffect(
-    () => () => {
-      const current = usePlannerStore.getState().state;
-      if (current.phase !== "idle" && current.owner === plannerOwner) usePlannerStore.getState().cancel();
-    },
-    [plannerOwner]
+    [askEnabled, setQuery, onClose]
   );
 
   /** Learn ids→labels, preserving identity when nothing new arrived (memo-safe). */
@@ -756,7 +737,7 @@ export const CommandPaletteContent = ({
   // On the empty Scene's card (`inline`), the suggestion list stays closed until something is
   // typed (ticket semantra/ui-audit/325); the ⌘K pop-up keeps its list always open.
   const suggestionsOpen =
-    !inline || hasTyped || mode !== null || descriptorId !== null || planHere !== null;
+    !inline || hasTyped || mode !== null || descriptorId !== null;
 
   const isInputActive =
     hasTyped ||
@@ -824,24 +805,6 @@ export const CommandPaletteContent = ({
           ask(query);
           return;
         }
-        // An open plan card owns Enter (run, or try again) and the arrows (the list is hidden).
-        if (planHere) {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            if (planHere.phase === "ready") void runPlanAndClose();
-            else if (planHere.phase === "error") ask(planHere.prompt);
-            return;
-          }
-          if (event.key === "Escape") {
-            event.preventDefault();
-            cancelPlan();
-            return;
-          }
-          if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Tab") {
-            event.preventDefault();
-            return;
-          }
-        }
         // While the inline suggestion list is closed, keep Enter/Tab/arrows from acting on hidden
         // rows, but let Escape reach `handlePaletteKeyDown` so it still clears and leaves the field.
         if (!suggestionsOpen && event.key !== "Escape") {
@@ -897,7 +860,6 @@ export const CommandPaletteContent = ({
       placeholder={placeholder}
       focusTone={inline ? "signal" : "default"}
       onAsk={askEnabled && (!inline || hasTyped) ? () => ask(query) : undefined}
-      isAsking={planHere?.phase === "planning"}
     />
   );
 
@@ -970,23 +932,7 @@ export const CommandPaletteContent = ({
           </div>
           {/* Collapsed (an inline palette before anything is typed), it is out of the accessibility tree (#187, ui-audit/325). */}
           <CollapsibleSuggestions open={suggestionsOpen} className={inline && suggestionsOpen ? "mt-3" : undefined}>
-            {planHere ? (
-              <PlanCard
-                state={planHere}
-                onRun={() => void runPlanAndClose()}
-                onBack={cancelPlan}
-                onRetry={() => ask(planHere.prompt)}
-                onAsk={(text) => {
-                  setQuery(text);
-                  ask(text);
-                }}
-                onDone={() => {
-                  cancelPlan();
-                  onClose?.();
-                }}
-              />
-            ) : (
-              <>
+<>
             {!inline && emptyQuery && showQuickStart ? (
               <QuickStartSuggestions
                 sourceId={sourceId}
@@ -1020,8 +966,7 @@ export const CommandPaletteContent = ({
               activeSuggestion={activeSuggestion}
               activePicked={selectionPicked}
             />
-              </>
-            )}
+            </>
           </CollapsibleSuggestions>
         </>
       )}
@@ -1076,13 +1021,6 @@ export const CommandPalette = ({ sourceId }: { sourceId: string }) => {
   };
 
   const handleEscapeKeyDown = (event: KeyboardEvent) => {
-    // An open plan card steps back to the list first, as a composer does.
-    const planner = usePlannerStore.getState();
-    if (planner.state.phase !== "idle" && planner.state.owner === "dialog") {
-      event.preventDefault();
-      planner.cancel();
-      return;
-    }
     handlePaletteEscapeKeyDown(event, mode, { setMode, setPathSeed });
   };
 

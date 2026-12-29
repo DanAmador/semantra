@@ -38,6 +38,27 @@ export const registerNoteReader = (read: NoteReader): (() => void) => {
 /** The note's text as it is on disk now; null when nobody can read it. */
 export const readNoteAt = async (at: FileNodeAt): Promise<string | null> => (await noteReader?.(at)) ?? null;
 
+type TextsReader = (datasetId: string) => Promise<void>;
+
+let textsReader: TextsReader | undefined;
+
+/** Sets who reads a whole folder's notes for `termDocs`, in place of any before; returns how to take it back. */
+export const registerNoteTexts = (read: TextsReader): (() => void) => {
+  textsReader = read;
+  return () => {
+    if (textsReader === read) textsReader = undefined;
+  };
+};
+
+/** Has the notes of a Dataset searchable by their words, when somebody can read them. Never rejects. */
+export const haveNoteTexts = async (datasetId: string): Promise<void> => {
+  try {
+    await textsReader?.(datasetId);
+  } catch (error) {
+    console.warn("Semantra: the notes could not be read; they are searched by name.", error);
+  }
+};
+
 /** Opens the file with the registered opener; nothing happens when none is registered. */
 export const openFileAt = async (at: FileNodeAt): Promise<void> => {
   await opener?.(at);

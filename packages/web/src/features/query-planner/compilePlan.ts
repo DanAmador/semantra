@@ -1,5 +1,6 @@
 import type { Plan, PlanGroupKey, PlanStep, Selector, StepDiagnostic } from "@semantra/core/api";
 
+import { compileRanking, compileRead, compileRoutes, findRankNode, membersOf, type FoundStep, type PlannerRankSource, type RankedAnswer } from "./compileRank";
 import type { PlannerNode } from "./sceneDigest";
 
 import { groupHideCommand, groupHighlightCommand } from "@/entities/query/command/groupEffects";
@@ -34,10 +35,16 @@ export interface PlanCompileContext {
   pathHost?: RemoteHost | null;
   /** Path ends the Scene does not hold, as `pathHost` named them, by the plan's label (`withSourceEnds`). */
   sourceEnds?: ReadonlyMap<string, ResolvedEntity>;
+  /** The graphs a `rank` step may order, tried in turn: the attached Dataset whole, then the Scene. */
+  rankSources?: readonly PlannerRankSource[];
+  /** The question, whose own words are searched for beside the plan's. */
+  prompt?: string;
+  /** The nodes the last answer was about. */
+  earlierNodeIds?: readonly string[];
 }
 
 export type CompiledStep =
-  | { index: number; summary: string; kind: "commands"; commands: QueryCommand[] }
+  | { index: number; summary: string; kind: "commands"; commands: QueryCommand[]; /** What a `rank` step found. */ ranked?: RankedAnswer }
   | {
       index: number;
       summary: string;
@@ -213,7 +220,7 @@ const timelineValues = (context: PlanCompileContext, field: string, scope: Selec
 };
 
 const entityName = (selector: Selector | undefined): Selector =>
-  selector?.op === "entity" && (selector.id || selector.label) ? selector : fail("A path needs a named node at each end.");
+  selector?.op === "entity" && (selector.id || selector.label) ? selector : fail("This step needs a node named.");
 
 const drawnEnd = (node: PlannerNode): PickedEnd => ({ id: node.id, label: node.label ?? node.id, origin: "graph" });
 
@@ -251,6 +258,13 @@ const compilePath = (context: PlanCompileContext, step: PlanStep, index: number)
       summary: `Path from "${endNames(from)}" through "${endNames(via)}" to "${endNames(to)}"`,
       commands: [{ family: "traversal", kind: "applyEffect", source, effectors: [], action: "highlight", label }],
     };
+  }
+  // The way that says most, over the whole Dataset; what follows is the shortest way, folders and tags included.
+  const drawnIds = new Set(context.nodes.map((node) => node.id));
+  for (const source of context.rankSources ?? []) {
+    const [a, b] = [fromSelector, toSelector].map((selector) => findRankNode(source.graph, selector));
+    const found: FoundStep | null = a >= 0 && b >= 0 && a !== b ? compileRoutes(source, a, b, drawnIds) : null;
+    if (found) return { index, kind: "commands", ...found };
   }
   const from = pathEnds(context, fromSelector);
   const to = pathEnds(context, toSelector);
@@ -305,6 +319,100 @@ export const withSourceEnds = async (
   return { ...context, sourceEnds };
 };
 
+/** The ids a `rank` step's scope holds, or undefined for every node. */
+const rankScope = (context: PlanCompileContext, scope: Selector | undefined, source: PlannerRankSource): readonly string[] | undefined => {
+  switch (scope?.op) {
+    case undefined:
+    case "all":
+      return undefined;
+    case "selected":
+      return context.selectedNodeIds.length > 0 ? context.selectedNodeIds : fail("Nothing is selected.");
+    case "group":
+      return findGroup(context, scope).memberIds;
+    case "entity": {
+      const node = findRankNode(source.graph, entityName(scope));
+      if (node < 0) return fail(`No node is named "${scope.label ?? scope.id}".`);
+      const members = membersOf(source, node);
+      return members ? [...members.keys()].map((member) => source.graph.id(member)) : fail(`"${source.graph.label(node)}" holds nothing to rank.`);
+    }
+    case "where": {
+      const { cmp = "=", value } = scope;
+      if (value === undefined) return fail(`The condition on ${scope.field} has no value.`);
+      const field = canonical(context.fields, scope.field, "field");
+      const { graph } = source;
+      const wanted = value.toLowerCase();
+      const holds = (held: unknown): boolean => {
+        // A list holds a value when one of its items is it.
+        if (Array.isArray(held)) return cmp === "!=" ? held.every(holds) : held.some(holds);
+        if (typeof held !== "string" && typeof held !== "number" && typeof held !== "boolean") return cmp === "!=";
+        const [text, numbers] = [String(held).toLowerCase(), [Number(held), Number(value)]];
+        if (cmp === "=") return text === wanted;
+        if (cmp === "!=") return text !== wanted;
+        if (cmp === "~") return text.includes(wanted);
+        const order = numbers.every(Number.isFinite) ? numbers[0] - numbers[1] : text.localeCompare(wanted);
+        return cmp === ">" ? order > 0 : cmp === ">=" ? order >= 0 : cmp === "<" ? order < 0 : order <= 0;
+      };
+      const kept: string[] = [];
+      for (let node = 0; node < graph.nodeCount; node += 1) if (holds(graph.property(node, field))) kept.push(graph.id(node));
+      return kept.length > 0 ? kept : fail(`No node has ${field} ${cmp} ${value}.`);
+    }
+    default:
+      return fail("A ranking can be kept to a kind, a folder or tag, a field's value, a Group or the selection.");
+  }
+};
+
+const compileRank = (context: PlanCompileContext, step: PlanStep, index: number): CompiledStep => {
+  const sources = context.rankSources ?? [];
+  const known = [...new Set([...context.kinds, ...sources.flatMap((source) => source.kinds)])];
+  const kind = step.kind ? canonical(known, step.kind, "kind") : undefined;
+  const by = step.rankBy ?? "important";
+  const countKind = by === "count" ? canonical(known, step.countKind, "kind to count") : undefined;
+  const field = by === "field" ? canonical(context.fields, step.field, "field") : undefined;
+  const relation = by === "linked" && step.relation ? canonical(context.relations, step.relation, "relation") : undefined;
+  const root = step.restsOn;
+  for (const source of sources) {
+    const among = rankScope(context, step.scope, source);
+    if ([kind, countKind].some((name) => name && !source.kinds.includes(name))) continue;
+    const restsOn = root ? findRankNode(source.graph, entityName(root)) : undefined;
+    if (restsOn === -1) continue;
+    const made = compileRanking(
+      {
+        source,
+        by,
+        ...(kind ? { kind } : {}),
+        ...(countKind ? { countKind } : {}),
+        ...(field ? { field } : {}),
+        ...(relation ? { relation, ...(step.way ? { way: step.way } : {}) } : {}),
+        ...(among ? { among } : {}),
+        ...(restsOn === undefined ? {} : { restsOn }),
+        ...(step.limit === undefined ? {} : { limit: step.limit }),
+      },
+      new Set(context.nodes.map((node) => node.id))
+    );
+    if (made) return { index, kind: "commands", ...made };
+    if (root) return fail(`Nothing here says what "${source.graph.label(restsOn!)}" rests on.`);
+  }
+  return fail(root ? `No node is named "${root.label ?? root.id}".` : "Nothing here has a number to rank by.");
+};
+
+const NOTES_READ = 10;
+
+const compileReadStep = (context: PlanCompileContext, step: PlanStep, index: number): CompiledStep => {
+  const drawnIds = new Set(context.nodes.map((node) => node.id));
+  const about = step.about?.trim() ?? "";
+  for (const source of context.rankSources ?? []) {
+    const earlier = step.earlier ? (context.earlierNodeIds ?? []).map((id) => source.graph.indexOf(id)).filter((node) => node >= 0) : [];
+    // The plan's words are counted twice: it leaves the filler out and adds the words the notes use.
+    const searched = about ? (source.search?.(`${about} ${context.prompt ?? ""}`, NOTES_READ) ?? []) : [];
+    const notes = [...new Set([...earlier, ...searched])].slice(0, NOTES_READ);
+    if (notes.length > 0) {
+      const title = step.earlier && earlier.length > 0 ? "The same notes again" : `Notes about ${about}`;
+      return { index, kind: "commands", ...compileRead(source, notes, title, drawnIds) };
+    }
+  }
+  return fail(about ? `No note here is about ${about}.` : "It names nothing to read about.");
+};
+
 const compileStep = (context: PlanCompileContext, step: PlanStep, index: number): CompiledStep => {
   switch (step.step) {
     case "effect": {
@@ -350,6 +458,10 @@ const compileStep = (context: PlanCompileContext, step: PlanStep, index: number)
     }
     case "path":
       return compilePath(context, step, index);
+    case "rank":
+      return compileRank(context, step, index);
+    case "read":
+      return compileReadStep(context, step, index);
   }
 };
 

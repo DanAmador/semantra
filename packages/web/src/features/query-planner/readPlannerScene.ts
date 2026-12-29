@@ -1,6 +1,7 @@
 import type { DigestGrouping } from "@semantra/core/api";
 
 import type { PlanCompileContext } from "./compilePlan";
+import { sceneRankSource } from "./compileRank";
 import type { PlannerScene } from "./sceneDigest";
 
 import { useGraphStore } from "@/entities/brain/store";
@@ -54,6 +55,13 @@ export const readPlannerScene = (
     selected: context.selectedNodeIds.length,
   };
 
+  // The host the typed `path A to B` asks: the palette's source when it finds paths.
+  const pathHost = resolveRemoteHost(context.dataSources ?? [], "path", { activeSourceId: context.activeSourceId });
+  const whole = pathHost?.connector.rankSource?.(pathHost.sourceId);
+  const drawnKinds = new Set(input.nodes.map((node) => node.type));
+  const undrawnKinds = whole?.kinds.filter((kind) => !drawnKinds.has(kind)) ?? [];
+  if (undrawnKinds.length > 0) scene.undrawnKinds = undrawnKinds;
+
   const fields = new Set<string>(["label"]);
   for (const node of input.nodes) for (const key of Object.keys(node.properties ?? {})) fields.add(key);
 
@@ -67,8 +75,8 @@ export const readPlannerScene = (
       selectedNodeIds: context.selectedNodeIds,
       groups: context.groups ?? [],
       ...(context.sceneRoute ? { sceneRoute: context.sceneRoute } : {}),
-      // The host the typed `path A to B` asks: the palette's source when it finds paths.
-      pathHost: resolveRemoteHost(context.dataSources ?? [], "path", { activeSourceId: context.activeSourceId }),
+      pathHost,
+      rankSources: [...(whole && pathHost ? [{ ...whole, host: pathHost }] : []), sceneRankSource(input.nodes, input.links)],
     },
   };
 };

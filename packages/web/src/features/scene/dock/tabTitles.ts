@@ -1,5 +1,5 @@
 import type { DockviewApi } from "dockview-react";
-import { Activity, Atom, Clock, Database, Library, ListTree, PanelTop, Search, Sprout, type LucideIcon } from "lucide-react";
+import { Activity, Atom, Clock, Database, Library, ListTree, MessageCircle, PanelTop, Search, Sprout, type LucideIcon } from "lucide-react";
 
 import type { PanelId } from "./panelIds";
 
@@ -17,6 +17,7 @@ export const TAB_TITLES: Partial<Record<PanelId, string>> = {
 
 /** A Panel's tab icon, for a group too narrow for its words (scene-ux 237); a Panel not listed (a private pack's) gets the generic one. */
 export const TAB_ICONS: Partial<Record<PanelId, LucideIcon>> = {
+  ask: MessageCircle,
   "node-details": Search,
   timeline: Clock,
   datasets: Database,

@@ -15,14 +15,16 @@ Nodes:
            `wikidata` (the id, once; the same property name as in all of Mathlib), `docsUrl` (the
            first statement's docs page), `statements` (the Lean names), `statementKinds` (their Lean
            kinds) and `statementDocs` (their docs pages): three lists in one order, plain lists
-           because the import keeps those and drops lists of objects. It sits under the area most of its statements count toward
+           because the import keeps those and drops lists of objects, and `dependents`: how many
+           declarations of all of Mathlib rest on it, directly or through others (its own
+           statements left out), which is what Ask ranks "most important" by. It sits under the area most of its statements count toward
            (ties: the area named first).
   Concept  the same when none of its statements is a theorem (a definition, class, structure,
            instance or abbreviation: group, interior).
 A famous node's name is Mathlib's own title for its Wikidata id (`docs/1000.yaml`), else the
 English name saved for the id in `wikidata-names.json` (written once by `wikidata_names.py`; this
 script never calls Wikidata), else its Lean name; never the bare id.
-Links (directed, `relation`), direct uses only (no chains through other proofs):
+Links (directed, `relation`), direct uses only except `rests on`:
   part of      an area in its parent area; a famous item in its area. The one link that nests.
   builds on    area A -> area B, `weight` = how many declarations of A have a statement that
                mentions a declaration of B.
@@ -32,6 +34,10 @@ Links (directed, `relation`), direct uses only (no chains through other proofs):
                the concept's statements ("Banach fixed-point theorem" is about "complete space").
   uses         famous item -> another famous item one of its statements uses directly, in
                statement or proof, when `is about` does not already say it.
+  rests on     famous Theorem -> the nearest famous Theorems its proof reaches through others, in
+               2 to 8 uses, never through one of the 100 most used declarations (nearly every proof
+               meets there, which says nothing). `steps` = how many uses, `through` = the Lean
+               names in between, in order: the shortest such chain. Ask connects theorems by it.
 
 Which area a declaration counts toward:
   1. Through its topic links: every overview topic it is linked to (a declaration can count toward
@@ -52,7 +58,7 @@ import argparse
 import re
 import json
 import sys
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from pathlib import Path
 
 DEFAULT_NAMES = Path(__file__).resolve().parent.parent / "wikidata-names.json"
@@ -63,7 +69,11 @@ BUILDS_ON = "builds on"
 PROVES_WITH = "proves with"
 IS_ABOUT = "is about"
 USES = "uses"
-RELATIONS = (PART_OF, BUILDS_ON, PROVES_WITH, IS_ABOUT, USES)
+RESTS_ON = "rests on"
+RELATIONS = (PART_OF, BUILDS_ON, PROVES_WITH, IS_ABOUT, USES, RESTS_ON)
+# The app's own rule for a path through all of Mathlib skips the same 100 (`LEAN_PATH_DEFAULTS`).
+SKIP_MOST_USED = 100
+MAX_STEPS = 8
 
 
 def main() -> int:
@@ -200,6 +210,8 @@ def main() -> int:
     proves_with: Counter[tuple[str, str]] = Counter()
     famous_stmt: set[tuple[str, str]] = set()
     famous_any: set[tuple[str, str]] = set()
+    used_by: dict[int, list[int]] = defaultdict(list)
+    uses_of: dict[int, list[int]] = {}
     with args.src.open(encoding="utf-8") as fh:
         for line in fh:
             if '"t":"uses"' not in line:
@@ -208,6 +220,9 @@ def main() -> int:
             did = rec["id"]
             stmt = set(rec.get("stmt", []))
             proof_only = set(rec.get("proof", [])) - stmt
+            uses_of[did] = sorted(stmt | proof_only)
+            for target in uses_of[did]:
+                used_by[target].append(did)
             mine = famous_of.get(did)
             if mine is not None:
                 for target in stmt | proof_only:
@@ -232,6 +247,46 @@ def main() -> int:
                         if a != b:
                             proves_with[(a, b)] += 1
 
+    # How much rests on each famous item: walk the uses backwards from its statements.
+    dependents: dict[str, int] = {}
+    for qid, dids in groups.items():
+        seen = set(dids)
+        stack = list(dids)
+        while stack:
+            for user in used_by.get(stack.pop(), ()):
+                if user not in seen:
+                    seen.add(user)
+                    stack.append(user)
+        dependents[qid] = len(seen) - len(dids)
+
+    # The nearest famous theorems each famous theorem's proof reaches, breadth first (shortest chain).
+    by_use = sorted(used_by, key=lambda did: (-len(used_by[did]), did))
+    most_used = set(by_use[:SKIP_MOST_USED])
+    rests_on: dict[tuple[str, str], list[int]] = {}
+    for qid, dids in groups.items():
+        mine = f"wikidata:{qid}"
+        if famous_kind[mine] != "Theorem":
+            continue
+        came_from: dict[int, int | None] = {did: None for did in dids}
+        queue = deque((did, 0) for did in dids)
+        while queue:
+            did, steps = queue.popleft()
+            theirs = famous_of.get(did)
+            if theirs is not None and theirs != mine and famous_kind[theirs] == "Theorem":
+                if (mine, theirs) not in rests_on:
+                    chain, at = [], came_from[did]
+                    while at is not None and came_from[at] is not None:
+                        chain.append(at)
+                        at = came_from[at]
+                    rests_on[(mine, theirs)] = chain[::-1]
+                continue
+            if steps == MAX_STEPS or did in most_used:
+                continue
+            for target in uses_of.get(did, ()):
+                if target not in came_from:
+                    came_from[target] = did
+                    queue.append((target, steps + 1))
+
     nodes: list[dict] = []
     links: list[dict] = []
     for tid, t in areas.items():
@@ -253,7 +308,8 @@ def main() -> int:
         area = next(a for did in dids for a in decl_areas[did] if area_votes[a] == top)
         node_id = f"wikidata:{qid}"
         nodes.append({"id": node_id, "label": famous_name(qid, decls[dids[0]]["name"]),
-                      "type": famous_kind[node_id], "wikidata": qid, "docsUrl": decls[dids[0]]["url"],
+                      "type": famous_kind[node_id], "wikidata": qid, "dependents": dependents[qid],
+                      "docsUrl": decls[dids[0]]["url"],
                       "statements": [decls[did]["name"] for did in dids],
                       "statementKinds": [decls[did]["kind"] for did in dids],
                       "statementDocs": [decls[did]["url"] for did in dids]})
@@ -267,6 +323,10 @@ def main() -> int:
         links.append({"source": a, "target": b, "relation": IS_ABOUT})
     for a, b in sorted(famous_any - is_about):
         links.append({"source": a, "target": b, "relation": USES})
+    for (a, b), chain in sorted(rests_on.items()):
+        if (a, b) not in famous_any:
+            links.append({"source": a, "target": b, "relation": RESTS_ON, "steps": len(chain) + 1,
+                          "through": [decls[did]["name"] for did in chain]})
 
     out = {"name": "Map of math", "directed": True, "nodes": nodes, "links": links}
     args.out.parent.mkdir(parents=True, exist_ok=True)

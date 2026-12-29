@@ -12,8 +12,8 @@ import { z } from "zod";
 export const DIGEST_LIMITS = {
   kinds: 80,
   edgeTypes: 80,
-  fields: 60,
-  topValues: 12,
+  fields: 40,
+  topValues: 8,
   groupings: 4,
   groups: 50,
   queries: 60,
@@ -63,6 +63,8 @@ export const SceneDigestSchema = z.object({
     .array(z.object({ id: z.string(), title: z.string(), blocks: z.number().int().nonnegative() }))
     .max(DIGEST_LIMITS.timelines),
   selected: z.number().int().nonnegative(),
+  /** Kinds of the attached Dataset not drawn yet: a `rank` step may name one and brings its nodes in. */
+  undrawnKinds: z.array(z.string()).max(DIGEST_LIMITS.kinds).optional(),
 });
 export type SceneDigest = z.infer<typeof SceneDigestSchema>;
 
@@ -133,13 +135,21 @@ export const GroupKeySchema = z.object({
 });
 export type PlanGroupKey = z.infer<typeof GroupKeySchema>;
 
-export const PLAN_STEP_KINDS = ["effect", "group", "timeline", "path"] as const;
+export const PLAN_STEP_KINDS = ["effect", "group", "timeline", "path", "rank", "read"] as const;
+
+/** What a `rank` step orders by: what the data calls important, how many links, a number it carries, or how many of a kind it holds. */
+export const RANK_MEASURES = ["important", "linked", "field", "count"] as const;
+
+export const RANK_LIMITS = { default: 5, max: 10 } as const;
 
 /**
  * One thing the plan does. `effect`: `verb` on `target`. `group`: arrange by `keys` (within
  * `scope`). `timeline`: one cumulative Block per value of `orderBy` (within `scope`, arranged by
  * `keys` when given), named `title`. `path`: the route between the entities `from` and `to`
- * (through `via` when given).
+ * (through `via` when given). `rank`: the `limit` top nodes (of `kind`) by `rankBy` (`field` and
+ * `countKind` name what the measures of those names read), or what the entity `restsOn` rests on, nearest first; joined by the chains between them.
+ * `relation` (with `way`) narrows `linked` to one kind of link. `read`: answer from what the notes say
+ * `about` something, or, with `earlier`, from what the last answer was about.
  */
 export const PlanStepSchema = z.object({
   step: z.enum(PLAN_STEP_KINDS),
@@ -153,6 +163,18 @@ export const PlanStepSchema = z.object({
   from: SelectorSchema.optional(),
   to: SelectorSchema.optional(),
   via: SelectorSchema.optional(),
+  /** `rank` */
+  rankBy: z.enum(RANK_MEASURES).optional(),
+  kind: z.string().optional(),
+  countKind: z.string().optional(),
+  field: z.string().optional(),
+  limit: z.number().optional(),
+  restsOn: SelectorSchema.optional(),
+  relation: z.string().optional(),
+  way: z.enum(["in", "out"]).optional(),
+  /** `read` */
+  about: z.string().max(300).optional(),
+  earlier: z.boolean().optional(),
 });
 export type PlanStep = z.infer<typeof PlanStepSchema>;
 
@@ -229,6 +251,18 @@ export const MAX_NAME_CANDIDATES = 30;
 export const NameCandidateSchema = z.object({ id: z.string().min(1), label: z.string(), kind: z.string().optional() });
 export type NameCandidate = z.infer<typeof NameCandidateSchema>;
 
+export const HISTORY_LIMITS = { exchanges: 4, question: 1000, answer: 1500, nodes: 20 } as const;
+
+/** One earlier question of the conversation, its answer without markers, and the nodes it was about, in order. */
+export const ExchangeSchema = z.object({
+  question: z.string().max(HISTORY_LIMITS.question),
+  answer: z.string().max(HISTORY_LIMITS.answer),
+  nodes: z.array(NameCandidateSchema).max(HISTORY_LIMITS.nodes).default([]),
+});
+export type Exchange = z.infer<typeof ExchangeSchema>;
+
+export const MAX_TEXT_MATCHES = 12;
+
 /**
  * A first turn carries `prompt`; a later one carries the `continuation` the server handed back,
  * with the answers to its lookups or the diagnostics of the plan it gave. Every turn carries the
@@ -239,6 +273,10 @@ export const PlanRequestSchema = z
     prompt: z.string().trim().min(1).max(MAX_PROMPT_CHARS).optional(),
     /** First turn: nodes whose names match words of the prompt, so most names need no lookup. */
     candidates: z.array(NameCandidateSchema).max(MAX_NAME_CANDIDATES).optional(),
+    /** First turn: nodes whose own text shares the request's rarer words, closest first. */
+    matches: z.array(NameCandidateSchema).max(MAX_TEXT_MATCHES).optional(),
+    /** First turn: what was asked and answered before it, oldest first. */
+    history: z.array(ExchangeSchema).max(HISTORY_LIMITS.exchanges).optional(),
     digest: SceneDigestSchema,
     continuation: z.string().min(1).optional(),
     lookups: z.array(LookupResultSchema).max(8).optional(),

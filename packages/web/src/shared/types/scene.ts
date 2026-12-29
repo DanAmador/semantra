@@ -11,7 +11,9 @@ export type PanelId =
   // by the Connector's pack (`registerPanel`), in a build that includes it.
   | "liaison-analysis"
   | "datasets"
-  | "connector-library";
+  | "connector-library"
+  // The conversation with the graph; registered at boot where a server can answer.
+  | "ask";
 
 /** For old saved files only: the mode their `panels` were kept with. */
 export type UIModeId = "explore" | "edit";

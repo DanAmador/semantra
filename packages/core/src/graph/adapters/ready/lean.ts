@@ -1,4 +1,5 @@
 import type { CompactGraph } from "../../index/compactGraph";
+import type { ImportanceRule } from "../../index/rankNodes";
 import type { ReadyMapping } from "../readyMappings";
 
 /**
@@ -28,18 +29,19 @@ export const LEAN_USE_RELATIONS: readonly string[] = [LEAN_IS_ABOUT, LEAN_PROVES
 export const LEAN_EXPLICIT_PROPERTY = "explicit";
 
 /**
- * The five links of the bundled Map of math (`tools/lean-proofmap/scripts/map_of_math.py`), direct
- * uses only. `part of` is the one that nests: an area in its parent area, a famous item in its
+ * The six links of the bundled Map of math (`tools/lean-proofmap/scripts/map_of_math.py`), direct
+ * uses only but the last. `part of` is the one that nests: an area in its parent area, a famous item in its
  * area, read child to parent (the parent at the target, found from its tree shape as for any
- * drop). The other four are dependencies, and the reading below says so, so none is ever taken
+ * drop). The other five are dependencies, and the reading below says so, so none is ever taken
  * for nesting: `builds on` (area to area, statements that mention the other area), `proves with`
  * (area to area, uses found only in proofs), `is about` (a famous theorem whose statement names a
- * famous concept) and `uses` (a famous item that uses another directly, when `is about` does not
- * already say it). The full-Mathlib reader says `is about` and `proves with` too, declaration to
+ * famous concept), `uses` (a famous item that uses another directly, when `is about` does not
+ * already say it) and `rests on` (a famous theorem whose proof reaches another within eight uses). The full-Mathlib reader says `is about` and `proves with` too, declaration to
  * declaration ({@link LEAN_USE_RELATIONS}), beside its own `in`, `topic` and `imports`.
  */
 export const MAP_OF_MATH_PART_OF = "part of";
-export const MAP_OF_MATH_DEPENDENCIES = ["builds on", LEAN_PROVES_WITH, LEAN_IS_ABOUT, "uses"] as const;
+export const MAP_OF_MATH_RESTS_ON = "rests on";
+export const MAP_OF_MATH_DEPENDENCIES = ["builds on", LEAN_PROVES_WITH, LEAN_IS_ABOUT, "uses", MAP_OF_MATH_RESTS_ON] as const;
 
 /** The node property a famous declaration's Wikidata id is kept in. */
 export const LEAN_WIKIDATA_PROPERTY = "wikidata";
@@ -148,9 +150,35 @@ export const mostUsedDeclarations = (graph: CompactGraph, count: number = LEAN_P
   return top;
 };
 
+/**
+ * "Most important" in math: how much rests on a result, not how often a line of Lean names it (raw
+ * use puts `Set.ext` and `mul_one` on top). The Map of math holds the number; all of Mathlib is
+ * counted here, for the declarations with a Wikidata id, which are the ones people know by name.
+ */
+const LEAN_IMPORTANCE: ImportanceRule = {
+  stored: [
+    {
+      property: "dependents",
+      each: "results rest on it",
+      measure: "how many results in Mathlib rest on it, directly or through others",
+    },
+    { property: "theorems", each: "theorems in it", measure: "how many of Mathlib's theorems are in it" },
+  ],
+  known: {
+    property: LEAN_WIKIDATA_PROPERTY,
+    relations: LEAN_USE_RELATIONS,
+    maxSteps: 8,
+    skipMostUsed: LEAN_PATH_DEFAULTS.skipMostUsed,
+    each: "results rest on it",
+    measure: "how many results in this file rest on it, directly or through others",
+  },
+  chainRelations: [MAP_OF_MATH_RESTS_ON, "uses", "builds on", LEAN_PROVES_WITH, LEAN_IS_ABOUT],
+};
+
 export const LEAN_READY_MAPPING: ReadyMapping = {
   id: "lean",
   name: "Lean",
+  importance: LEAN_IMPORTANCE,
   // An area of the Map of math is drawn by its theorems, its sub-areas' included (#276): "Analysis"
   // itself holds none. All of Mathlib (a proof map) has no such nodes and sizes by links.
   nodeSize: { property: "theorems", over: MAP_OF_MATH_PART_OF },
@@ -193,7 +221,7 @@ export const LEAN_READY_MAPPING: ReadyMapping = {
         // A Concept reads the same as a Theorem: both are famous items, only the kind differs.
         ...(["Theorem", "Concept"] as const).map((kind) => ({
           kind,
-          roles: { id: "hide" as const, type: "hide" as const, label: "name" as const },
+          roles: { id: "hide" as const, type: "hide" as const, label: "name" as const, dependents: "measure" as const },
         })),
       ],
       relations: MAP_OF_MATH_DEPENDENCIES.map((relation) => ({ relation, meaning: "dependency" as const })),
@@ -226,6 +254,7 @@ export const LEAN_READY_MAPPING: ReadyMapping = {
           { from: "Theorem", to: "Theorem" },
         ],
       },
+      { name: MAP_OF_MATH_RESTS_ON, character: "dependency", pairs: [{ from: "Theorem", to: "Theorem" }] },
     ],
   },
 };
