@@ -23,6 +23,21 @@ export const registerFileOpener = (open: FileOpener): (() => void) => {
   };
 };
 
+type NoteReader = (at: FileNodeAt) => Promise<string | null>;
+
+let noteReader: NoteReader | undefined;
+
+/** Sets who reads a folder's notes, in place of any before; returns how to take it back. */
+export const registerNoteReader = (read: NoteReader): (() => void) => {
+  noteReader = read;
+  return () => {
+    if (noteReader === read) noteReader = undefined;
+  };
+};
+
+/** The note's text as it is on disk now; null when nobody can read it. */
+export const readNoteAt = async (at: FileNodeAt): Promise<string | null> => (await noteReader?.(at)) ?? null;
+
 /** Opens the file with the registered opener; nothing happens when none is registered. */
 export const openFileAt = async (at: FileNodeAt): Promise<void> => {
   await opener?.(at);

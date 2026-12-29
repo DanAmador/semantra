@@ -1,6 +1,6 @@
 import { PlanTurnSchema, type PlanRequest, type PlanTurn } from "@semantra/core/api";
 
-import { authedFetch } from "@/shared/api/authedFetch";
+import { askFetch } from "./askFetch";
 
 /** A planner failure, already in plain words the card can show as they are. */
 export class PlannerError extends Error {
@@ -14,7 +14,7 @@ export class PlannerError extends Error {
 export const requestPlanTurn = async (request: PlanRequest, signal?: AbortSignal): Promise<PlanTurn> => {
   let body: unknown;
   try {
-    body = await authedFetch<unknown>("/query/plan", { method: "POST", body: JSON.stringify(request), signal });
+    body = await askFetch<unknown>("/query/plan", { method: "POST", body: JSON.stringify(request), signal });
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error instanceof TypeError) throw new PlannerError("Could not reach the server.", { cause: error });

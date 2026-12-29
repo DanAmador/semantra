@@ -1,12 +1,12 @@
 import { resolveAuthHeaders } from "@/shared/api/apiClient";
+import { ServerError } from "@/shared/api/serverError";
 import { serverFetch } from "@/shared/api/serverFetch";
 import { resolveServerUrl } from "@/shared/lib/server";
 
 const errorFromResponse = async (res: Response): Promise<Error> => {
   const body: unknown = await res.json().catch(() => ({}));
-  return new Error(
-    (body as { error?: { message?: string } }).error?.message ?? res.statusText,
-  );
+  const { message, code } = (body as { error?: { message?: string; code?: string } }).error ?? {};
+  return new ServerError(message ?? res.statusText, code);
 };
 
 /**

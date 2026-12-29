@@ -21,6 +21,16 @@ export const setAuthHeaderProvider = (
 
 export const resolveAuthHeaders = (): HeadersInit => authHeaderProvider?.() ?? {};
 
+let accessTokenProvider: (() => Promise<string | null>) | null = null;
+
+/** Who gives the signed-in Account's access token, or null when nobody can be signed in. */
+export const setAccessTokenProvider = (provider: (() => Promise<string | null>) | null): void => {
+  accessTokenProvider = provider;
+};
+
+/** The Account's access token, fresh; null when signed out. Only for routes that know an Account. */
+export const resolveAccessToken = async (): Promise<string | null> => (await accessTokenProvider?.()) ?? null;
+
 client.use({
   async onRequest({ request }) {
     const headers = authHeaderProvider?.();

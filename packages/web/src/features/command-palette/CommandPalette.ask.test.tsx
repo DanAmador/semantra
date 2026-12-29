@@ -56,12 +56,15 @@ import { useCommandPaletteStore } from "./commandPaletteStore";
 import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { byKind } from "@/entities/query/model/derivedQuery";
+import { IMPORTED_DATASET_PROPERTY } from "@/entities/query/lib/importedConnector/datasetGraph";
+import { registerNoteReader } from "@/entities/query/lib/importedConnector/fileNodes";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistryStore";
 import { AnswerError } from "@/features/query-planner/answerClient";
 import { PlannerError } from "@/features/query-planner/planClient";
 import { usePlannerStore } from "@/features/query-planner/plannerStore";
+import { ServerError } from "@/shared/api/serverError";
 import { installCommandPaletteDom } from "@/shared/test/commandPaletteDom";
 
 installCommandPaletteDom();
@@ -219,6 +222,29 @@ describe("asking the query planner from the palette", () => {
     await waitFor(() => expect(screen.getByText(/Written answers are not on this plan\./)).toBeTruthy());
     expect(applyPlan).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("plan-answer")).toBeNull();
+  });
+
+  it("offers Pro once the free questions are used up", async () => {
+    const refused = new ServerError("You have used your 20 free questions this month.", "ASK_LIMIT_REACHED");
+    requestPlanTurn.mockRejectedValue(new PlannerError(refused.message, { cause: refused }));
+    render(<CommandPaletteContent sourceId="s" query="hide closed issues" setQuery={() => {}} />);
+    fireEvent.keyDown(composer(), { key: "Enter", metaKey: true });
+    expect(await screen.findByText(/used your 20 free questions/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /I want Pro/ })).toBeTruthy();
+  });
+
+  it("sends the words of a drawn vault note with the question, and says the answer used them", async () => {
+    const undo = registerNoteReader(async ({ path }) => (path === "crash.md" ? "The crash came from the cache." : null));
+    useGraphStore.getState().brain.graph.setNodeAttribute("i1", "properties", {
+      [IMPORTED_DATASET_PROPERTY]: "d",
+      path: "crash.md",
+    });
+    requestAnswer.mockResolvedValue({ text: "The cache.", cited: [] });
+    await runPlan();
+    expect(await screen.findByText("Written from passages of 1 note.")).toBeTruthy();
+    const sent = (requestAnswer.mock.calls[0]![0] as { nodes: { id: string; text?: string }[] }).nodes;
+    expect(sent.map(({ id, text }) => [id, text])).toEqual([["i1", "The crash came from the cache."], ["i2", undefined]]);
+    undo();
   });
 
   it("says why when there is no plan, and Back returns to the list", async () => {

@@ -49,6 +49,9 @@
 <h3>Share links</h3>
 <p>When you share a Scene, a copy of your Workspace's description (your Queries, the names of your Datasets and how the Scene looks) is stored under a random link. It does not contain your imported files, but names from those files can appear in your Queries and Dataset names. Anyone with the link can open it. A share link cannot be changed later. Write to me if you want one deleted.</p>
 
+<h3>Asking in plain words</h3>
+<p>Asking a question needs an account. When you ask, my server passes your question, a description of what the Scene holds (its Datasets, kinds, fields and matching names) and, once you run the plan, the names and links it found to Google's Gemini model, which writes the answer. If the plan finds notes from a folder you opened, passages from up to 12 of them go along; the card says so before you run it. My server does not store the question, the passages or the answer. It keeps how many questions your account asked each month, to apply the free limit. If you press the button to hear when the paid plan opens, I keep that you did, and use your email address once to tell you. <span class="fill">[CHECK: how long Google keeps requests, and whether it may use them, on your Gemini API plan]</span></p>
+
 <h3>Wikidata and Wikipedia</h3>
 <p>The Wikidata source fetches data straight from your browser from www.wikidata.org, query.wikidata.org, en.wikipedia.org and wd-vectordb.wmcloud.org (a vector search run on Wikimedia Cloud Services). They receive your searches, the items you explore, your language and your IP address; I do not receive these requests. The Wikimedia Foundation's own privacy policy applies. To save repeated requests, a shared cache of Wikidata item data (an item's ID, language and a vector computed from public data) is kept in my database at Supabase. It holds nothing about you.</p>
 
@@ -68,6 +71,7 @@
 <tr><td>Render</td><td>Hosting the website and its server</td><td>Website only</td></tr>
 <tr><td>Supabase</td><td>Accounts, Saves, share links, the Wikidata cache</td><td>Website only</td></tr>
 <tr><td>Google, GitHub</td><td>Signing in, if you choose them</td><td>Website only</td></tr>
+<tr><td>Google (Gemini API)</td><td>Questions you ask in plain words, with the names, links and note passages they need</td><td>Website only, if you ask</td></tr>
 <tr><td>Google Fonts</td><td>One font file</td><td>Website only</td></tr>
 </table>
 <p>Supabase and Render process data for me as processors. <span class="fill">[CHECK: data processing agreements under Art. 28 GDPR are in place]</span></p>

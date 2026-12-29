@@ -98,6 +98,13 @@ const readFileOf = async (datasetId: string, path: string): Promise<Read> => {
   return readSource(path, file);
 };
 
+/** The text of the Dataset's note at `path`, or null when it cannot be read (Ask reads the notes it answers from). */
+export const readNoteText = async ({ datasetId, path }: { datasetId: string; path: string }): Promise<string | null> => {
+  if (!readVaultBundle(datasetId)) return null;
+  const read = await readFileOf(datasetId, path);
+  return "file" in read ? (read.file.text ?? null) : null;
+};
+
 export const openFileNode = async (at: { datasetId: string; path: string }): Promise<void> => {
   const { datasetId, path } = at;
   if (!isImportedDatasetId(datasetId)) return;

@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, CornerDownLeft, Loader2, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { AskGateNotice, AskSendingNotice } from "./AskNotice";
 import type { PlanAnswer, PlannerState } from "./plannerStore";
 
 import { claimFrameRequest } from "@/features/scene/camera/resultFraming";
@@ -68,6 +69,7 @@ export const PlanCard = ({ state, onRun, onBack, onRetry, onAsk, onDone }: PlanC
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             {state.message}
           </p>
+          {state.gate && <AskGateNotice gate={state.gate} />}
           <div className="flex justify-end gap-2">
             {backButton}
             <button
@@ -123,7 +125,12 @@ const AnswerLine = ({ answer }: { answer: PlanAnswer }) => {
     );
   }
   if (answer.status === "failed") {
-    return <p className="text-[12px] text-foreground">{answer.message} The graph shows the plan.</p>;
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-[12px] text-foreground">{answer.message} The graph shows the plan.</p>
+        {answer.gate && <AskGateNotice gate={answer.gate} />}
+      </div>
+    );
   }
   const parts: ReactNode[] = [];
   let last = 0;
@@ -149,9 +156,16 @@ const AnswerLine = ({ answer }: { answer: PlanAnswer }) => {
   }
   parts.push(answer.text.slice(last));
   return (
-    <p data-testid="plan-answer" className="text-[13px] leading-relaxed text-foreground">
-      {parts}
-    </p>
+    <div className="flex flex-col gap-1">
+      <p data-testid="plan-answer" className="text-[13px] leading-relaxed text-foreground">
+        {parts}
+      </p>
+      <p className="text-[11px] text-muted-foreground">
+        {answer.passages === 0
+          ? "Written from names and links only. No note text was read."
+          : `Written from passages of ${answer.passages} ${answer.passages === 1 ? "note" : "notes"}.`}
+      </p>
+    </div>
   );
 };
 
@@ -223,6 +237,8 @@ const ReadyPlan = ({
           {warning}
         </p>
       ))}
+
+      {state.gate ? <AskGateNotice gate={state.gate} /> : !state.local && runnable > 0 && <AskSendingNotice />}
 
       <div className="flex items-center justify-end gap-2">
         {runnable === 0 && <span className="mr-auto text-[11px] text-muted-foreground">Nothing in this plan can run here.</span>}

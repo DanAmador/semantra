@@ -3,14 +3,18 @@ import { create } from "zustand";
 
 import { AnswerError, requestAnswer } from "./answerClient";
 import { applyPlan, type AppliedPlan } from "./applyPlan";
+import { askGateOf, type AskGate } from "./askGate";
 import type { CompiledPlan } from "./compilePlan";
 import { planLocally } from "./localAsk";
+import { withPassages } from "./notePassages";
 import { PlannerError, requestPlanTurn } from "./planClient";
 import { readPlannerScene } from "./readPlannerScene";
 import { runPlanner, type PlannerOutcome } from "./runPlanner";
 
 import { useGraphStore } from "@/entities/brain/store";
 import type { QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
+import { readNoteAt, type FileNodeAt } from "@/entities/query/lib/importedConnector/fileNodes";
+import { IMPORTED_DATASET_PROPERTY } from "@/entities/query/lib/importedConnector/datasetGraph";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { resolveProducerTargets } from "@/features/scene/derivation/resolveProducerTargets";
 import { errorMessage } from "@/shared/lib/errors";
@@ -28,15 +32,15 @@ export type PlannerOwner = "dialog" | "inline";
 export type PlanAnswer =
   | { status: "loading" }
   | { status: "none" }
-  | { status: "done"; text: string; labels: Record<string, string> }
-  | { status: "failed"; message: string };
+  | { status: "done"; text: string; labels: Record<string, string>; /** Notes whose words it was written from. */ passages: number }
+  | { status: "failed"; message: string; gate?: AskGate };
 
 export type PlannerState =
   | { phase: "idle" }
   | { phase: "planning"; owner: PlannerOwner; prompt: string; status: string }
-  | { phase: "ready"; owner: PlannerOwner; prompt: string; plan: Plan; compiled: CompiledPlan; local?: true }
+  | { phase: "ready"; owner: PlannerOwner; prompt: string; plan: Plan; compiled: CompiledPlan; local?: true; gate?: AskGate }
   | { phase: "applied"; owner: PlannerOwner; prompt: string; plan: Plan; answer: PlanAnswer }
-  | { phase: "error"; owner: PlannerOwner; prompt: string; message: string };
+  | { phase: "error"; owner: PlannerOwner; prompt: string; message: string; gate?: AskGate };
 
 interface PlannerStore {
   state: PlannerState;
@@ -79,6 +83,16 @@ const drawnNodesAndLinks = (queryIds: readonly string[]): { nodes: AnswerNode[];
   return { nodes, links };
 };
 
+/** The vault note a node was read from, or null for a node that is no vault note. */
+const noteAt = (id: string): FileNodeAt | null => {
+  const attrs = useGraphStore.getState().brain.graph.getNodeAttributes(id);
+  const properties = (attrs?.properties ?? {}) as Record<string, unknown>;
+  const datasetId = properties[IMPORTED_DATASET_PROPERTY];
+  const path = properties.path;
+  if (typeof datasetId !== "string" || typeof path !== "string" || !/\.md$/i.test(path)) return null;
+  return { datasetId, path };
+};
+
 export const usePlannerStore = create<PlannerStore>((set, get) => ({
   state: { phase: "idle" },
 
@@ -94,6 +108,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
       const { scene, compileContext } = readPlannerScene(context);
       let outcome: PlannerOutcome;
       let local = false;
+      let gate: AskGate | undefined;
       try {
         outcome = await runPlanner(
           trimmed,
@@ -111,25 +126,30 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
         // Only when the server cannot plan (no model key, not signed in, offline: the request itself
         // failed, which is what carries a cause), so Pro always gets the model.
         if (!(error instanceof PlannerError) || error.cause === undefined || controller.signal.aborted) throw error;
+        gate = askGateOf(error);
         if (current()) set({ state: { phase: "planning", owner, prompt: trimmed, status: "Planning on this device" } });
-        const asked = await planLocally(trimmed, compileContext, { sceneRoute: context.sceneRoute });
+        const asked = await planLocally(trimmed, compileContext, {
+          sceneRoute: context.sceneRoute,
+          // At a gate the person is waiting to hear about it: word rules alone, no model to load first.
+          ...(gate ? { embed: null } : {}),
+        });
         if (!current()) return;
         if (!asked) {
           throw new PlannerError(
-            `${error.message} Asking in plain words is Pro. On this device you can ask "how is A connected to B" or "what is around A".`,
-            { cause: error }
+            `${error.message} On this device you can ask "how is A connected to B" or "what is around A".`,
+            { cause: error.cause }
           );
         }
-        if ("message" in asked) throw new PlannerError(asked.message, { cause: error });
+        if ("message" in asked) throw new PlannerError(asked.message, { cause: error.cause });
         outcome = asked.outcome;
         local = true;
       }
-      if (current()) set({ state: { phase: "ready", owner, prompt: trimmed, ...outcome, ...(local ? { local: true as const } : {}) } });
+      if (current()) set({ state: { phase: "ready", owner, prompt: trimmed, ...outcome, ...(local ? { local: true as const, gate } : {}) } });
     } catch (error) {
       if (!current() || controller.signal.aborted) return;
       const message = error instanceof PlannerError ? error.message : "Could not make a plan right now.";
       if (!(error instanceof PlannerError)) console.error("Query planner failed", error);
-      set({ state: { phase: "error", owner, prompt: trimmed, message } });
+      set({ state: { phase: "error", owner, prompt: trimmed, message, gate: askGateOf(error) } });
     } finally {
       if (current()) inFlight = null;
     }
@@ -162,13 +182,16 @@ export const usePlannerStore = create<PlannerStore>((set, get) => ({
         set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "none" } } });
         return applied;
       }
-      const { text } = await requestAnswer({ question: prompt, nodes, links }, controller.signal);
+      const told = await withPassages(prompt, nodes, noteAt, readNoteAt);
+      if (!current()) return applied;
+      const { text } = await requestAnswer({ question: prompt, nodes: told, links }, controller.signal);
+      const passages = told.filter((node) => node.text !== undefined).length;
       const labels = Object.fromEntries(nodes.map((node) => [node.id, node.label]));
-      if (current()) set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "done", text, labels } } });
+      if (current()) set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "done", text, labels, passages } } });
     } catch (error) {
       if (!current() || controller.signal.aborted) return applied;
       const message = error instanceof AnswerError ? error.message : "Could not write an answer right now.";
-      set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "failed", message } } });
+      set({ state: { phase: "applied", owner, prompt, plan, answer: { status: "failed", message, gate: askGateOf(error) } } });
     } finally {
       if (current()) inFlight = null;
     }

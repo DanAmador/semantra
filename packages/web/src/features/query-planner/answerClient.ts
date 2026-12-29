@@ -1,6 +1,6 @@
 import { AnswerResponseSchema, type AnswerRequest, type AnswerResponse } from "@semantra/core/api";
 
-import { authedFetch } from "@/shared/api/authedFetch";
+import { askFetch } from "./askFetch";
 
 /** An answer failure, already in plain words the card can show as it is. */
 export class AnswerError extends Error {
@@ -14,7 +14,7 @@ export class AnswerError extends Error {
 export const requestAnswer = async (request: AnswerRequest, signal?: AbortSignal): Promise<AnswerResponse> => {
   let body: unknown;
   try {
-    body = await authedFetch<unknown>("/query/answer", { method: "POST", body: JSON.stringify(request), signal });
+    body = await askFetch<unknown>("/query/answer", { method: "POST", body: JSON.stringify(request), signal });
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error instanceof TypeError) throw new AnswerError("Could not reach the server.", { cause: error });

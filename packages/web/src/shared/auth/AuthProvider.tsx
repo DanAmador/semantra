@@ -1,7 +1,7 @@
 import { useLocalStorage } from "@uidotdev/usehooks";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import { setAuthHeaderProvider } from "@/shared/api/apiClient";
+import { setAccessTokenProvider, setAuthHeaderProvider } from "@/shared/api/apiClient";
 import { toAuthSession } from "@/shared/auth/accountSession";
 import { getAuthHeaders } from "@/shared/auth/authHeaders";
 import {
@@ -184,7 +184,12 @@ const useSupabaseAuth = (enabled: boolean) => {
           setSession((prev) => (sameIdentity(prev, nextSession) ? prev : nextSession));
           setLoading(false);
         });
-        unsubscribe = () => data.subscription.unsubscribe();
+        // Asked of the client each time, which renews a token that has run out.
+        setAccessTokenProvider(async () => (await client.auth.getSession()).data.session?.access_token ?? null);
+        unsubscribe = () => {
+          data.subscription.unsubscribe();
+          setAccessTokenProvider(null);
+        };
       })
       .catch(() => {
         // The client's code did not load (offline, a stale deploy): nobody can be shown signed in.

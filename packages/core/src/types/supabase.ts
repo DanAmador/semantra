@@ -312,9 +312,26 @@ export interface Database {
         };
         Relationships: [];
       };
+      ask_usage: {
+        Row: { user_id: string; month: string; questions: number; calls: number };
+        Insert: { user_id: string; month: string; questions?: number; calls?: number };
+        Update: { questions?: number; calls?: number };
+        Relationships: [];
+      };
+      pro_interest: {
+        Row: { user_id: string; asked_at: string };
+        Insert: { user_id: string; asked_at?: string };
+        Update: { asked_at?: string };
+        Relationships: [];
+      };
     };
     Views: Record<never, never>;
     Functions: {
+      ask_take: {
+        Args: { p_user: string; p_question: boolean; p_question_limit: number; p_call_limit: number };
+        Returns: string;
+      };
+      ask_give_back: { Args: { p_user: string }; Returns: undefined };
       // Finds non-deleted packs whose current version's serialized_ontology contains a class with the given URI.
       search_packs_by_class: {
         Args: { class_uri: string };
