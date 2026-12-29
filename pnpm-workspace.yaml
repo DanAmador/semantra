@@ -5,6 +5,16 @@ allowBuilds:
   esbuild: true
   msw: true
   unrs-resolver: true
+  # No build of ours needs these scripts. Said out loud, because pnpm 11 and later stop on a script nobody ruled on.
+  classic-level: false
+  edgedriver: false
+  geckodriver: false
+  onnxruntime-node: false
+  protobufjs: false
+
+# Obsidian's store installs with a pnpm that refuses packages less than a day old, and then its build fails (0.1.4).
+# With the same limit here, such a package cannot get into the lock file.
+minimumReleaseAge: 1440
 
 onlyBuiltDependencies:
   - supabase
