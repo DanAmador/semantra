@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { sendRequest } from "./network";
+import { sendRequest, sendRequestsThrough } from "./network";
 
 let server: Server | null = null;
 afterEach(() => {
@@ -26,6 +26,14 @@ describe("sendRequest", () => {
     await reached;
     stop.abort();
     await expect(answer).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("goes the host's way while there is a host with one, and the page's again after", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response("the page")));
+    sendRequestsThrough({ request: () => Promise.resolve(new Response("the host")) });
+    expect(await (await sendRequest("https://example.org/")).text()).toBe("the host");
+    sendRequestsThrough({});
+    expect(await (await sendRequest("https://example.org/")).text()).toBe("the page");
   });
 
   it("goes through a fetch that was replaced after the app loaded", async () => {

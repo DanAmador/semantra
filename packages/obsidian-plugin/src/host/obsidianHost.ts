@@ -19,6 +19,7 @@ import { canReadDrag, dragSummary, draggableOf, dragSupport, itemsFromDraggable,
 import { readIndexSnapshot, type ObsidianRuntime } from "./indexSnapshot";
 import { readLinkPassage } from "./linkPassage";
 import { createNoteTexts } from "./noteTexts";
+import { obsidianRequest } from "./obsidianRequest";
 
 /**
  * Where a note opens in the main area without lying over the graph (spec R11, tickets 231 and
@@ -236,6 +237,7 @@ export const createObsidianHost = (
     drops,
     onCommand: (...args) => commands.onCommand(...args),
     preferredLayout: "thin",
+    request: obsidianRequest((param) => runtime.requestUrl(param)),
     // This vault's own Layouts and settings; what an older Semantra kept for all vaults is taken over once.
     storage: createVaultStorage(
       { load: (key) => app.loadLocalStorage(key) as unknown, save: (key, value) => app.saveLocalStorage(key, value) },

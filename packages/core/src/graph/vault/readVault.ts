@@ -1,7 +1,7 @@
 import { assembleVault, latestByPath, noteNode, topFolder, type AssembledNote } from "./assembleVault";
 import { isBlockerKey, parseNote, propertyLink, type PropertyLinkKeys, type ParsedNote } from "./noteFields";
 import { blockerRefs, blockOf, indexVault, noteRefs, resolveRef, type NoteRef } from "./noteLinks";
-import { BOOKMARKS_FILE, readBookmarksInto } from "./readBookmarks";
+import { bookmarksFileOf, readBookmarksInto } from "./readBookmarks";
 import { readCanvases } from "./readCanvas";
 import type { VaultBundle, VaultEntry, VaultFile, VaultRelation } from "./vaultBundle";
 
@@ -43,7 +43,7 @@ const fileNodes = (entries: readonly VaultEntry[], held: ReadonlySet<string>): A
 
 /**
  * A vault of markdown as one bundle: a node per note, per folder and per tag, per Canvas file and per
- * Canvas card, per file that is not a note (the `entries`), per bookmark group (`.obsidian/bookmarks.json`), and a link per resolved ref. Pure, so the web's folder walk feeds it; the Obsidian plugin feeds
+ * Canvas card, per file that is not a note (the `entries`), per bookmark group (`readBookmarks.ts`), and a link per resolved ref. Pure, so the web's folder walk feeds it; the Obsidian plugin feeds
  * `readObsidianIndex` instead, which ends in the same `assembleVault`. Dangling refs are dropped,
  * never minted as nodes. A path given twice is read once, from the LAST file with it.
  */
@@ -100,10 +100,10 @@ export const readVault = (name: string, files: readonly VaultFile[], entries: re
     new Set(notes.map(({ file }) => file.path)),
     skipped,
   );
-  const bookmarks = latestByPath(files, /^\.obsidian\/bookmarks\.json$/).get(BOOKMARKS_FILE);
+  const bookmarks = bookmarksFileOf(files);
   const held = [...notes.map(({ file }) => file.path), ...(canvases.files ?? []).map(({ node }) => node.path)];
   const plain = fileNodes(entries, new Set(held));
-  const more = readBookmarksInto(bookmarks?.text, held, skipped, canvases);
+  const more = readBookmarksInto(bookmarks?.text, held, skipped, canvases, bookmarks?.path);
   const bundle = assembleVault(name, assembled, skipped, plain.length > 0 ? { ...more, files: [...(more.files ?? []), ...plain] } : more);
   if (plain.length > 0) bundle.vault.files = plain.length;
   return bundle;

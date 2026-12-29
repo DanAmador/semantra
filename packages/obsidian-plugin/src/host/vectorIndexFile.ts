@@ -20,8 +20,8 @@ import type { HostVectorChange, HostVectorClaim, HostVectorIndex, HostVectorRead
  * marker, which the CLI reads and writes too. The rules are core's `indexStore.ts`, the same module the CLI calls; what
  * this file adds is what only the app inside Obsidian needs:
  *
- * - the fs and the process are HANDED IN (`env`), so a test can use a temp folder, and `main.js` holds one
- *   `require("fs")` in `nodeIndexEnv.ts` and nowhere else;
+ * - the files and the process are HANDED IN (`env`), so a test can use a temp folder; the plugin hands in Obsidian's
+ *   own vault adapter (`vaultIndexEnv.ts`);
  * - the parsed file is kept and parsed again only when its size or modification time moved, so a vault snapshot after
  *   every edit costs a stat, not a parse;
  * - a poll of the two files' sizes and times (every 3 seconds, only while something listens) that tells the app when
@@ -35,7 +35,7 @@ import type { HostVectorChange, HostVectorClaim, HostVectorIndex, HostVectorRead
 export const POLL_MS = 3000;
 
 export interface VectorIndexFileOptions {
-  /** The vault's folder on disk: `adapter.getBasePath()`. */
+  /** The vault's root in the paths `env.fs` takes: empty for Obsidian's adapter, a folder on disk in the tests. */
   root: string;
   env: IndexEnv;
   /**
@@ -46,7 +46,7 @@ export interface VectorIndexFileOptions {
   writer: string;
   /** Whether the index may be read and written now. Absent: always (the local edition). */
   enabled?: () => boolean;
-  /** Joins path parts as the platform does. Absent: `/`, which Node's fs takes on every platform. */
+  /** Joins path parts as the platform does. Absent: `/`. */
   join?: (...parts: string[]) => string;
   pollMs?: number;
   /** Runs `tick` every `ms` and returns how to stop. Absent: `setInterval`. Tests hand in their own, and wait on the promise `tick` gives. */

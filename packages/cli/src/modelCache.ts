@@ -70,7 +70,7 @@ export const hubFileCache = (root: string): FileCache => ({
     }
     // Written beside the file and renamed in, so a download that stops half way leaves no half file to be read.
     await fsp.mkdir(dirname(file), { recursive: true });
-    // No `process` here: the embed worker hides it from the model library (`hideProcess.ts`).
+    // No `process` here: the build takes it out of the embed worker (`esbuild.config.mjs`).
     const part = `${file}.${randomBytes(4).toString("hex")}.part`;
     await fsp.writeFile(part, Buffer.concat(chunks));
     await fsp.rename(part, file);

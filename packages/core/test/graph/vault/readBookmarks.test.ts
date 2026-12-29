@@ -57,6 +57,15 @@ describe("readBookmarks (plugin spec §12)", () => {
     expect(fromIndex.nodes.filter((node) => node.kind === "bookmark_group")).toEqual(fromText.nodes.filter((node) => node.kind === "bookmark_group"));
   });
 
+  it("reads them whatever the settings folder is named, and of two folders the one changed last", () => {
+    const files = [file("a.md", "# A"), file("f/b.md", "# B")];
+    const only = (path: string) => JSON.stringify({ items: [{ type: "file", path }] });
+    const old = { ...file(".obsidian/bookmarks.json", only("a.md")), modified: 1 };
+    const used = { ...file(".obsidian-mac/bookmarks.json", only("f/b.md")), modified: 2 };
+    const bookmarked = readVault("V", [...files, used, old]).links.filter((link) => link.relation === "bookmarked");
+    expect(bookmarked).toEqual([{ source: "bookmarks:", target: "f/b.md", relation: "bookmarked" }]);
+  });
+
   it("makes no node and no link for a bookmark of nothing the vault holds, and no empty Bookmarks node", () => {
     const read = readBookmarks(JSON.stringify({ items: [{ type: "file", path: "gone.md" }, { type: "search", query: "x" }, { type: "group", title: "G", items: [] }] }), {
       notes: new Set(),
@@ -89,7 +98,7 @@ describe("readBookmarks (plugin spec §12)", () => {
     const fromText = readVault("V", [...files, file(".obsidian/bookmarks.json", "{nope")]);
     const fromIndex = readObsidianIndex({ ...fakeIndexSnapshot("V", files), bookmarks: "{nope" });
     expect(fromText.vault.skipped).toEqual([".obsidian/bookmarks.json"]);
-    expect(fromIndex.vault.skipped).toEqual([".obsidian/bookmarks.json"]);
+    expect(fromIndex.vault.skipped).toEqual(["bookmarks.json"]);
     expect(fromText.nodes.map((node) => node.path)).toEqual(["a.md"]);
     expect(fromIndex.nodes).toEqual(fromText.nodes);
   });

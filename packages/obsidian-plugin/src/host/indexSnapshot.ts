@@ -1,6 +1,6 @@
 // packages/obsidian-plugin/src/host/indexSnapshot.ts
 import type { IndexedCanvas, IndexedNote, IndexedRef, VaultIndexSnapshot } from "@semantra/core";
-import type { App, CachedMetadata, TFile } from "obsidian";
+import type { App, CachedMetadata, RequestUrlParam, RequestUrlResponse, TFile } from "obsidian";
 
 /**
  * The few functions of Obsidian's runtime the adapter calls, handed in by `main.ts`. The `obsidian`
@@ -17,6 +17,10 @@ export interface ObsidianRuntime {
   normalizePath(path: string): string;
   /** Open an address in the system browser (only https: links the app hands out). */
   openUrl(url: string): void;
+  /** Obsidian's own network request. */
+  requestUrl(param: RequestUrlParam): Promise<RequestUrlResponse>;
+  /** `FileSystemAdapter.readLocalFile`: a file by its full path, not in the line Obsidian's other reads wait in. */
+  readLocalFile(path: string): Promise<ArrayBuffer>;
 }
 
 /** The parts of Obsidian's `App` a snapshot reads. */

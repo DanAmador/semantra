@@ -1,4 +1,4 @@
-import { BOOKMARKS_FILE, OBSIDIAN_FOLDER, skipsFolder } from "@semantra/core";
+import { BOOKMARKS_NAME, isBookmarksPath, skipsFolder } from "@semantra/core";
 
 import { fillMessage } from "@/features/datasets/drawer/datasetsCopy";
 import { gitignoreOf } from "@/features/obsidian-connector/gitignore";
@@ -65,9 +65,6 @@ interface Walked {
   ignored: number;
 }
 
-/** The one thing read from a folder the rules skip: Obsidian's bookmarks, in `.obsidian`. */
-const BOOKMARKS_NAME = BOOKMARKS_FILE.split("/").at(-1);
-
 /**
  * Walks the entries of a directory below the dropped root, recording each file with the path `<root>/<path below
  * it>`. `File.webkitRelativePath` is read-only, so the paths are kept in a map that `readPickedFiles` is given a
@@ -87,7 +84,8 @@ const walk = async (
   if (entry.isDirectory) {
     let onlyBookmarks = false;
     if (skipsFolder(entry.name)) {
-      if (path !== OBSIDIAN_FOLDER) return;
+      // The one thing read from a folder the rules skip: Obsidian's bookmarks.
+      if (!isBookmarksPath(`${path}/${BOOKMARKS_NAME}`)) return;
       onlyBookmarks = true;
     } else if (into.ignores(path, true)) {
       into.ignored++;
@@ -97,12 +95,13 @@ const walk = async (
       const children = await entriesOf(entry as FileSystemDirectoryEntry);
       await Promise.all(children.map((child) => walk(child, `${path}/${child.name}`, root, into, onlyBookmarks)));
     } catch {
-      into.unreadable.push(`${path}/`);
+      // Bookmarks are optional: a hidden folder that will not list is not a miss to report.
+      if (!onlyBookmarks) into.unreadable.push(`${path}/`);
     }
     return;
   }
   // A hidden file is never read, but the root .gitignore and the bookmarks file are.
-  if (entry.name.startsWith(".") && path !== ".gitignore" && path !== BOOKMARKS_FILE) return;
+  if (entry.name.startsWith(".") && path !== ".gitignore" && !isBookmarksPath(path)) return;
   try {
     const file = await new Promise<File>((done, fail) => (entry as FileSystemFileEntry).file(done, fail));
     into.paths.set(file, `${root}/${path}`);

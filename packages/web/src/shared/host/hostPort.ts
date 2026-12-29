@@ -210,6 +210,8 @@ export interface HostPort extends HostVaultSource, HostAuth, HostAssets {
   theme: HostValue<HostTheme>;
   /** Where the app keeps its Layouts and settings: this browser's, or this vault's own. */
   storage: HostStorage;
+  /** The host's way to the network, in the shape of `fetch` (Obsidian's `requestUrl`). Without it, the page's. */
+  request?: typeof fetch;
   /** The Layout the host's pane opens in, when it asks for one. */
   preferredLayout?: "thin";
   /**

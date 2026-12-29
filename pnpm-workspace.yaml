@@ -8,3 +8,9 @@ allowBuilds:
 
 onlyBuiltDependencies:
   - supabase
+
+# Here and not in package.json: pnpm 11 reads them only from this file.
+overrides:
+  "@tanstack/query-core": 5.90.8
+  dockview: ~8.6.1
+  dockview-core: ~8.6.1

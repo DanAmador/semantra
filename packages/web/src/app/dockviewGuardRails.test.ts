@@ -15,9 +15,9 @@ describe("dockview guard rails (spec §1)", () => {
   });
 
   it("pins dockview and dockview-core through the root overrides (R16)", () => {
-    const root = JSON.parse(read("../../../../package.json")) as { pnpm: { overrides: Record<string, string> } };
-    expect(root.pnpm.overrides.dockview).toMatch(/^~8\.6\./);
-    expect(root.pnpm.overrides["dockview-core"]).toMatch(/^~8\.6\./);
+    const overrides = read("../../../../pnpm-workspace.yaml").split(/^overrides:$/m)[1];
+    expect(overrides).toMatch(/^ {2}dockview: ~8\.6\./m);
+    expect(overrides).toMatch(/^ {2}dockview-core: ~8\.6\./m);
   });
 
   it("ships dockview's MIT licence verbatim as a third-party notice", () => {

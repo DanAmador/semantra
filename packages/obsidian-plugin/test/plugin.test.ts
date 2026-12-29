@@ -13,6 +13,7 @@ import type { SemantraSettings } from "../src/host/settings";
 import { PLACEHOLDER_COPY } from "../src/host/singleMount";
 import { SemantraView, type MountApp } from "../src/host/view";
 
+import { folderAdapter } from "./folderAdapter";
 import { allEls, fakeEl, fakeLeaf, MAIN_DOCUMENT, notices, POPOUT_DOCUMENT, type FakeLeaf } from "./obsidianStub";
 
 vi.mock("../src/host/themeProbe", async (importActual) => ({
@@ -34,7 +35,7 @@ interface File {
   children?: unknown;
 }
 
-const runtime: ObsidianRuntime = { getAllTags: () => [], parseLinktext: (link) => ({ path: link, subpath: "" }), isModEvent: () => false, normalizePath: (path) => path, openUrl: vi.fn() };
+const runtime: ObsidianRuntime = { getAllTags: () => [], parseLinktext: (link) => ({ path: link, subpath: "" }), isModEvent: () => false, normalizePath: (path) => path, openUrl: vi.fn(), requestUrl: vi.fn(), readLocalFile: vi.fn(() => Promise.reject(new Error("no disk"))) };
 const flush = () => new Promise<void>((done) => setTimeout(done, 0));
 
 /** An Obsidian that records what the plugin registers and can play it back: events, layout ready, leaves, unload. */
@@ -84,7 +85,7 @@ const fakeObsidian = (options: { basePath?: string | null; data?: unknown } = {}
       getName: () => "V",
       getMarkdownFiles: () => [{ path: "a.md", extension: "md", basename: "a", stat: { mtime: 1, size: 3 } }],
       getFiles: () => [{ path: "a.md", extension: "md", basename: "a", stat: { mtime: 1, size: 3 } }],
-      adapter: { getBasePath: () => options.basePath, exists: async () => false },
+      adapter: { ...folderAdapter(options.basePath ?? "/no-such-vault"), getBasePath: () => options.basePath },
       cachedRead: vi.fn(async () => "# A"),
       getFileByPath: (path: string) => (path === "a.md" ? { path, extension: "md" } : null),
       on: on("vault"),

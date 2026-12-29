@@ -1,7 +1,7 @@
 import { promises as fsp, type Dirent, type Stats } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
-import { BOOKMARKS_FILE, isNoteFile, MAX_DEPTH, MAX_NOTE_BYTES, OBSIDIAN_FOLDER, readVault, skipsFolder, type VaultBundle, type VaultFile } from "@semantra/core";
+import { BOOKMARKS_NAME, CONFIG_FOLDER_FILES, isNoteFile, MAX_DEPTH, MAX_NOTE_BYTES, readVault, skipsFolder, type VaultBundle, type VaultFile } from "@semantra/core";
 
 /**
  * The vault folder, read with `node:fs` the way the browser's handle walk reads it (core's `walkRules`
@@ -11,30 +11,41 @@ import { BOOKMARKS_FILE, isNoteFile, MAX_DEPTH, MAX_NOTE_BYTES, OBSIDIAN_FOLDER,
  * `unreadable` and the walk goes on.
  */
 
+/** Plain character-code order. `localeCompare` would order the same vault differently per machine. */
+const byCharacterCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export interface VaultRead {
   files: VaultFile[];
   /** Paths of files the walk could not read or that are too large, and folders it could not list or went too deep for (those end in a slash). */
   unreadable: string[];
 }
 
+/** The hidden folders right in `folder`; none when it cannot be listed. */
+const hiddenFoldersOf = async (folder: string): Promise<string[]> => {
+  const entries = await fsp.readdir(folder, { withFileTypes: true }).catch((): Dirent[] => []);
+  return entries.filter((entry) => entry.name.startsWith(".") && !entry.isFile()).map((entry) => entry.name).sort(byCharacterCode);
+};
+
+const isFile = async (path: string): Promise<boolean> => (await fsp.stat(path).catch(() => null))?.isFile() ?? false;
+
+/** Whether `folder` holds Obsidian's settings folder, known by its files since its name can be changed. */
+const isVaultRoot = async (folder: string): Promise<boolean> => {
+  for (const name of await hiddenFoldersOf(folder))
+    for (const file of CONFIG_FOLDER_FILES) if (await isFile(join(folder, name, file))) return true;
+  return false;
+};
+
 /**
- * The vault a path belongs to: the nearest folder at or above `start` that holds `.obsidian/`, so a
+ * The vault a path belongs to: the nearest folder at or above `start` that holds Obsidian's settings folder, so a
  * subfolder given to `--vault` does not grow an index of its own. Without one, `start` itself.
  */
 export const findVaultRoot = async (start: string): Promise<string> => {
   const origin = resolve(start);
   for (let folder = origin; ; folder = dirname(folder)) {
-    try {
-      if ((await fsp.stat(join(folder, OBSIDIAN_FOLDER))).isDirectory()) return folder;
-    } catch {
-      // No .obsidian here: look one folder up.
-    }
+    if (await isVaultRoot(folder)) return folder;
     if (dirname(folder) === folder) return origin;
   }
 };
-
-/** Plain character-code order. `localeCompare` would order the same vault differently per machine. */
-const byCharacterCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 const READ_AT_ONCE = 64;
 
@@ -97,8 +108,10 @@ export const readVaultFiles = async (root: string): Promise<VaultRead> => {
   };
   await walk(root, 0, new Set());
   // The one file read out of a dotfolder: Obsidian's bookmarks.
-  const bookmarks = join(root, ...BOOKMARKS_FILE.split("/"));
-  if ((await fsp.stat(bookmarks).catch(() => null))?.isFile()) found.push({ path: BOOKMARKS_FILE, file: bookmarks });
+  for (const name of await hiddenFoldersOf(root)) {
+    const file = join(root, name, BOOKMARKS_NAME);
+    if (await isFile(file)) found.push({ path: `${name}/${BOOKMARKS_NAME}`, file });
+  }
 
   const files: VaultFile[] = [];
   await inBatches(found, READ_AT_ONCE, async ({ path, file }) => {

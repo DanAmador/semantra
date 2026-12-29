@@ -65,7 +65,7 @@ export function createBrainCore<
       const currentVal = graph.getNodeAttribute(id, key);
       if (Object.is(currentVal, value)) return;
 
-      graph.setNodeAttribute(id, key as keyof N, value);
+      graph.setNodeAttribute(id, key, value);
       version += 1;
       if (!PAINT_ATTRIBUTE_KEYS.has(key as string)) {
         topologyVersion += 1;

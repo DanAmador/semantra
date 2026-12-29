@@ -1,7 +1,7 @@
 // Obsidian's store review, run here before a release: `pnpm check:obsidian`.
 // It fails on any finding that is not on the kept list, obsidianCheck.kept.json, where each one says why.
 //   --rule a,b     runs only those rules
-//   --rule css     the stylesheets only (fast): the build runs it
+//   --rule css     the stylesheets only (fast)
 // `--root <dir>` and `--kept <file>` point it at another checkout (the tests do).
 import { spawn } from "node:child_process";
 import { existsSync, globSync, readFileSync } from "node:fs";

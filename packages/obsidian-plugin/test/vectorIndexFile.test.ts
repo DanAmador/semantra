@@ -20,7 +20,7 @@ import {
 // eslint-disable-next-line import/no-unresolved -- packages/web runs these tests and has vitest
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { nodeIndexEnv } from "../src/host/nodeIndexEnv";
+import { vaultIndexEnv, type IndexAdapter } from "../src/host/vaultIndexEnv";
 import { createVectorIndexFile, vaultRoot, type VectorIndexFile, type VectorIndexFileOptions } from "../src/host/vectorIndexFile";
 
 const made: string[] = [];
@@ -33,6 +33,9 @@ afterEach(async () => {
   await Promise.all(made.splice(0).map((dir) => fsp.rm(dir, { recursive: true, force: true })));
   vi.restoreAllMocks();
 });
+
+/** The plugin's own clock and process, over Node's files: these tests hold the index's rules (the adapter's are in vaultIndexEnv.test.ts). */
+const nodeIndexEnv = (): IndexEnv => ({ ...vaultIndexEnv({} as IndexAdapter), fs: fsp });
 
 const DAY = 24 * 60 * 60 * 1000;
 const exists = (path: string) => fsp.stat(path).then(() => true, () => false);

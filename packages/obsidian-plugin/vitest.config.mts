@@ -10,5 +10,5 @@ export default {
       obsidian: new URL("./test/obsidianStub.ts", import.meta.url).pathname,
     },
   },
-  test: { environment: "node", include: ["test/**/*.test.ts"] },
+  test: { environment: "node", setupFiles: ["./test/page.setup.ts"], include: ["test/**/*.test.ts"] },
 };

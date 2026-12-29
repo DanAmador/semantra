@@ -39,11 +39,11 @@ export function createGraphFacade<
       graph.hasEdge(edgeKey) ? (graph.getEdgeAttributes(edgeKey)) : undefined,
     getNodeAttribute: (nodeId, key) =>
       graph.hasNode(nodeId)
-        ? (graph.getNodeAttribute(nodeId, key as keyof N) as N[typeof key])
+        ? graph.getNodeAttribute(nodeId, key)
         : undefined,
     getEdgeAttribute: (edgeKey, key) =>
       graph.hasEdge(edgeKey)
-        ? (graph.getEdgeAttribute(edgeKey, key as keyof L) as L[typeof key])
+        ? graph.getEdgeAttribute(edgeKey, key)
         : undefined,
     setNodeAttribute: (nodeId, key, value) => {
       mutate.updateNodeAttribute(nodeId, key, value);

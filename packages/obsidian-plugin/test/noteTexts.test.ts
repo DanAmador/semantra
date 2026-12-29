@@ -1,10 +1,9 @@
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nodeReadText } from "../src/host/nodeIndexEnv";
 import { createNoteTexts, DISK_READS_AT_ONCE } from "../src/host/noteTexts";
 
 type TFile = Parameters<ReturnType<typeof createNoteTexts>>[0];
@@ -25,7 +24,7 @@ describe("createNoteTexts (ticket 308)", () => {
     await writeFile(join(root, "a.md"), "\uFEFF# Ünïcode\r\nbody");
     const cachedRead = vi.fn();
     const { mtimeMs, size } = await stat(join(root, "a.md"));
-    const read = createNoteTexts({ cachedRead }, nodeReadText(root));
+    const read = createNoteTexts({ cachedRead }, (path) => readFile(join(root, path), "utf8"));
     expect(await read(file("a.md", mtimeMs, size))).toBe("# Ünïcode\r\nbody");
     expect(cachedRead).not.toHaveBeenCalled();
   });
@@ -48,7 +47,7 @@ describe("createNoteTexts (ticket 308)", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const cachedRead = vi.fn(async () => "from Obsidian");
     expect(await createNoteTexts({ cachedRead }, null)(file("a.md"))).toBe("from Obsidian");
-    expect(await createNoteTexts({ cachedRead }, nodeReadText(root))(file("gone.md"))).toBe("from Obsidian");
+    expect(await createNoteTexts({ cachedRead }, (path) => readFile(join(root, path), "utf8"))(file("gone.md"))).toBe("from Obsidian");
   });
 
   it("gives a file neither can read no text, and tries it again next time", async () => {

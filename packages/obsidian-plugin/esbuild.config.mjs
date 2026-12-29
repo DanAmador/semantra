@@ -55,9 +55,9 @@ await build({
   platform: "browser",
   target: "es2022",
   outfile: `${out}main.js`,
-  // `fs` and `os` stay runtime requires (ticket 031): the plugin writes the vault's vector index with Node's fs, both
-  // manifests being desktop only, and `platform: "browser"` would not resolve them. Only `nodeIndexEnv.ts` imports them.
-  external: ["obsidian", "electron", "fs", "os", "@codemirror/*", "@lezer/*"],
+  // `os` stays a runtime require: `vaultIndexEnv.ts` asks it for this computer's name. No file module is here on purpose:
+  // files go through Obsidian's own adapter, and an import of `fs` stops the build.
+  external: ["obsidian", "electron", "os", "@codemirror/*", "@lezer/*"],
   alias: { "@semantra/app": `${app}semantra-app.js` },
   define: {
     __SEMANTRA_EDITION__: JSON.stringify(edition),

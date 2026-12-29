@@ -27,7 +27,7 @@ const limited = (most: number) => {
  *
  * Not `vault.cachedRead` alone: Obsidian reads one file at a time, in one line it shares with its own
  * indexing, so 5,000 notes right after a start took over a minute and the start card stayed on
- * "Reading your vault" (ticket 308). The disk is read directly, many files at once, and a text is kept
+ * "Reading your vault" (ticket 308). The disk is read past that line (Obsidian's `readLocalFile`), many files at once, and a text is kept
  * until Obsidian reports another time or size for its file, so a re-read opens only what changed.
  * `cachedRead` is the fallback: with no disk (`readDisk` null) and for a file the disk would not give.
  * A file neither can read (deleted since it was listed) has no text: it never costs the whole snapshot.

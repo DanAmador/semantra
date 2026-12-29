@@ -68,6 +68,8 @@ const runtime: ObsidianRuntime = {
   isModEvent: () => false,
   normalizePath: (path) => path.replace(/\/+/g, "/"),
   openUrl: () => undefined,
+  requestUrl: () => Promise.reject(new Error("no network")),
+  readLocalFile: () => Promise.reject(new Error("no disk")),
 };
 
 describe("readIndexSnapshot (plugin spec §7)", () => {

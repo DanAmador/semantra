@@ -8,14 +8,15 @@ import { registerEdition } from "./edition";
 import type { ObsidianRuntime } from "./indexSnapshot";
 import { hasItems, itemsOf } from "./items";
 import { linkCheckNotice, linkCompleteness } from "./linkCompleteness";
-import { nodeIndexEnv, nodeReadText } from "./nodeIndexEnv";
 import { createObsidianHost, type ObsidianHost } from "./obsidianHost";
+import { obsidianRequest } from "./obsidianRequest";
 import { readSettings, type SemantraSettings } from "./settings";
 import { openSettingTab, SemantraSettingTab } from "./settingsTab";
 import type { SimilarPins } from "./similarFiles";
 import { createPublicSimilar } from "./similarSetup";
 import { createMountSlot } from "./singleMount";
 import { readObsidianTheme, tryReadTheme } from "./themeProbe";
+import { joinVaultPath, vaultIndexEnv } from "./vaultIndexEnv";
 import { createVectorIndexFile, vaultRoot } from "./vectorIndexFile";
 import { SemantraView, type MountApp } from "./view";
 
@@ -103,18 +104,19 @@ export const installSemantra = async (
   let fetched: () => void = () => undefined;
   const publicSimilar =
     options.edition === "public" && options.similarPins
-      ? createPublicSimilar({ app: plugin.app, pins: options.similarPins, worker: options.similarWorker ?? null, settings, save: (next) => persist(next), onFetched: () => fetched() })
+      ? createPublicSimilar({ app: plugin.app, pins: options.similarPins, worker: options.similarWorker ?? null, request: obsidianRequest((param) => runtime.requestUrl(param)), settings, save: (next) => persist(next), onFetched: () => fetched() })
       : null;
   // The vector index file in the vault (`.semantra/`, tickets 026 and 031) is offered wherever Similar is: the local edition,
   // or the public one built with pins. In the public edition it is gated on the person's answer, so a "no" never makes
   // the folder, and "Remove the downloads" leaves the index (the CLI shares it).
   const hasSimilar = publicSimilar !== null || options.edition !== "public";
   const diskRoot = vaultRoot(plugin.app.vault.adapter);
-  const root = hasSimilar ? diskRoot : null;
-  const vectorIndex = root
+  const vectorIndex = hasSimilar && diskRoot !== null
     ? createVectorIndexFile({
-        root,
-        env: nodeIndexEnv(),
+        // The vault's own root: every path is the vault's, through Obsidian's adapter.
+        root: "",
+        join: joinVaultPath,
+        env: vaultIndexEnv(plugin.app.vault.adapter),
         // The manifest id first: the local and the store edition can both be enabled in one vault (one Obsidian process, one pid),
         // and the first word names the writer's temp files and tells their markers apart in the Similar notice.
         writer: `${plugin.manifest.id} ${plugin.manifest.version}`,
@@ -129,7 +131,7 @@ export const installSemantra = async (
     viewType,
     hoverSource: plugin.manifest.id,
     openSettings: () => openSettingTab(plugin.app, plugin.manifest.id),
-    ...(diskRoot ? { readDisk: nodeReadText(diskRoot) } : {}),
+    ...(diskRoot ? { readDisk: async (path) => new TextDecoder().decode(await runtime.readLocalFile(`${diskRoot}/${path}`)) } : {}),
     // A public build with no pins has no Similar: it must not look for files in its folder, which holds none.
     ...(publicSimilar
       ? {

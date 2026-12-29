@@ -56,6 +56,7 @@ if (files.includes("main.js")) {
   const bytes = Buffer.byteLength(main);
   if (bytes >= MAX_MAIN_BYTES) problems.push(`main.js is ${bytes.toLocaleString("en")} bytes and must stay under ${MAX_MAIN_BYTES.toLocaleString("en")}: node scripts/bundleSize.mjs says what fills it`);
   for (const [text, what] of BANNED) if (main.includes(text)) problems.push(`main.js carries ${what} (${text}): the WASM is fetched at runtime, never bundled`);
+  if (/require\(["'`](?:node:)?fs(?:\/promises)?["'`]\)/.test(main)) problems.push("main.js loads Node's fs: files go through Obsidian's adapter (vaultIndexEnv.ts)");
   if (/service_role|sb_secret_/i.test(main)) problems.push("main.js carries a service key");
   // The public edition is local only (ticket 292): the same list the app's gate reads.
   for (const leak of localOnlyLeaks(main)) problems.push(`main.js is local only, yet carries ${leak}`);

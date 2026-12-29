@@ -1,6 +1,6 @@
 import {
-  OBSIDIAN_FOLDER,
-  BOOKMARKS_FILE,
+  BOOKMARKS_NAME,
+  isBookmarksPath,
   isNoteFile,
   MAX_DEPTH,
   MAX_NOTE_BYTES,
@@ -142,14 +142,14 @@ const readNote = async (path: string, file: File): Promise<VaultFile | null> =>
   file.size > MAX_NOTE_BYTES ? null : { path, text: await file.text(), modified: file.lastModified, size: file.size };
 
 /**
- * The bookmarks file at the vault's root, or `null` when the vault keeps none (or the browser will
- * not hand it over: bookmarks are optional, so a miss is not an error). Read only, like the rest.
- * A file too large is named in `unreadable` by the caller, as a note is.
+ * The bookmarks file in a hidden folder at the vault's root (Obsidian's settings folder, whatever its
+ * name), or `null` when it holds none (or the browser will not hand it over: bookmarks are optional, so
+ * a miss is not an error). Read only, like the rest. A file too large is named in `unreadable` by the
+ * caller, as a note is.
  */
-const readBookmarksFile = async (root: FileSystemDirectoryHandle): Promise<File | null> => {
+const readBookmarksFile = async (folder: FileSystemDirectoryHandle): Promise<File | null> => {
   try {
-    const folder = await root.getDirectoryHandle(OBSIDIAN_FOLDER);
-    return await (await folder.getFileHandle("bookmarks.json")).getFile();
+    return await (await folder.getFileHandle(BOOKMARKS_NAME)).getFile();
   } catch {
     return null;
   }
@@ -175,10 +175,12 @@ export const readVaultFiles = async (handle: FileSystemDirectoryHandle): Promise
   const files: VaultFile[] = [];
   const unreadable: string[] = [];
   const lister = fileLister(await readGitignore(handle));
+  const hidden: FileSystemDirectoryHandle[] = [];
   const walk = async (directory: FileSystemDirectoryHandle, prefix: string, depth: number): Promise<void> => {
     for await (const entry of (directory as unknown as { values: () => AsyncIterable<FileSystemHandle> }).values()) {
       const path = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
       if (entry.kind === "directory") {
+        if (isBookmarksPath(`${path}/${BOOKMARKS_NAME}`)) hidden.push(entry as FileSystemDirectoryHandle);
         if (skipsFolder(entry.name) || lister.ignoresFolder(path)) continue;
         if (depth >= MAX_DEPTH) {
           unreadable.push(`${path}/`);
@@ -210,14 +212,16 @@ export const readVaultFiles = async (handle: FileSystemDirectoryHandle): Promise
     }
   };
   await walk(handle, "", 0);
-  const bookmarks = await readBookmarksFile(handle);
-  if (bookmarks) {
+  for (const folder of hidden) {
+    const bookmarks = await readBookmarksFile(folder);
+    if (!bookmarks) continue;
+    const path = `${folder.name}/${BOOKMARKS_NAME}`;
     try {
-      const note = await readNote(BOOKMARKS_FILE, bookmarks);
+      const note = await readNote(path, bookmarks);
       if (note) files.push(note);
-      else unreadable.push(BOOKMARKS_FILE);
+      else unreadable.push(path);
     } catch {
-      unreadable.push(BOOKMARKS_FILE);
+      unreadable.push(path);
     }
   }
   files.sort((a, b) => byCharacterCode(a.path, b.path));
@@ -270,7 +274,7 @@ export const readPickedFiles = async (
   for (const { file, segments } of located) {
     const fileName = segments.pop()!;
     const path = [...segments, fileName].join("/");
-    if (path !== BOOKMARKS_FILE) {
+    if (!isBookmarksPath(path)) {
       if (leftOut(segments, lister.ignoresFolder)) continue;
       if (!isNoteFile(fileName)) {
         if (!fileName.startsWith(".") && lister.wants(path)) lister.add(path, file, file);

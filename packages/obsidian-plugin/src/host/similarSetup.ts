@@ -2,7 +2,6 @@
 import { Notice, type App } from "obsidian";
 
 import { HOST_EMBED_FILES } from "../../../web/src/entities/query/lib/importedConnector/hostEmbed";
-import { sendRequest } from "../../../web/src/shared/api/network";
 
 import type { SemantraSettings } from "./settings";
 import { SIMILAR_NOTICES } from "./similarCopy";
@@ -22,8 +21,8 @@ export interface SimilarControls {
 
 
 /**
- * Similar for the public edition (ticket 037), wired to Obsidian: the Cache API store, the network's
- * `fetch` (the pins' hosts send CORS headers for this window), the one question as a dialog, and the
+ * Similar for the public edition (ticket 037), wired to Obsidian: the Cache API store, Obsidian's
+ * request, the one question as a dialog, and the
  * answer kept in the plugin's settings. `onFetched` hears a download the person asked for in settings,
  * so an open Semantra pane tries its notes again at once.
  */
@@ -32,16 +31,18 @@ export const createPublicSimilar = (options: {
   pins: SimilarPins;
   /** The Worker bundled in main.js (ticket 294), served by its name the app asks for. */
   worker?: string | null;
+  /** `obsidianRequest`: Obsidian's way to the network. */
+  request: typeof fetch;
   settings: Pick<SemantraSettings, "similar">;
   save: (next: Partial<SemantraSettings>) => Promise<void>;
   onFetched: () => void;
 }): { files: SimilarFiles; controls: SimilarControls } => {
-  const { app, pins, worker, settings, save, onFetched } = options;
+  const { app, pins, worker, request, settings, save, onFetched } = options;
   const files = createSimilarFiles({
     pins,
     bundled: worker ? { [HOST_EMBED_FILES.script]: worker } : {},
     store: cacheStore(caches),
-    fetch: (url) => sendRequest(url, { credentials: "omit", referrerPolicy: "no-referrer" }),
+    fetch: (url) => request(url),
     sha256: sha256Hex,
     mode: {
       get: () => settings.similar,

@@ -91,7 +91,7 @@ const install = async (similar: "ask" | "on" | "off" = "ask") => {
   const settings = { similar };
   const save = vi.fn(async (next: Partial<typeof settings>) => void Object.assign(settings, next));
   const onFetched = vi.fn();
-  const made = createPublicSimilar({ app: untouchedApp(), pins: await pins(), settings, save, onFetched });
+  const made = createPublicSimilar({ app: untouchedApp(), pins: await pins(), request: (...args) => fetch(...args), settings, save, onFetched });
   return { ...made, settings, save, onFetched };
 };
 
@@ -104,8 +104,6 @@ describe("the first use of Similar", () => {
     expect(askToDownloadSimilar).toHaveBeenCalledTimes(1);
     expect(askToDownloadSimilar).toHaveBeenCalledWith(expect.anything(), 1);
     expect(fetchCalls.map((call) => call.url)).toEqual([SCRIPT_URL, WASM_URL]);
-    // Anonymous: no cookies, no referrer to the hosts.
-    expect(fetchCalls.every((call) => call.init?.credentials === "omit" && call.init?.referrerPolicy === "no-referrer")).toBe(true);
     expect(caches.kept(SIMILAR_CACHE)).toEqual([SCRIPT_URL, WASM_URL]);
     expect(save).toHaveBeenCalledTimes(1);
     expect(settings.similar).toBe("on");

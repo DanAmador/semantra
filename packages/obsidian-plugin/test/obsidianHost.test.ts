@@ -44,7 +44,7 @@ const fakeApp = () => {
   const fire = (key: string, ...args: unknown[]) => (handlers[key] ?? []).forEach((handler) => handler(...args));
   return { app, fire, layoutReady };
 };
-const runtime: ObsidianRuntime = { getAllTags: () => [], parseLinktext: (link) => ({ path: link, subpath: "" }), isModEvent: () => false, normalizePath: (path) => path, openUrl: vi.fn() };
+const runtime: ObsidianRuntime = { getAllTags: () => [], parseLinktext: (link) => ({ path: link, subpath: "" }), isModEvent: () => false, normalizePath: (path) => path, openUrl: vi.fn(), requestUrl: vi.fn(), readLocalFile: vi.fn(() => Promise.reject(new Error("no disk"))) };
 
 describe("createObsidianHost (plugin spec §8)", () => {
   beforeEach(() => vi.useFakeTimers());

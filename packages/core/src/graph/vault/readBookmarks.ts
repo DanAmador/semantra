@@ -1,10 +1,9 @@
 // packages/core/src/graph/vault/readBookmarks.ts
 import { foldersOfPaths, type AssembledMore } from "./assembleVault";
-import type { VaultLink, VaultNode } from "./vaultBundle";
-import { OBSIDIAN_FOLDER } from "./walkRules";
+import type { VaultFile, VaultLink, VaultNode } from "./vaultBundle";
 
 /**
- * Obsidian's core Bookmarks (`.obsidian/bookmarks.json`) in the bundle (plugin spec §12): one node
+ * Obsidian's core Bookmarks (`bookmarks.json` in its settings folder) in the bundle (plugin spec §12): one node
  * `bookmarks:` labelled "Bookmarks", a node per bookmark group that holds at least one bookmarked note
  * or folder of the vault, and `bookmarked` from each group (or the Bookmarks node) to what it holds.
  * A heading or block bookmark (a file bookmark with a `subpath`) is kept as a bookmark of its note.
@@ -14,8 +13,22 @@ import { OBSIDIAN_FOLDER } from "./walkRules";
  */
 export const BOOKMARKS_ROOT = "bookmarks:";
 
-/** Where Obsidian keeps the bookmarks, relative to the vault; the one dotfolder file a producer reads. */
-export const BOOKMARKS_FILE = `${OBSIDIAN_FOLDER}/bookmarks.json`;
+/** The file Obsidian keeps the bookmarks in, inside its settings folder; the one dotfolder file a producer reads. */
+export const BOOKMARKS_NAME = "bookmarks.json";
+
+const BOOKMARKS_PATH = /^\.[^/]+\/bookmarks\.json$/;
+
+/** Whether a vault-relative path is the bookmarks file: in a hidden folder at the root, whatever that folder is named. */
+export const isBookmarksPath = (path: string): boolean => BOOKMARKS_PATH.test(path);
+
+/**
+ * The bookmarks file among a vault's files. A vault can have two settings folders (one for the desktop,
+ * one for the phone): the one changed last is the one in use, and of two alike the first by name.
+ */
+export const bookmarksFileOf = (files: readonly VaultFile[]): VaultFile | undefined =>
+  files
+    .filter((file) => isBookmarksPath(file.path))
+    .sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0) || (a.path < b.path ? -1 : 1))[0];
 
 interface BookmarkItem {
   type?: unknown;
@@ -72,20 +85,21 @@ export const readBookmarks = (
  * The bookmarks file a producer holds, as what `assembleVault` takes beyond notes, to join Canvas's.
  * `notes` are the paths of everything the bundle has as a file node (readable notes, readable Canvas
  * files); the folders are those the bundle makes. A file that is not JSON is named in `skipped`, as
- * an unreadable note is, and read no further. No file, no change.
+ * an unreadable note is, by its `path`, and read no further. No file, no change.
  */
 export const readBookmarksInto = (
   text: string | undefined,
   notes: readonly string[],
   skipped: string[],
   more: AssembledMore,
+  path: string = BOOKMARKS_NAME,
 ): AssembledMore => {
   if (text === undefined) return more;
   try {
     const read = readBookmarks(text, { notes: new Set(notes), folders: foldersOfPaths(notes) });
     return { ...more, nodes: [...(more.nodes ?? []), ...read.nodes], links: [...(more.links ?? []), ...read.links] };
   } catch {
-    skipped.push(BOOKMARKS_FILE);
+    skipped.push(path);
     return more;
   }
 };

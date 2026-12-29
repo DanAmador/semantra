@@ -651,10 +651,17 @@ document.addEventListener("pointerover", ({ target }) => {
 });
 document.addEventListener("pointerdown", dropLabel, true);
 
+/** Obsidian sends these outside the page; here the page's own fetch does, so a check that records fetch sees them. */
+const requestUrl = async ({ url, method, headers, body }) => {
+  const answer = await window.fetch(url, { method, headers, body });
+  return { status: answer.status, headers: Object.fromEntries(answer.headers), arrayBuffer: await answer.arrayBuffer() };
+};
+/** Its static `readLocalFile` is asked for only on a vault with a folder on disk, which this one is not. */
+class FileSystemAdapter {}
+
 const modules = {
-  obsidian: { addIcon, ItemView, Keymap, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, getAllTags: allTags, normalizePath: (path) => path.replace(/^\/+|\/+$/g, ""), parseLinktext },
-  // The plugin asks for these at load and uses them only on a vault with a folder on disk.
-  fs: { promises: {} },
+  obsidian: { addIcon, FileSystemAdapter, ItemView, Keymap, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, getAllTags: allTags, normalizePath: (path) => path.replace(/^\/+|\/+$/g, ""), parseLinktext, requestUrl },
+  // The plugin asks for this at load and uses it only on a vault with a folder on disk.
   os: { hostname: () => "browser" },
 };
 const module = { exports: {} };

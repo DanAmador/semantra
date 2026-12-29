@@ -1,7 +1,7 @@
 // packages/obsidian-plugin/src/bundled/main.ts
  
 import { mountSemantra } from "@semantra/app";
-import { getAllTags, Keymap, normalizePath, Notice, Platform, parseLinktext, Plugin } from "obsidian";
+import { FileSystemAdapter, getAllTags, Keymap, normalizePath, Notice, Platform, parseLinktext, Plugin, requestUrl } from "obsidian";
 
 import { installSemantra } from "../host/plugin";
 
@@ -21,6 +21,8 @@ export default class SemantraPlugin extends Plugin {
           isModEvent: (event) => Keymap.isModEvent(event),
           // Obsidian hands a _blank window to the system browser (unverified here; the owner checks it at Task 34).
           openUrl: (url) => void window.open(url, "_blank"),
+          requestUrl: (param) => requestUrl(param),
+          readLocalFile: (path) => FileSystemAdapter.readLocalFile(path),
           apple: Platform.isMacOS || Platform.isIosApp,
         },
         mountSemantra,

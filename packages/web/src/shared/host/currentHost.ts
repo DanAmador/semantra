@@ -5,6 +5,8 @@ import { browserHost } from "./browserHost";
 import type { HostPort, HostValue } from "./hostPort";
 import { moveStorageTo } from "./hostStorage";
 
+import { sendRequestsThrough } from "@/shared/api/network";
+
 /**
  * Every host set and not yet undone, newest last. The app's host is the newest one, the browser
  * when there is none. An undo takes out its own entry wherever it sits, so two mounts that overlap
@@ -21,11 +23,13 @@ export const setHost = (host: HostPort): (() => void) => {
   stack.push(entry);
   current = host;
   moveStorageTo(host);
+  sendRequestsThrough(host);
   return () => {
     const at = stack.indexOf(entry);
     if (at === -1) return;
     stack.splice(at, 1);
     current = stack.at(-1)?.host ?? browserHost;
+    sendRequestsThrough(current);
     // The plugin has no browser storage to go back to: a save that lands after the unmount is still the vault's.
     if (stack.length > 0 || !__SEMANTRA_EMBEDDED__) moveStorageTo(current);
   };

@@ -27,7 +27,7 @@ import {
  * The index file's rules with IO (ticket 026, built once for both writers in 031): `<vault>/.semantra/vectors-<id>.json`
  * and its advisory marker `indexing-<id>.json`. The module only calls the {@link IndexFs} it is handed, so it stays pure
  * and has no IO of its own: the CLI hands it `node:fs` (`packages/cli/src/indexFile.ts`), the Obsidian plugin
- * hands it Node's `fs` under the vault (`packages/obsidian-plugin/src/host/vectorIndexFile.ts`). One copy of rules that
+ * hands it Obsidian's vault adapter (`packages/obsidian-plugin/src/host/vaultIndexEnv.ts`). One copy of rules that
  * were hard to get right (a torn file, a rename that a scanner refuses, two writers, a marker that went stale).
  *
  * There is no lock. A save reads the file fresh, adds only what this writer made or touched, replaces the file by

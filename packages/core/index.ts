@@ -232,13 +232,13 @@ export { readVault } from "./src/graph/vault/readVault";
 // The same bundle from Obsidian's own index, which the Obsidian plugin hands the app as a snapshot (plugin spec §7)
 export { readObsidianIndex } from "./src/graph/vault/readObsidianIndex";
 // Where Obsidian keeps its bookmarks, the one dotfolder file a producer reads (plugin spec §12)
-export { BOOKMARKS_FILE } from "./src/graph/vault/readBookmarks";
+export { BOOKMARKS_NAME, isBookmarksPath } from "./src/graph/vault/readBookmarks";
 export type { IndexedCanvas, IndexedNote, IndexedRef, VaultIndexSnapshot } from "./src/graph/vault/vaultIndex";
 // One note's fields, label, kind and body: what the vault embedding reads instead of the raw file
 export { parseNote } from "./src/graph/vault/noteFields";
 export type { ParsedNote } from "./src/graph/vault/noteFields";
 // What a vault walk reads and leaves, shared by every reader of a folder (the browser, the CLI)
-export { isNoteFile, MAX_DEPTH, MAX_NOTE_BYTES, OBSIDIAN_FOLDER, SKIPPED_FOLDERS, skipsFolder } from "./src/graph/vault/walkRules";
+export { CONFIG_FOLDER_FILES, isNoteFile, MAX_DEPTH, MAX_NOTE_BYTES, SKIPPED_FOLDERS, skipsFolder } from "./src/graph/vault/walkRules";
 // The vector index (CONTEXT.md): what a note is embedded as, the one file the plugin and the CLI share, and how a search scores it
 export {
   decodeInt8,

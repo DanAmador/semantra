@@ -92,6 +92,13 @@ describe("findVaultRoot", () => {
     expect(await findVaultRoot(root)).toBe(root);
   });
 
+  it("knows a settings folder that was renamed, and is not taken in by another program's hidden folder", async () => {
+    const root = join(await tempDir(), "renamed");
+    await write(root, ".settings/core-plugins.json", "{}");
+    await write(root, "notes/.tool/config.json", "{}");
+    expect(await findVaultRoot(join(root, "notes"))).toBe(root);
+  });
+
   it("is the folder itself when no folder above holds .obsidian", async () => {
     const plain = join(await tempDir(), "notes");
     await write(plain, "a.md", "# A\n");

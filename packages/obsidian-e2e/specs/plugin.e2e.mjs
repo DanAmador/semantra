@@ -384,7 +384,8 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
   });
 
   it("sends typed words to Wikidata only when its row is picked", async () => {
-    // Every request the window makes is recorded: fetch as it is called, everything else as the browser logs it.
+    // Every request the window makes is recorded: fetch and Obsidian's own requestUrl as they are called, everything
+    // else as the browser logs it. requestUrl hands its request to Obsidian's main process, so it is seen on the way there.
     await browser.execute(() => {
       window.semantraSent = [];
       const send = window.fetch;
@@ -392,6 +393,16 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
         window.semantraSent.push(String(input?.url ?? input));
         return send.call(window, input, init);
       };
+      const ipc = window.electron?.ipcRenderer;
+      if (!ipc) return;
+      for (const name of ["send", "invoke"]) {
+        const pass = ipc[name];
+        ipc[name] = (channel, ...args) => {
+          const url = args.map((arg) => arg?.url).find((one) => typeof one === "string");
+          if (url) window.semantraSent.push(url);
+          return pass.call(ipc, channel, ...args);
+        };
+      }
     });
     const toWikimedia = () =>
       browser.execute(() => {

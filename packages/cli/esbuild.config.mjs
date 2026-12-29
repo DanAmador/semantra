@@ -43,6 +43,9 @@ await build({
 await build({
   ...common,
   entryPoints: { "embed.worker": here("./src/embed.worker.ts") },
+  // Node's `process` sends transformers.js down its Node path (onnxruntime-node, which is not in this bundle and
+  // whose vectors are only 0.99 cosine to the plugin's). Without it the library takes the browser path the plugin runs.
+  define: { ...common.define, process: "undefined", "globalThis.process": "undefined" },
   outdir: out,
   outExtension: { ".js": ".mjs" },
   // The library is minified in its own dist; this keeps the worker's own code readable and the file smaller.

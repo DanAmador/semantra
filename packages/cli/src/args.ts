@@ -1,4 +1,4 @@
-import { OBSIDIAN_FOLDER, type VaultRelation } from "@semantra/core";
+import type { VaultRelation } from "@semantra/core";
 
 /**
  * The command line: `semantra search "<query>"`, `index`, `related "<note>"`, `links "<note>"` and
@@ -201,7 +201,7 @@ Naming a note (related, links)
   several exits 2 and lists up to 10 candidates on stderr and, in JSON, as { "error", "candidates" }.
 
 Options
-  --vault <path>  The vault folder. A subfolder walks up to the nearest folder that holds ${OBSIDIAN_FOLDER}.
+  --vault <path>  The vault folder. A subfolder walks up to the nearest folder that holds Obsidian's settings folder.
                   Default: the current folder, the same way.
   --limit N       The most hits to return, best first. Default ${DEFAULT_LIMIT}. (search, related)
   --relation R    links only: keep this relation. Repeat the flag, or separate with commas.

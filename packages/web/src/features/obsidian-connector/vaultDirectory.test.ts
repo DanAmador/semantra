@@ -90,6 +90,11 @@ describe("readVaultFiles", () => {
     expect(read.unreadable).toEqual([]);
   });
 
+  it("reads the bookmarks from a settings folder of another name", async () => {
+    const read = await readVaultFiles(handleOf({ name: "V", children: [{ name: ".settings", children: [{ name: "bookmarks.json", text: "{}" }, { name: "notes.md", text: "x" }] }] }));
+    expect(read.files.map((file) => file.path)).toEqual([".settings/bookmarks.json"]);
+  });
+
   it("reads no bookmarks from a vault without .obsidian, or without bookmarks.json, and says nothing of it", async () => {
     const none = await readVaultFiles(handleOf({ name: "V", children: [{ name: "a.md", text: "# A" }] }));
     const noFile = await readVaultFiles(handleOf({ name: "V", children: [{ name: ".obsidian", children: [{ name: "app.json", text: "{}" }] }] }));
