@@ -392,7 +392,16 @@ export const findRoutes = (
   from: readonly number[],
   to: readonly number[],
   rules: RankRules = {},
-  { limit = 1, maxLinks = ROUTE_LINKS }: { limit?: number; maxLinks?: number } = {}
+  {
+    limit = 1,
+    maxLinks = ROUTE_LINKS,
+    endCost = () => 0,
+  }: {
+    limit?: number;
+    maxLinks?: number;
+    /** With several nodes at an end: how much worse it is to start or stop at this one, where a plain link costs about 1. */
+    endCost?: (node: number) => number;
+  } = {}
 ): Route[] => {
   const ends = [...from, ...to];
   const rule = knownRuleFor(graph, ends, rules);
@@ -405,10 +414,12 @@ export const findRoutes = (
 
   const search = (): Route | null => {
     interface Reached { cost: number; links: number; came: { node: number; step: Step } | null }
-    const best = new Map<number, Reached>(from.map((node) => [node, { cost: 0, links: 0, came: null }]));
     // Costs are small, so nodes wait in buckets by cost: no heap needed.
     const SCALE = 4;
-    const buckets: number[][] = [[...from]];
+    const startsAt = from.map((node) => [node, Math.round(SCALE * endCost(node))] as const);
+    const best = new Map<number, Reached>(startsAt.map(([node, cost]) => [node, { cost, links: 0, came: null }]));
+    const buckets: number[][] = [];
+    for (const [node, cost] of startsAt) (buckets[cost] ??= []).push(node);
     const settled = new Set<number>();
     for (let at = 0; at < buckets.length; at += 1) {
       const waiting = buckets[at] ?? [];
@@ -433,7 +444,7 @@ export const findRoutes = (
           if (isEnd && usedDirect.has(`${node} ${step.other}`)) continue;
           const links = isEnd ? 0 : degree(step.other);
           if (!rule && links >= HUB_LINKS) continue;
-          const cost = reached.cost + SCALE + (isEnd ? 0 : Math.round(Math.log2(1 + links)));
+          const cost = reached.cost + SCALE + (isEnd ? Math.round(SCALE * endCost(step.other)) : Math.round(Math.log2(1 + links)));
           const known = best.get(step.other);
           if (known && known.cost <= cost) continue;
           best.set(step.other, { cost, links: reached.links + 1, came: { node, step } });

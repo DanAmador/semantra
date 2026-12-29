@@ -192,20 +192,26 @@ const STOPWORDS: ReadonlySet<string> = new Set(
     "that this these those from into onto than then them they their what which who whom whose " +
     "where when how not but are was were has have had been being its it's out off over under by " +
     "per one two timeline graph node nodes link links group groups grow grows growing iteratively " +
-    "order ordered sort sorted color colour everything something nothing other others more most less"
+    "order ordered sort sorted color colour everything something nothing other others more most less " +
+    "do does did is am an at be by if in it me my no of on or so to up us we you your about why can could should would will " +
+    "connect connects connected connection related relate relates between important matter matters main top key ticket tickets note notes"
   ).split(" ")
 );
 
-const wordsOf = (text: string): string[] =>
+export const wordsOf = (text: string): string[] =>
   [...new Set(text.toLowerCase().split(/[^\p{L}\p{N}_.#-]+/u))].filter(
-    (word) => word.length >= 3 && !STOPWORDS.has(word)
+    (word) => word.length >= 2 && !STOPWORDS.has(word)
   );
 
 const MATCHES_PER_WORD = 5;
 
+/** "sb hub" and "sb-hub" are one name to a person. */
+export const spokenName = (name: string): string => name.toLowerCase().replace(/[-_\s]+/g, " ").trim();
+
 /**
- * Nodes whose names match words of the request, best first: a whole-name match, then a name
- * starting with the word, then one containing it. Words that name a kind or a field are skipped
+ * Nodes whose names match words of the request, best first: a name the request says in full, then per
+ * word a whole-name match, a name starting with the word, one with a word that does, and for longer
+ * words one containing it. Words that name a kind or a field are skipped
  * ("issues" asks for a kind, not for nodes called Issue). At most {@link MAX_NAME_CANDIDATES}.
  */
 export const nameCandidates = (
@@ -222,6 +228,15 @@ export const nameCandidates = (
   const words = wordsOf(prompt).filter((word) => !known.has(word));
   if (words.length === 0) return [];
   const found = new Map<string, NameCandidate>();
+  const add = (node: PlannerNode) => {
+    if (found.size < MAX_NAME_CANDIDATES) found.set(node.id, { id: node.id, label: node.label ?? node.id, ...(node.type ? { kind: node.type } : {}) });
+  };
+  const said = ` ${spokenName(prompt).replace(/[^\p{L}\p{N}_.#/ -]+/gu, " ").replace(/\s+/g, " ").trim()} `;
+  // Two words or more: one word is what the loop below finds.
+  for (const node of nodes) {
+    const name = spokenName(node.label ?? "");
+    if (name.includes(" ") && said.includes(` ${name} `)) add(node);
+  }
   for (const word of words) {
     const ranked: Array<{ node: PlannerNode; rank: number }> = [];
     for (const node of nodes) {
@@ -229,13 +244,13 @@ export const nameCandidates = (
       if (!label) continue;
       const at = label.indexOf(word);
       if (at < 0) continue;
-      ranked.push({ node, rank: label === word ? 0 : at === 0 ? 1 : 2 });
+      const startsWord = at === 0 || !/[\p{L}\p{N}]/u.test(label[at - 1]) || new RegExp(`[^\\p{L}\\p{N}]${word.replace(/[^\p{L}\p{N}]/gu, "\\$&")}`, "u").test(label);
+      // "ask" is not in "task", nor "sb" in "usb".
+      if (!startsWord && word.length <= 4) continue;
+      ranked.push({ node, rank: label === word ? 0 : at === 0 ? 1 : startsWord ? 2 : 3 });
     }
     ranked.sort((a, b) => a.rank - b.rank || (a.node.label ?? "").length - (b.node.label ?? "").length);
-    for (const { node } of ranked.slice(0, MATCHES_PER_WORD)) {
-      if (found.size >= MAX_NAME_CANDIDATES) break;
-      found.set(node.id, { id: node.id, label: node.label ?? node.id, ...(node.type ? { kind: node.type } : {}) });
-    }
+    for (const { node } of ranked.slice(0, MATCHES_PER_WORD)) add(node);
   }
   return [...found.values()];
 };

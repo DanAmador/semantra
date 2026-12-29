@@ -54,7 +54,8 @@ const searchOf = (dataset: ImportedDataset) => {
     made = { read: termDocsRead(), texts: termIndex(texts), names: termIndex(read.size > 0 ? names.filter(([id]) => read.has(id)) : names) };
     return made;
   };
-  return (words: string, limit: number): number[] => {
+  const readsText = () => indexes().texts.n > 0;
+  const search = (words: string, limit: number): number[] => {
     const { texts, names } = indexes();
     const scores = bm25(texts, words);
     for (const [id, score] of bm25(names, words)) scores.set(id, (scores.get(id) ?? 0) + NAME_WEIGHT * score);
@@ -63,6 +64,7 @@ const searchOf = (dataset: ImportedDataset) => {
       .slice(0, limit)
       .map(([id]) => Number(id));
   };
+  return { search, readsText };
 };
 
 const made = new WeakMap<ImportedDataset, RankSource>();
@@ -71,9 +73,11 @@ const made = new WeakMap<ImportedDataset, RankSource>();
 export const rankSourceOf = (dataset: ImportedDataset, importance: ImportanceRule | undefined): RankSource => {
   let source = made.get(dataset);
   if (!source) {
+    const { search, readsText } = searchOf(dataset);
     source = {
       graph: rankGraphOf(dataset),
-      search: searchOf(dataset),
+      search,
+      readsText,
       rules: {
         ...(importance ? { importance } : {}),
         ...(dataset.directed ? {} : { undirected: true }),

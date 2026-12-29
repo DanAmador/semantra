@@ -53,6 +53,13 @@ describe("nameCandidates", () => {
     expect(found).toEqual([{ id: "p1", label: "Octo Cat", kind: "Person" }]);
   });
 
+  it("knows a name said without its dash, and a short word only where it starts one", () => {
+    const vault = ["sb-hub", "sb", "usb stick", "hub-graph", "Task list", "ask"].map((label) => ({ id: label, label, type: "tag" }));
+    const found = nameCandidates("how is the sb hub connected?", vault, { kinds: [], fields: [] }).map((entry) => entry.id);
+    expect(found).toEqual(["sb-hub", "sb", "hub-graph"]);
+    expect(nameCandidates("about ask", vault, { kinds: [], fields: [] }).map((entry) => entry.id)).toEqual(["ask"]);
+  });
+
   it("skips words that name a kind or a field", () => {
     expect(nameCandidates("hide closed issues", nodes, { kinds: ["Issue"], fields: ["state"] })).toEqual([]);
   });

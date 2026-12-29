@@ -40,7 +40,7 @@ const ranked: RankedAnswer = {
 describe("a ranking in an answer", () => {
   const onAsk = vi.fn();
   const onUncover = vi.fn();
-  const show = () =>
+  const show = (shown: RankedAnswer = ranked) =>
     render(
       <AskTurnView
         turn={{
@@ -51,7 +51,7 @@ describe("a ranking in an answer", () => {
           plan,
           did: [],
           problems: [],
-          ranked,
+          ranked: shown,
           answer: { status: "none" },
           covered: { count: 2, queryIds: ["h"] },
           lightIds: [],
@@ -86,6 +86,13 @@ describe("a ranking in an answer", () => {
     const names = [...chain.querySelectorAll("button")];
     names.forEach((name) => fireEvent.click(name));
     expect(claimFrameRequest.mock.calls).toEqual([[["csb"]], [["f"]], [["sq"]]]);
+  });
+
+  it("names the notes about both ends of a path, first", () => {
+    show({ ...ranked, rows: [], chains: [], apart: [], both: [{ id: "f", label: "Fourier theorem" }] });
+    expect(screen.getByTestId("about-both").textContent).toBe("About both: Fourier theorem");
+    fireEvent.click(screen.getByRole("button", { name: "Fourier theorem" }));
+    expect(claimFrameRequest.mock.calls).toEqual([[["f"]]]);
   });
 
   it("says an earlier step hides some of them, and offers to show them", () => {

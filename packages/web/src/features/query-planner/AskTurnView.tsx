@@ -62,7 +62,7 @@ export const AskTurnView = ({ turn, lit, newest, onAsk, onLight, onUncover }: As
         {turn.gate && <AskGateNotice gate={turn.gate} />}
         {turn.answer.status === "none" && turn.plan?.explanation && <p className="text-[13px] text-foreground">{turn.plan.explanation}</p>}
         <AnswerLine answer={turn.answer} />
-        {turn.ranked && (turn.ranked.rows.length > 0 || turn.ranked.chains.length > 0) && <RankedList ranked={turn.ranked} />}
+        {turn.ranked && (turn.ranked.rows.length > 0 || turn.ranked.chains.length > 0 || turn.ranked.both) && <RankedList ranked={turn.ranked} />}
         {turn.problems.map((problem) => (
           <p key={problem} className="text-[12px] text-foreground">
             Skipped. {problem}
@@ -137,6 +137,17 @@ const RankedList = ({ ranked }: { ranked: RankedAnswer }) => (
     </ol>
     )}
     {ranked.rows.length > 0 && <p className="text-[11px] text-muted-foreground">Ordered by {ranked.measure}.</p>}
+    {ranked.both && (
+      <p data-testid="about-both">
+        <span className="text-muted-foreground">About both: </span>
+        {ranked.both.map((stop, at) => (
+          <span key={stop.id}>
+            {at > 0 && ", "}
+            <NodeButton id={stop.id}>{stop.label}</NodeButton>
+          </span>
+        ))}
+      </p>
+    )}
     {ranked.chains.length > 0 && (
       <ul aria-label="How they connect" className="flex flex-col gap-1">
         {ranked.chains.map((chain) => (

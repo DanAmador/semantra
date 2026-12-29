@@ -1,7 +1,7 @@
 import type { Plan, PlanGroupKey, PlanStep, Selector, StepDiagnostic } from "@semantra/core/api";
 
-import { compileRanking, compileRead, compileRoutes, findRankNode, membersOf, type FoundStep, type PlannerRankSource, type RankedAnswer } from "./compileRank";
-import type { PlannerNode } from "./sceneDigest";
+import { compileRanking, compileRead, compileRoutes, findRankNode, membersOf, type PlannerRankSource, type RankedAnswer } from "./compileRank";
+import { spokenName, wordsOf, type PlannerNode } from "./sceneDigest";
 
 import { groupHideCommand, groupHighlightCommand } from "@/entities/query/command/groupEffects";
 import type { QueryCommand } from "@/entities/query/command/queryCommand";
@@ -239,6 +239,20 @@ const pathEnds = (context: PlanCompileContext, selector: Selector): PickedEnd[] 
 
 const endNames = (ends: readonly PickedEnd[]) => [...new Set(ends.map((end) => end.label))].join(" and ");
 
+const NOTES_READ = 10;
+
+/**
+ * An end of a path in the person's own words. A model may answer "stripe" with the whole name of one
+ * note about it: a name the question never says is cut back to the words the two share.
+ */
+const saidEnd = (context: PlanCompileContext, end: Selector): Selector => {
+  if (!context.prompt || !end.label || (end.id && context.earlierNodeIds?.includes(end.id))) return end;
+  if (spokenName(context.prompt).includes(spokenName(end.label))) return end;
+  const asked = new Set(wordsOf(spokenName(context.prompt)));
+  const shared = wordsOf(spokenName(end.label)).filter((word) => asked.has(word));
+  return shared.length > 0 ? { op: "entity", label: shared.join(" ") } : end;
+};
+
 const compilePath = (context: PlanCompileContext, step: PlanStep, index: number): CompiledStep => {
   const fromSelector = entityName(step.from);
   const toSelector = entityName(step.to);
@@ -262,9 +276,15 @@ const compilePath = (context: PlanCompileContext, step: PlanStep, index: number)
   // The way that says most, over the whole Dataset; what follows is the shortest way, folders and tags included.
   const drawnIds = new Set(context.nodes.map((node) => node.id));
   for (const source of context.rankSources ?? []) {
-    const [a, b] = [fromSelector, toSelector].map((selector) => findRankNode(source.graph, selector));
-    const found: FoundStep | null = a >= 0 && b >= 0 && a !== b ? compileRoutes(source, a, b, drawnIds) : null;
+    // Only text can find what a few words are about; without it the model's own pick is the better guess.
+    const [start, end] = source.readsText?.() ? [saidEnd(context, fromSelector), saidEnd(context, toSelector)] : [fromSelector, toSelector];
+    const found = compileRoutes(source, start, end, drawnIds, context.earlierNodeIds);
     if (found) return { index, kind: "commands", ...found };
+    // Where notes were read, a way through a shared tag or folder says nothing: the notes about both do.
+    if (!source.readsText?.()) continue;
+    const [a, b] = [start, end].map(({ label, id }) => label ?? id!);
+    const notes = source.search?.(`${a} ${b}`, NOTES_READ) ?? [];
+    if (notes.length > 0) return { index, kind: "commands", ...compileRead(source, notes, `No chain of notes joins "${a}" and "${b}". Notes about them`, drawnIds) };
   }
   const from = pathEnds(context, fromSelector);
   const to = pathEnds(context, toSelector);
@@ -319,21 +339,37 @@ export const withSourceEnds = async (
   return { ...context, sourceEnds };
 };
 
-/** The ids a `rank` step's scope holds, or undefined for every node. */
-const rankScope = (context: PlanCompileContext, scope: Selector | undefined, source: PlannerRankSource): readonly string[] | undefined => {
+interface RankScope {
+  among: readonly string[];
+  /** Read after what is ranked: "in sb-workflow". */
+  within: string;
+}
+
+/** How many of the closest notes a ranking about a topic keeps to. */
+const TOPIC_REACH = 100;
+
+const aboutScope = ({ graph, search }: PlannerRankSource, words: string): RankScope | undefined => {
+  const found = search?.(words, TOPIC_REACH) ?? [];
+  return found.length > 0 ? { among: found.map((node) => graph.id(node)), within: `about ${words}` } : undefined;
+};
+
+/** What a `rank` step is kept to, or undefined for every node. */
+const rankScope = (context: PlanCompileContext, scope: Selector | undefined, source: PlannerRankSource): RankScope | undefined => {
   switch (scope?.op) {
     case undefined:
     case "all":
       return undefined;
     case "selected":
-      return context.selectedNodeIds.length > 0 ? context.selectedNodeIds : fail("Nothing is selected.");
+      return context.selectedNodeIds.length > 0 ? { among: context.selectedNodeIds, within: "in the selection" } : fail("Nothing is selected.");
     case "group":
-      return findGroup(context, scope).memberIds;
+      return { among: findGroup(context, scope).memberIds, within: `in ${findGroup(context, scope).name}` };
     case "entity": {
       const node = findRankNode(source.graph, entityName(scope));
       if (node < 0) return fail(`No node is named "${scope.label ?? scope.id}".`);
+      const name = source.graph.label(node);
       const members = membersOf(source, node);
-      return members ? [...members.keys()].map((member) => source.graph.id(member)) : fail(`"${source.graph.label(node)}" holds nothing to rank.`);
+      if (members) return { among: [...members.keys()].map((member) => source.graph.id(member)), within: `in ${name}` };
+      return aboutScope(source, name) ?? fail(`"${name}" holds nothing to rank.`);
     }
     case "where": {
       const { cmp = "=", value } = scope;
@@ -354,7 +390,7 @@ const rankScope = (context: PlanCompileContext, scope: Selector | undefined, sou
       };
       const kept: string[] = [];
       for (let node = 0; node < graph.nodeCount; node += 1) if (holds(graph.property(node, field))) kept.push(graph.id(node));
-      return kept.length > 0 ? kept : fail(`No node has ${field} ${cmp} ${value}.`);
+      return kept.length > 0 ? { among: kept, within: `with ${field} ${cmp === "~" ? "containing" : cmp} ${value}` } : fail(`No node has ${field} ${cmp} ${value}.`);
     }
     default:
       return fail("A ranking can be kept to a kind, a folder or tag, a field's value, a Group or the selection.");
@@ -371,7 +407,8 @@ const compileRank = (context: PlanCompileContext, step: PlanStep, index: number)
   const relation = by === "linked" && step.relation ? canonical(context.relations, step.relation, "relation") : undefined;
   const root = step.restsOn;
   for (const source of sources) {
-    const among = rankScope(context, step.scope, source);
+    const topic = step.about?.trim();
+    const scope = topic ? (aboutScope(source, topic) ?? fail(`Nothing here is about ${topic}.`)) : rankScope(context, step.scope, source);
     if ([kind, countKind].some((name) => name && !source.kinds.includes(name))) continue;
     const restsOn = root ? findRankNode(source.graph, entityName(root)) : undefined;
     if (restsOn === -1) continue;
@@ -383,7 +420,7 @@ const compileRank = (context: PlanCompileContext, step: PlanStep, index: number)
         ...(countKind ? { countKind } : {}),
         ...(field ? { field } : {}),
         ...(relation ? { relation, ...(step.way ? { way: step.way } : {}) } : {}),
-        ...(among ? { among } : {}),
+        ...(scope ?? {}),
         ...(restsOn === undefined ? {} : { restsOn }),
         ...(step.limit === undefined ? {} : { limit: step.limit }),
       },
@@ -394,8 +431,6 @@ const compileRank = (context: PlanCompileContext, step: PlanStep, index: number)
   }
   return fail(root ? `No node is named "${root.label ?? root.id}".` : "Nothing here has a number to rank by.");
 };
-
-const NOTES_READ = 10;
 
 const compileReadStep = (context: PlanCompileContext, step: PlanStep, index: number): CompiledStep => {
   const drawnIds = new Set(context.nodes.map((node) => node.id));

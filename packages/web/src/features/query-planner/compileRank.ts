@@ -1,7 +1,7 @@
 import { findRoutes, joinNodes, rankNodes, type RankGraph, type RankMeasure, type Route } from "@semantra/core";
 import { RANK_LIMITS, type AnswerLink, type AnswerRanking, type Selector } from "@semantra/core/api";
 
-import type { PlannerNode } from "./sceneDigest";
+import { wordsOf, type PlannerNode } from "./sceneDigest";
 
 import type { QueryCommand } from "@/entities/query/command/queryCommand";
 import { planFor, proposalForPlan, type RemoteHost } from "@/entities/query/lib/remoteHost";
@@ -27,6 +27,8 @@ export interface NamedStop {
 export interface RankedAnswer {
   /** What the numbers of `rows` count; "" without a ranking. */
   measure: string;
+  /** A path between two topics: the notes that are about both, which connect them by themselves. */
+  both?: NamedStop[];
   /** What the step is about, first things first: the ranked nodes, a path's ends, the notes read. */
   about: NamedStop[];
   rows: (NamedStop & { value: number; each: string })[];
@@ -46,6 +48,8 @@ export interface RankRequest {
   relation?: string;
   way?: "in" | "out";
   among?: readonly string[];
+  /** What `among` is, after the title: "in sb-workflow". */
+  within?: string;
   restsOn?: number;
   limit?: number;
 }
@@ -198,21 +202,41 @@ export interface FoundStep {
 
 const MAX_ROUTES = 3;
 
+/** Kinds that only hold others (a folder, a tag): none of their nodes links to anything it does not contain, nor is linked to by a chain's kind of link. */
+const holderKinds = new WeakMap<RankGraph, ReadonlySet<string>>();
+const holderKindsOf = ({ graph, rules }: PlannerRankSource): ReadonlySet<string> => {
+  let kinds = holderKinds.get(graph);
+  if (!kinds) {
+    const all = new Set<string>();
+    const speaking = new Set<string>();
+    const says = new Set(rules.importance?.chainRelations);
+    for (let node = 0; node < graph.nodeCount; node += 1) {
+      const kind = graph.kind(node);
+      if (kind === null) continue;
+      all.add(kind);
+      if (speaking.has(kind)) continue;
+      graph.forEachLink(node, "out", (_, relation) => {
+        if (!rules.containment?.has(relation)) speaking.add(kind);
+      });
+      graph.forEachLink(node, "in", (_, relation) => {
+        if (says.has(relation)) speaking.add(kind);
+      });
+    }
+    kinds = new Set([...all].filter((kind) => !speaking.has(kind)));
+    holderKinds.set(graph, kinds);
+  }
+  return kinds;
+};
+
 /**
  * What a folder or a tag holds, the folders inside it included, each with the way down to it; null for
- * a node that says something itself. Which it is, the data says: a holder has no link that a chain may
- * follow (`chainRelations`), only links that file things under it.
+ * a node that says something itself, and for one that holds nothing.
  */
-export const membersOf = ({ graph, rules }: PlannerRankSource, node: number): Map<number, Route> | null => {
-  const follows = rules.importance?.chainRelations;
-  if (!follows) return null;
-  const says = new Set(follows);
-  const isHolder = (at: number) => {
-    let holder = true;
-    for (const way of ["in", "out"] as const) graph.forEachLink(at, way, (_, relation) => (holder &&= !says.has(relation)));
-    return holder;
-  };
-  if (!isHolder(node)) return null;
+export const membersOf = (source: PlannerRankSource, node: number): Map<number, Route> | null => {
+  const { graph, rules } = source;
+  const says = new Set(rules.importance?.chainRelations);
+  const isHolder = (at: number) => holderKindsOf(source).has(graph.kind(at) ?? "");
+  if (says.size === 0 || !isHolder(node)) return null;
   const members = new Map<number, Route>();
   const waiting: Route[] = [{ nodes: [node], links: [] }];
   const seen = new Set([node]);
@@ -220,15 +244,14 @@ export const membersOf = ({ graph, rules }: PlannerRankSource, node: number): Ma
     const at = route.nodes[route.nodes.length - 1];
     for (const way of ["out", "in"] as const) {
       graph.forEachLink(at, way, (other, relation) => {
-        if (seen.has(other)) return;
+        // Down only: the folder a folder is in holds it, not the other way round. A note names its tag itself.
+        const down = rules.containment?.has(relation) ? way === "out" : way === "in" && !says.has(relation);
+        if (!down || seen.has(other)) return;
+        seen.add(other);
         const link = way === "out" ? { from: at, to: other, relation } : { from: other, to: at, relation };
         const next = { nodes: [...route.nodes, other], links: [...route.links, link] };
-        // The folder a folder is in holds it, not the other way round. A note with no links of its own is still a note.
-        if (graph.kind(other) === graph.kind(at) && isHolder(other)) {
-          if (way === "in") return;
-          waiting.push(next);
-        } else members.set(other, next);
-        seen.add(other);
+        if (graph.kind(other) === graph.kind(at)) waiting.push(next);
+        else members.set(other, next);
       });
     }
   }
@@ -237,34 +260,122 @@ export const membersOf = ({ graph, rules }: PlannerRankSource, node: number): Ma
 
 const reversed = (route: Route): Route => ({ nodes: [...route.nodes].reverse(), links: [...route.links].reverse() });
 
-/** How two nodes are connected, by what the data says of them: up to three ways that share no stop. Null when none is found. */
-export const compileRoutes = (source: PlannerRankSource, from: number, to: number, drawn: ReadonlySet<string>): FoundStep | null => {
+/** One end of a path: the nodes it may start or stop at. */
+interface RouteEnd {
+  /** As the person says it. */
+  name: string;
+  nodes: readonly number[];
+  /** Folders and tags of that name, with the way down to what they hold. */
+  held: ReadonlyMap<number, Route>;
+  /** Every node that says something about it, not only the closest: what it shares with the other end is looked for here. */
+  touches: ReadonlySet<number>;
+  /** One thing the person named, not a topic. */
+  single: boolean;
+}
+
+/** Notes further down a search than this say little about it. */
+const RELEVANT = 200;
+/** How many notes stand for a topic no folder or tag is named after. */
+const TOPIC_NOTES = 12;
+
+/**
+ * What an end of a path means: the one node it names, else what every folder and tag of that name
+ * holds and, where notes were read, the notes most about it. People ask about topics ("the hub", "Codex")
+ * far more often than they say a note's whole name.
+ */
+const routeEnd = (source: PlannerRankSource, selector: Selector, earlier: ReadonlySet<string>, asTopic: boolean): RouteEnd => {
+  const { graph } = source;
+  const named = selector.id ? graph.indexOf(selector.id) : -1;
+  const name = selector.label ?? (named >= 0 ? graph.label(named) : "");
+  const wanted = spoken(name);
+  const isHeld = (node: number) => holderKindsOf(source).has(graph.kind(node) ?? "");
+  const one = (node: number): RouteEnd => ({ name: graph.label(node), nodes: [node], held: new Map(), touches: new Set([node]), single: true });
+  const readsText = source.readsText?.() ?? false;
+
+  const exact: number[] = [];
+  for (let node = 0; node < graph.nodeCount; node += 1) if (spoken(graph.label(node)) === wanted) exact.push(node);
+  if (named >= 0 && !exact.includes(named) && (earlier.has(graph.id(named)) || (!readsText && exact.length === 0))) exact.unshift(named);
+  if (!asTopic) {
+    const own = named >= 0 && exact.includes(named) ? named : exact[0];
+    // Of two things with one name, the note is meant before the folder it lies in.
+    const note = own !== undefined && !isHeld(own) ? own : exact.find((node) => !isHeld(node));
+    if (note !== undefined) return one(note);
+  }
+  const held = new Map<number, Route>();
+  for (const node of exact) for (const [member, route] of membersOf(source, node) ?? []) if (!held.has(member)) held.set(member, route);
+  const about = readsText ? (source.search?.(name, RELEVANT) ?? []) : [];
+  // The search takes "stripe" and "strip" for one word; a note whose name says the topic is surely about it.
+  const words = wordsOf(wanted);
+  const saying = words.length > 0 ? about.filter((node) => words.every((word) => spoken(graph.label(node)).includes(word))) : [];
+  const closest = saying.length > 0 ? saying : about;
+  const nodes = [...new Set([...exact.filter((node) => !isHeld(node)), ...held.keys(), ...closest.slice(0, TOPIC_NOTES)])];
+  if (nodes.length > 0) return { name, nodes, held, touches: new Set([...nodes, ...about]), single: false };
+  const nearest = findRankNode(graph, selector);
+  return nearest >= 0 ? one(nearest) : { name, nodes: [], held, touches: new Set(), single: false };
+};
+
+/** Starting at a note that is not about the question is as bad as this many links more. */
+const OFF_TOPIC = 3;
+const MAX_BOTH = 2;
+/** A note near the top of the search for both names is about both. */
+const ABOUT_BOTH = 12;
+
+/**
+ * How two things are connected, by what the data says of them: the notes that are about both, then up
+ * to three chains that share no stop, from the notes closest to the question. Null when there is none.
+ */
+export const compileRoutes = (
+  source: PlannerRankSource,
+  fromSelector: Selector,
+  toSelector: Selector,
+  drawn: ReadonlySet<string>,
+  earlierIds: readonly string[] = []
+): FoundStep | null => {
   const { graph, rules } = source;
-  // A folder is connected to something by what its notes say, not by the folder both lie in.
-  const [startsAt, endsAt] = [membersOf(source, from), membersOf(source, to)];
-  const starts = startsAt ? [...startsAt.keys()] : [from];
-  const ends = endsAt ? [...endsAt.keys()] : [to];
-  const shared = startsAt || endsAt ? starts.filter((node) => endsAt?.has(node) ?? node === to) : [];
-  const found = [
-    ...shared.slice(0, 1).map((node): Route => ({ nodes: [node], links: [] })),
-    ...findRoutes(graph, starts, ends, rules, { limit: MAX_ROUTES }),
-  ].slice(0, MAX_ROUTES);
-  if (found.length === 0) return null;
-  const routes = found.map((route) => {
-    const head = startsAt?.get(route.nodes[0]);
-    const tail = endsAt?.get(route.nodes[route.nodes.length - 1]);
+  const earlier = new Set(earlierIds);
+  const attempt = (asTopic: boolean) => {
+    const [from, to] = [fromSelector, toSelector].map((selector) => routeEnd(source, selector, earlier, asTopic));
+    if (from.nodes.length === 0 || to.nodes.length === 0) return null;
+    if (from.single && to.single && from.nodes[0] === to.nodes[0]) return null;
+    const isTopic = !from.single || !to.single;
+    const closest = new Map((isTopic ? (source.search?.(`${from.name} ${to.name}`, RELEVANT) ?? []) : []).map((node, at) => [node, at]));
+    const both = [...closest.keys()].slice(0, ABOUT_BOTH).filter((node) => from.touches.has(node) && to.touches.has(node)).slice(0, MAX_BOTH);
+    const routes = findRoutes(graph, from.nodes, to.nodes, rules, {
+      limit: MAX_ROUTES,
+      ...(closest.size > 0 ? { endCost: (node: number) => OFF_TOPIC * Math.sqrt((closest.get(node) ?? RELEVANT) / RELEVANT) } : {}),
+    });
+    return both.length > 0 || routes.length > 0 ? { from, to, both, routes } : null;
+  };
+  // A named note that nothing links is still a topic others write about.
+  const found = attempt(false) ?? (source.readsText?.() ? attempt(true) : null);
+  if (!found) return null;
+  const { from, to, both } = found;
+  // The folder or tag itself is worth a stop only when it holds the note directly.
+  const holderOf = (end: RouteEnd, node: number) => {
+    const route = end.held.get(node);
+    return route?.links.length === 1 ? route : undefined;
+  };
+  const routes = found.routes.map((route) => {
+    const head = holderOf(from, route.nodes[0]);
+    const tail = holderOf(to, route.nodes[route.nodes.length - 1]);
     const back = tail && reversed(tail);
     return {
       nodes: [...(head ? head.nodes.slice(0, -1) : []), ...route.nodes, ...(back ? back.nodes.slice(1) : [])],
       links: [...(head?.links ?? []), ...route.links, ...(back?.links ?? [])],
     };
   });
-  const title = `Path from "${graph.label(from)}" to "${graph.label(to)}"`;
-  const { commands, chains, loaded } = drawJoined(source, drawn, title, [from, to], { chains: routes, apart: [] });
+  const lead = [...new Set([...both, ...found.routes.flatMap((route) => [route.nodes[0], route.nodes[route.nodes.length - 1]])])];
+  const title = `Path from "${from.name}" to "${to.name}"`;
+  const { commands, chains, loaded } = drawJoined(source, drawn, title, lead, { chains: routes, apart: [] });
+  const stops = (nodes: readonly number[]) => nodes.map((node) => ({ id: graph.id(node), label: graph.label(node) }));
+  const ways = [
+    ...(both.length > 0 ? [`${both.length} ${both.length === 1 ? "note" : "notes"} about both`] : []),
+    ...(routes.length > 1 ? [`${routes.length} ways`] : []),
+  ];
   return {
     commands,
-    summary: `${title}${routes.length > 1 ? `, ${routes.length} ways` : ""}${loaded}`,
-    ranked: { measure: "", about: [from, to].map((node) => ({ id: graph.id(node), label: graph.label(node) })), rows: [], chains, apart: [], followUps: [] },
+    summary: `${title}${ways.length > 0 ? `, ${ways.join(", ")}` : ""}${loaded}`,
+    ranked: { measure: "", ...(both.length > 0 ? { both: stops(both) } : {}), about: stops(lead), rows: [], chains, apart: [], followUps: [] },
   };
 };
 
@@ -317,7 +428,7 @@ export const compileRanking = (
   const what = kind ?? "nodes";
   const title =
     restsOn === undefined
-      ? `Top ${rows.length}${ranking.total > rows.length ? ` of ${ranking.total.toLocaleString("en-US")}` : ""} ${kind ? `${what} nodes` : what}`
+      ? `Top ${rows.length}${ranking.total > rows.length ? ` of ${ranking.total.toLocaleString("en-US")}` : ""} ${kind ? `${what} nodes` : what}${request.within ? ` ${request.within}` : ""}`
       : `What ${graph.label(restsOn)} rests on`;
   const joined = drawJoined(source, drawn, title, rows.map((row) => row.node), { chains, apart });
 

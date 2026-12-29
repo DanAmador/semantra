@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countDependents, joinNodes, rankNodes, type RankGraph, type RankRules } from "../../src/graph/index/rankNodes";
+import { countDependents, findRoutes, joinNodes, rankNodes, type RankGraph, type RankRules } from "../../src/graph/index/rankNodes";
 
 interface Node { [property: string]: unknown; id: string; kind?: string }
 type Link = [from: string, relation: string, to: string];
@@ -128,5 +128,19 @@ describe("joinNodes", () => {
     const rules: RankRules = { importance: { known: { property: "wiki", relations: ["uses"], maxSteps: 3, skipMostUsed: 0, each: "", measure: "" } } };
     // Backwards on purpose: the chain runs from the base up, the link still says who rests on whom.
     expect(joinNodes(graph, [3, 0], rules).chains).toEqual([{ nodes: [3, 2, 1, 0], links: [{ from: 0, to: 3, relation: "rests on" }] }]);
+  });
+});
+
+describe("findRoutes", () => {
+  it("starts at the node that costs least, though another is nearer", () => {
+    const graph = graphOf(
+      ["near", "right", "middle", "end"].map((id) => ({ id })),
+      [["near", "links", "end"], ["right", "links", "middle"], ["middle", "links", "end"]],
+    );
+    const [near, right, , end] = [0, 1, 2, 3];
+    const starts = (endCost?: (node: number) => number) =>
+      graph.id(findRoutes(graph, [near!, right!], [end!], {}, endCost ? { endCost } : {})[0]!.nodes[0]!);
+    expect(starts()).toBe("near");
+    expect(starts((node) => (node === near ? 5 : 0))).toBe("right");
   });
 });

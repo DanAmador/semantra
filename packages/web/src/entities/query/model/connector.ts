@@ -426,6 +426,8 @@ export interface RankSource {
   graph: RankGraph;
   /** Its nodes whose own text best matches the words, best first, by node number; absent when it holds no text. */
   search?: (words: string, limit: number) => number[];
+  /** Whether this session has read the text of any of its nodes, so words can find what a node is about and not only its name. */
+  readsText?: () => boolean;
   rules: RankRules;
   kinds: readonly string[];
 }
