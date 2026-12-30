@@ -91,7 +91,7 @@ const sourceRowGroups = (
   const end = hitsEnd === -1 ? suggestions.length : hitsEnd;
   if (!sourceName || end === 0) return rowGroups(suggestions);
   return [
-    { key: "source", heading: isEmbedded() && isImportedDatasetId(lookedUpBy(suggestions[0]!)?.sourceId) ? "Notes" : `From ${sourceName}`, rows: suggestions.slice(0, end) },
+    { key: "source", heading: isEmbedded() && isImportedDatasetId(lookedUpBy(suggestions[0])?.sourceId) ? "Notes" : `From ${sourceName}`, rows: suggestions.slice(0, end) },
     ...(end < suggestions.length ? rowGroups(suggestions.slice(end)) : []),
   ];
 };

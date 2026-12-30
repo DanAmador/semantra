@@ -41,7 +41,7 @@ export const FORCE_EDITOR_CONFIGS = {
           { key: "strength", label: "Strength", defaultValue: 0, min: 0, max: 1, step: 0.01 },
           // Every built-in preset's distance is a step of this slider (Tree's is 30, #207), so the
           // thumb shows it and a nudge can come back to it.
-          { key: "distance", label: "Distance", defaultValue: 200, min: 10, max: 1000, step: 10 },
+          { key: "distance", label: "Link length", defaultValue: 200, min: 10, max: 1000, step: 10 },
         ],
       },
     ],
@@ -67,7 +67,7 @@ export const FORCE_EDITOR_CONFIGS = {
     groups: [
       {
         fields: [
-          { key: "strength", label: "Pull strength", defaultValue: 0, min: 0, max: 1, step: 0.01 },
+          { key: "strength", label: "Pull to centre", defaultValue: 0, min: 0, max: 1, step: 0.01 },
         ],
       },
     ],
@@ -77,7 +77,7 @@ export const FORCE_EDITOR_CONFIGS = {
       {
         fields: [
           // Likewise for the presets' radii (9 in Tree, 12 to 16 elsewhere).
-          { key: "radiusBase", label: "Radius base", defaultValue: 12, min: 2, max: 200, step: 1 },
+          { key: "radiusBase", label: "Spacing", defaultValue: 12, min: 2, max: 200, step: 1 },
           { key: "strength", label: "Strength", defaultValue: 0.8, min: 0, max: 1, step: 0.01 },
           { key: "iterations", label: "Iterations", defaultValue: 2, min: 1, max: 5, step: 1 },
         ],

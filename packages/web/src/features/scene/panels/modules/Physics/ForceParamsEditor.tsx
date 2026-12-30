@@ -212,7 +212,7 @@ export const ForceParamsEditor = ({
           {sinks.length === 0 ? (
             <PanelEmptyState
               title={`No ${sinkNames().semantic.toLowerCase()}s`}
-              description={`Add a ${sinkNames().one} to tune query matching and shell radius.`}
+              description={`Add a ${sinkNames().one} to pull matching items together.`}
               className="px-3 py-4"
             />
           ) : (
@@ -237,16 +237,16 @@ export const ForceParamsEditor = ({
                   onDelete={() => removeSemanticSink(id)}
                 >
                   <LabeledControl
-                    label="Query"
+                    label="Topic"
                     valueSlot={
                       <span className="font-mono text-2xs text-muted-foreground">
-                        threshold {(threshold01 * 100).toFixed(0)}%
+                        {(threshold01 * 100).toFixed(0)}%
                       </span>
                     }
                   >
                     <TextField
                       inputClassName="font-mono text-xs"
-                      placeholder='Type a fuzzy query (e.g. "dragon")'
+                      placeholder="Topic or phrase"
                       value={queryText}
                       onCommit={(next) => {
                         patchSemanticSink(id, { queryText: next });
@@ -255,7 +255,7 @@ export const ForceParamsEditor = ({
                   </LabeledControl>
 
                   <SliderField
-                    label="Match threshold"
+                    label="How close"
                     value={threshold01}
                     min={0}
                     max={1}
@@ -267,7 +267,7 @@ export const ForceParamsEditor = ({
                   />
 
                   <SliderField
-                    label="Radius"
+                    label="Size"
                     value={radius01}
                     min={0}
                     max={1}

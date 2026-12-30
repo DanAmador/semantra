@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +13,7 @@ import type { HostPort } from "./hostPort";
 import { savedState, websiteStorage } from "./hostStorage";
 import { createVaultStorage, VAULT_KEYS_KEY } from "./vaultStorage";
 
+import { giveAskConsent, hasAskConsent } from "@/features/query-planner/askConsent";
 import { LAYOUT_STORAGE_KEY, useLayoutStore } from "@/features/scene/dock/layoutStore";
 import { DEV_MODE_STORAGE_KEY, useDevModeStore } from "@/shared/config/devMode";
 
@@ -139,6 +144,14 @@ describe("each vault keeps its own state (store-review 340)", () => {
     expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).toBe(oldLayouts("explore"));
   });
 
+  it("what Ask sends is agreed to per vault", () => {
+    open("one");
+    giveAskConsent();
+    expect(hasAskConsent()).toBe(true);
+    open("two");
+    expect(hasAskConsent()).toBe(false);
+  });
+
   it("a value the vault already has wins over the shared one", () => {
     localStorage.setItem("semantra.x", "old");
     const { storage } = vaultHost("one");
@@ -175,5 +188,33 @@ describe("each vault keeps its own state (store-review 340)", () => {
       throw new DOMException("blocked", "SecurityError");
     });
     expect(savedState.getItem("semantra.x")).toBeNull();
+  });
+});
+
+/** The public repo's root: the store reviews all of it, website parts included. */
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
+
+/** Code that uses localStorage, not a sentence about it. */
+const USES_LOCAL_STORAGE = /\blocalStorage\s*(\?\.|\.\w|\[|;)/;
+
+describe("localStorage is used only where the store check's kept list says so", () => {
+  const kept = (JSON.parse(readFileSync(join(repo, "scripts/obsidianCheck.kept.json"), "utf8")) as { rule: string; file: string; reason: string }[])
+    .filter(({ rule }) => rule === "no-restricted-globals")
+    .map(({ file }) => file);
+  const uses = (file: string) => USES_LOCAL_STORAGE.test(readFileSync(join(repo, file), "utf8"));
+
+  it("index.html's theme read, before any code loads, is the one place beside the browser's storage", () => {
+    expect(uses("packages/web/index.html")).toBe(true);
+    expect([...kept].sort()).toEqual(["packages/web/index.html", "packages/web/src/shared/host/browserStorage.ts"]);
+  });
+
+  it("no other page or source file uses it", { timeout: 60_000 }, () => {
+    const files = ["core/src", "cli/src", "obsidian-plugin/src", "web/src", "web/public"].flatMap((folder) =>
+      readdirSync(join(repo, "packages", folder), { recursive: true, encoding: "utf8" })
+        .filter((file) => /\.(tsx?|html|js)$/.test(file) && !/\.test\.tsx?$/.test(file))
+        .map((file) => `packages/${folder}/${file.split(sep).join("/")}`),
+    );
+    expect(files.length).toBeGreaterThan(100);
+    expect(["packages/web/index.html", ...files].filter(uses).sort()).toEqual([...kept].sort());
   });
 });

@@ -2,6 +2,7 @@ import * as ContextMenuPrimitive from "@radix-ui/react-context-menu"
 import { Check, ChevronRight, Circle } from "lucide-react"
 import * as React from "react"
 
+import { PHONE_ROW_TAP_44 } from "@/shared/lib/phoneHitArea"
 import { cn } from "@/shared/lib/utils"
 import { usePortalContainer } from "@/shared/ui/primitives/portal-container"
 
@@ -32,6 +33,7 @@ const ContextMenuSubTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
+      PHONE_ROW_TAP_44,
       inset && "pl-8",
       className
     )}
@@ -85,6 +87,7 @@ const ContextMenuItem = React.forwardRef<
     ref={ref}
     className={cn(
       "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      PHONE_ROW_TAP_44,
       inset && "pl-8",
       className
     )}
@@ -101,6 +104,7 @@ const ContextMenuCheckboxItem = React.forwardRef<
     ref={ref}
     className={cn(
       "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      PHONE_ROW_TAP_44,
       className
     )}
     checked={checked}
@@ -125,6 +129,7 @@ const ContextMenuRadioItem = React.forwardRef<
     ref={ref}
     className={cn(
       "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      PHONE_ROW_TAP_44,
       className
     )}
     {...props}
