@@ -78,12 +78,19 @@ export const SliderField = ({
     label={label}
     hint={description}
     valueSlot={
-      <span className="font-mono text-xs text-slate-400">
+      <span className="font-mono text-xs text-muted-foreground">
         {formatValue ? formatValue(value) : value.toFixed(step < 1 ? 2 : 0)}
       </span>
     }
   >
-    <Slider value={[value]} onValueChange={onValueChange} min={min} max={max} step={step} />
+    <Slider
+      thumbLabel={label}
+      value={[value]}
+      onValueChange={onValueChange}
+      min={min}
+      max={max}
+      step={step}
+    />
   </LabeledControl>
 );
 

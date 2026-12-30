@@ -29,7 +29,7 @@ export const SemanticSinkMenu = ({
 
   return (
     <div
-      className="pointer-events-auto min-w-[260px] max-w-[340px] rounded-xl border border-white/15 bg-slate-950/90 px-3 py-2 text-slate-100 shadow-xl backdrop-blur"
+      className="pointer-events-auto w-full max-w-[280px] rounded-xl border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-xl backdrop-blur"
       onPointerDown={(event) => event.stopPropagation()}
       onPointerMove={(event) => event.stopPropagation()}
     >
