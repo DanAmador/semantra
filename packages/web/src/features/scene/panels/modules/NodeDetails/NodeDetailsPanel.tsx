@@ -8,7 +8,9 @@ import { LeanStatements } from "./LeanStatements";
 import { NodeConnections } from "./NodeConnections";
 import { NodeGraphFacts } from "./NodeGraphFacts";
 import { getDisplayLabel, getNodeType, isDisplayableTag } from "./nodeIdDisplay";
-import { buildNodePropertyTriples } from "./nodePropertyTriples";
+import { NodeIdsSection } from "./NodeIdsSection";
+import { NodePropertiesList } from "./NodePropertiesList";
+import { buildNodeDetailFields } from "./nodePropertyTriples";
 import { SimilarNotesSection } from "./SimilarNotesSection";
 import { useInspectedNodeDetails } from "./useInspectedNodeDetails";
 import { WikidataProvenanceSection } from "./WikidataProvenanceSection";
@@ -19,7 +21,6 @@ import { connectorForNode } from "@/entities/query/lib/connectorRuntime";
 import { connectorProvenanceKind, type ConnectorDefinition } from "@/entities/query/model/connector";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { nodeDetailTabRegistry } from "@/features/connectors/connectorUiRegistry";
-import { TriplesTable } from "@/features/connectors/ui/TriplesTable";
 import {
     BasePanel,
     type FloatingPanelProps,
@@ -81,11 +82,11 @@ export const NodeDetailsPanel = ({ panelId: _panelId }: FloatingPanelProps) => {
     const ontologyDatatypeProperties = useOntologySchemaStore(
         (state) => state.datatypeProperties
     );
-    const propertyTriples = useMemo(() => {
-        if (!activeNode) return [];
+    const detailFields = useMemo(() => {
+        if (!activeNode) return { properties: [], ids: [] };
         const attrs = activeNode.attributes;
         const type = getNodeType(attrs);
-        return buildNodePropertyTriples(activeNode.id, attrs, type, {
+        return buildNodeDetailFields(activeNode.id, attrs, type, {
             classes: ontologyClasses,
             datatypeProperties: ontologyDatatypeProperties,
         });
@@ -227,9 +228,8 @@ export const NodeDetailsPanel = ({ panelId: _panelId }: FloatingPanelProps) => {
                             <DetailSectionHeader icon={Database} title="Properties" />
                             <InspectorGroup node={activeNode} />
                             <LeanStatements properties={properties} />
-                            <TriplesTable
-                                triples={propertyTriples}
-                                hideSubject
+                            <NodePropertiesList
+                                rows={detailFields.properties}
                                 emptyMessage="No properties for this node."
                             />
                             {/* Fields worked out from the graph, beside the file's own (#216). */}
@@ -252,6 +252,7 @@ export const NodeDetailsPanel = ({ panelId: _panelId }: FloatingPanelProps) => {
                                 nodeSourceName={nodeSourceName}
                             />
                         </section>
+                        <NodeIdsSection key={activeNode.id} rows={detailFields.ids} />
                     </div>
                 </ScrollArea>
             </div>
