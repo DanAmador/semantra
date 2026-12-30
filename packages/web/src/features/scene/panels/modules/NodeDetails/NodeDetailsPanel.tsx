@@ -9,6 +9,7 @@ import { NodeConnections } from "./NodeConnections";
 import { NodeGraphFacts } from "./NodeGraphFacts";
 import { getDisplayLabel, getNodeType, isDisplayableTag } from "./nodeIdDisplay";
 import { buildNodePropertyTriples } from "./nodePropertyTriples";
+import { SimilarNotesSection } from "./SimilarNotesSection";
 import { useInspectedNodeDetails } from "./useInspectedNodeDetails";
 import { WikidataProvenanceSection } from "./WikidataProvenanceSection";
 
@@ -221,6 +222,7 @@ export const NodeDetailsPanel = ({ panelId: _panelId }: FloatingPanelProps) => {
                                 </ul>
                             </section>
                         )}
+                        <SimilarNotesSection nodeId={activeNode.id} />
                         <section aria-label="Properties" className="space-y-2">
                             <DetailSectionHeader icon={Database} title="Properties" />
                             <InspectorGroup node={activeNode} />

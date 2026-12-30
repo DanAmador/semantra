@@ -50,6 +50,15 @@ const openVaultPath = (host: HostPort, path: string, event: MouseEvent | null): 
   host.openNote(path, event);
 };
 
+/** Opens a vault note in the host, as the note card's Open action does (Cmd or Ctrl opens a new tab). */
+export const openVaultNote = (nodeId: string, event: MouseEvent | null = null): boolean => {
+  const host = getHost();
+  const path = vaultNotePath(nodeId);
+  if (!host.openNote || path === null) return false;
+  openVaultPath(host, path, event);
+  return true;
+};
+
 /**
  * Cmd-click (Ctrl-click off a Mac) on a vault note opens it (obsidian-launch 317), the host reading
  * the same keys. False when the click is not that, so it selects as before: Shift collects, a folded
