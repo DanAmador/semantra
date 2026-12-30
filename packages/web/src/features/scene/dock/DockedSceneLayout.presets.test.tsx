@@ -23,6 +23,8 @@ import { resetSceneProbe, sceneProbe } from "./sceneProbe";
 
 import { useDatasetsDrawerStore } from "@/features/datasets/drawer/datasetsDrawerStore";
 import { useDevModeStore } from "@/shared/config/devMode";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 
 vi.mock("@/shared/config/staticMode", () => ({ isStaticMode: false }));
 
@@ -152,6 +154,36 @@ describe("DockedSceneLayout: named Layouts", () => {
     }
     expect(panelOf(api, "scene").api.location.type).toBe("grid");
     expect(sceneProbe().mounts).toBe(1);
+  });
+
+  // ui-audit/363: a new Obsidian pane starts with Inspector and Queries only; Datasets, Library and
+  // Physics join the side strip while open, and a layout somebody already changed is kept.
+  it("gives a new Obsidian pane only Inspector and Queries as side icons, adds others while open, and keeps a changed layout (ui-audit/363)", async () => {
+    const restoreHost = setHost({ ...browserHost, kind: "obsidian", preferredLayout: "thin" });
+    try {
+      vi.useFakeTimers();
+      const api = renderDock();
+      expect(ids(api)).toEqual(["hierarchy-explorer", "node-details", "scene"]);
+      const group = api.getEdgeGroup("right");
+      expect(group?.id).toBe("thin-side");
+      expect(group?.isCollapsed()).toBe(true);
+      expect(document.querySelectorAll("[data-thin-rail-tab]")).toHaveLength(2);
+
+      // Opening Physics adds its side icon while open, and autosaves the changed layout.
+      act(() => openPanel("physics"));
+      expect(panelOf(api, "physics").group.id).toBe("thin-side");
+      expect(document.querySelectorAll("[data-thin-rail-tab]")).toHaveLength(3);
+      await settleAutosave();
+      expect(useLayoutStore.getState().kept.thin).toBeDefined();
+
+      // Reopening the pane keeps the changed layout instead of resetting to two icons.
+      cleanup();
+      const reopened = renderDock();
+      expect(ids(reopened)).toEqual(["hierarchy-explorer", "node-details", "physics", "scene"]);
+      expect(document.querySelectorAll("[data-thin-rail-tab]")).toHaveLength(3);
+    } finally {
+      restoreHost();
+    }
   });
 
   // scene-ux R10: a strip across the Scene's foot, the Scene's width, never under the Inspector.

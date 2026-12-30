@@ -12,6 +12,7 @@ import {
   type GroupingNumber,
 } from "@/entities/query/model/grouping";
 import { KIND_FIELD } from "@/features/scene/derivation/groupings/groupingGraphInput";
+import { getHost, isEmbedded } from "@/shared/host/currentHost";
 
 /**
  * The Grouping line's key words in plain language (#129): the word on the line ("folder") and
@@ -97,7 +98,7 @@ const QUERIES_HINT = "Each query line is a Group";
 const hintFor = (key: GroupingKey, vocabulary: GroupingKeyVocabulary | undefined): string => {
   switch (key.kind) {
     case "folder":
-      return "the folder path, by level";
+      return isEmbedded() || getHost().preferredLayout === "thin" ? "by folder" : "the folder path, by level";
     case "field":
       if (key.field === KIND_FIELD) return "the node's kind";
       return isCommunityField(key.field) ? COMMUNITY_FIELD_HINT : `the ${key.field} field`;

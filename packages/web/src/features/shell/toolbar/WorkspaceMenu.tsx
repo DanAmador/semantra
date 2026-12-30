@@ -31,6 +31,7 @@ import { isLocalOnly } from "@/shared/auth/localOnly";
 import { ROUTES } from "@/shared/config/routes";
 import { isStaticMode } from "@/shared/config/staticMode";
 import { WORKSPACE_COPY } from "@/shared/copy/workspaceCopy";
+import { getHost, useHostValue } from "@/shared/host/currentHost";
 import { cn } from "@/shared/lib/utils";
 import {
   Button,
@@ -102,7 +103,15 @@ export const WorkspaceMenu = () => {
   const savedWorkspace = useSceneSessionStore((s) => s.savedWorkspace);
   const { save, dialogOpen, setDialogOpen } = useMenuSave();
   const [renaming, setRenaming] = useState(false);
-  const name = savedWorkspace?.name ?? WORKSPACE_COPY.browserName;
+  const host = getHost();
+  const vault = useHostValue(host.vault);
+  const vaultName = (host.vaultName ?? vault?.name)?.trim() || undefined;
+  const inVault = vaultName !== undefined;
+  const name = inVault ? vaultName : (savedWorkspace?.name ?? WORKSPACE_COPY.browserName);
+  const showNotSaved = !inVault && !savedWorkspace;
+  const buttonTitle = inVault
+    ? `${name}: Datasets and the Workspace overview`
+    : `${name}${savedWorkspace ? "" : ` · ${WORKSPACE_COPY.notSaved}`}: Datasets, Save and the Workspace overview`;
   const saveTitle = savedWorkspace
     ? `Save "${savedWorkspace.name}" to your Account`
     : "Save this Workspace to your Account";
@@ -116,7 +125,7 @@ export const WorkspaceMenu = () => {
             size="sm"
             id={DATASETS_BUTTON_ID}
             aria-label={`${name} menu`}
-            title={`${name}${savedWorkspace ? "" : ` · ${WORKSPACE_COPY.notSaved}`}: Datasets, Save and the Workspace overview`}
+            title={buttonTitle}
             {...tourAnchorProps("datasets")}
             className={cn(TOOLBAR_BUTTON_CLASS, "min-w-0 shrink gap-2 px-1.5")}
           >
@@ -129,11 +138,11 @@ export const WorkspaceMenu = () => {
                 >
                   {name}
                 </span>
-                {savedWorkspace ? null : (
+                {showNotSaved ? (
                   <span className="ml-1 whitespace-nowrap text-xs font-normal text-slate-400 max-sm:sr-only">{` · ${WORKSPACE_COPY.notSaved}`}</span>
-                )}
+                ) : null}
               </span>
-            ) : (
+            ) : inVault ? null : (
               <span
                 aria-hidden="true"
                 data-saved-dot={savedWorkspace ? "saved" : "unsaved"}
@@ -156,7 +165,7 @@ export const WorkspaceMenu = () => {
           align="start"
           sideOffset={8}
           collisionPadding={8}
-          aria-label="Workspace menu"
+          aria-label={inVault ? `${name} menu` : "Workspace menu"}
           className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto border-white/15 bg-slate-900/95 p-1.5 text-slate-100 backdrop-blur-sm"
         >
           <div className="flex flex-col gap-0.5">
