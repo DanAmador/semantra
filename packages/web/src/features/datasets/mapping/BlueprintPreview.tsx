@@ -7,6 +7,7 @@ import { ArrowLine, chipMaxWidth, chipSpot, MAP_HEIGHT, MAP_WORDS, mapLayout, us
 import { fillMessage } from "@/features/datasets/drawer/datasetsCopy";
 import { arrowGeometry } from "@/features/datasets/lens/lensGeometry";
 import type { LensArrow } from "@/features/datasets/lens/lensModel";
+import { SCENE_NODE_TYPE_PALETTE } from "@/features/scene/canvas/sceneTheme";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -43,10 +44,24 @@ export interface BlueprintPreviewProps {
    * Connector that fetches. `null` says nothing there, where the words around it already do.
    */
   caption?: string | null;
+  /**
+   * Whether to draw kind names and relation chips (`true`, the default). Set `false` on a small
+   * card face to draw plain coloured shapes with their links and no text.
+   */
+  labels?: boolean;
   className?: string;
 }
 
-export const BlueprintPreview = ({ summary, height = MAP_HEIGHT, caption = PREVIEW_WORDS.caption, className }: BlueprintPreviewProps) => {
+const kindColor = (index: number): string =>
+  SCENE_NODE_TYPE_PALETTE[index % SCENE_NODE_TYPE_PALETTE.length];
+
+export const BlueprintPreview = ({
+  summary,
+  height = MAP_HEIGHT,
+  caption = PREVIEW_WORDS.caption,
+  labels = true,
+  className,
+}: BlueprintPreviewProps) => {
   const [boxRef, width] = useMapWidth();
   const view = useMemo(() => summaryView(summary), [summary]);
   const layout = useMemo(() => mapLayout(view, width, height), [view, width, height]);
@@ -96,22 +111,33 @@ export const BlueprintPreview = ({ summary, height = MAP_HEIGHT, caption = PREVI
           ))}
         </svg>
         {kinds.length > 0 ? (
-          <ul aria-label={PREVIEW_WORDS.kinds}>
-            {kinds.map((kind) => (
+          <ul aria-label={labels ? PREVIEW_WORDS.kinds : undefined} aria-hidden={labels ? undefined : "true"}>
+            {kinds.map((kind, index) => (
               <li
                 key={kind.key}
                 data-kind={kind.key}
-                style={{ left: kind.x - kind.r, top: kind.y - kind.r, width: kind.r * 2, height: kind.r * 2 }}
-                className="absolute rounded-full border-[1.5px] border-foreground/50 bg-card shadow-sm"
+                style={{
+                  left: kind.x - kind.r,
+                  top: kind.y - kind.r,
+                  width: kind.r * 2,
+                  height: kind.r * 2,
+                  ...(labels ? undefined : { backgroundColor: kindColor(index) }),
+                }}
+                className={cn(
+                  "absolute rounded-full border-[1.5px] shadow-sm",
+                  labels ? "border-foreground/50 bg-card" : "border-foreground/25",
+                )}
               >
-                <span className="absolute left-1/2 top-full mt-0.5 max-w-[9rem] -translate-x-1/2 truncate whitespace-nowrap font-serif text-sm leading-4 text-foreground">
-                  {kind.name}
-                </span>
+                {labels ? (
+                  <span className="absolute left-1/2 top-full mt-0.5 max-w-[9rem] -translate-x-1/2 truncate whitespace-nowrap font-serif text-sm leading-4 text-foreground">
+                    {kind.name}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
         ) : null}
-        {geometry.length > 0 ? (
+        {labels && geometry.length > 0 ? (
           <ul aria-label={PREVIEW_WORDS.relations}>
             {geometry.map((entry) => {
               const { arrow } = entry;

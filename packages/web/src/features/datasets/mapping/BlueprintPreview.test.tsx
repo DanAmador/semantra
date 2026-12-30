@@ -306,4 +306,21 @@ describe("BlueprintPreview", () => {
     expect(folds).toContain("3 within concept");
     expect(container.querySelector('path[data-relation="implements"]')?.getAttribute("data-meaning")).toBe("containment");
   });
+
+  it("draws plain coloured shapes with links and no text when labels are off", () => {
+    const { container } = render(<BlueprintPreview summary={MODEL} caption={null} labels={false} />);
+    const preview = container.querySelector("[data-blueprint-preview]") as HTMLElement;
+    expect(preview.textContent).toBe("");
+    const kinds = Array.from(preview.querySelectorAll<HTMLElement>("[data-kind]"));
+    expect(kinds).toHaveLength(2);
+    expect(kinds[0].style.backgroundColor).not.toBe("");
+    expect(kinds[1].style.backgroundColor).not.toBe("");
+    expect(kinds[0].style.backgroundColor).not.toBe(kinds[1].style.backgroundColor);
+    expect(arrowsOf(container)).toEqual([
+      ["contains", "containment"],
+      ["contains", "containment"],
+      ["", "unknown"],
+    ]);
+    expect(preview.querySelectorAll("[data-arrow-chip]")).toHaveLength(0);
+  });
 });
