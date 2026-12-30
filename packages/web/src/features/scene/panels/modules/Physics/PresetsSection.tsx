@@ -55,9 +55,9 @@ export const PresetsSection = ({
       title="Presets"
       open={summary.open}
       onOpenChange={actions.onOpenChange}
-      description="Save and update custom simulation configurations."
+      description="Save and manage custom layouts."
     >
-      <PanelSection title="Save Preset" contentClassName="space-y-3">
+      <PanelSection title="Save preset" contentClassName="space-y-3">
         <TextField
           label="Name"
           value={form.labelDraft}
@@ -66,15 +66,15 @@ export const PresetsSection = ({
           inputClassName="font-mono text-xs"
         />
 
-        <ActionRow className="pt-1">
+        <ActionRow className="flex-wrap pt-1">
           <Button
             type="button"
             variant="outline"
-            className="flex-1 rounded-lg border border-foreground/15 bg-foreground/5 px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-foreground/10"
+            className="h-auto min-h-8 flex-1 whitespace-normal rounded-lg border border-foreground/15 bg-foreground/5 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-foreground/10"
             onClick={actions.onSaveNewPreset}
             data-panel-interactive="true"
           >
-            Save as New Preset
+            Save new preset
           </Button>
 
           <Button

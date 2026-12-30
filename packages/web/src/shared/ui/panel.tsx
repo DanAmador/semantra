@@ -156,10 +156,10 @@ const PanelSectionCard = ({
     <Collapsible open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <div className={cn("rounded-xl border border-foreground/10 bg-card/60", className)}>
         <CollapsibleTrigger
-          className="flex w-full items-start justify-between gap-3 px-3 py-2 text-left transition hover:bg-foreground/5"
+          className="flex h-auto w-full items-start justify-between gap-3 whitespace-normal px-3 py-2 text-left transition hover:bg-foreground/5"
           data-panel-interactive="true"
         >
-          <div className="flex-1">{header}</div>
+          <div className="min-w-0 flex-1">{header}</div>
           <ChevronDown
             className={cn("mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
           />

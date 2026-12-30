@@ -19,24 +19,25 @@ import { GravitySinkInspector } from "@/features/interaction/ui/RadialMenu/SinkI
 import type { TerritoryHoverGroup } from "@/features/scene/graph/view/Graph/Territories/territoryHoverStore";
 import { useKeyboardShortcut } from "@/shared/hooks/useKeyboardShortcut";
 import { useOutsideClick } from "@/shared/hooks/useOutsideClick";
-import { portalContainer } from "@/shared/host/appScope";
+import { appScopeRoots, portalContainer } from "@/shared/host/appScope";
 
 
 const MENU_W_ESTIMATE: Record<string, number> = {
   node: 180,
   canvas: 180,
   gravitySink: 336,
-  semanticSink: 290,
+  semanticSink: 280,
 };
 
 const MENU_H_ESTIMATE: Record<string, number> = {
   node: 140,
   canvas: 288,
   gravitySink: 440,
-  semanticSink: 340,
+  semanticSink: 230,
 };
 
 const VIEWPORT_MARGIN = 8;
+const SINK_EDITOR_CLEARANCE = 28;
 
 interface Size {
   width: number;
@@ -72,6 +73,78 @@ export const clampMenuPosition = (
   top = Math.min(Math.max(margin, top), maxTop);
 
   return { left, top };
+};
+
+export interface Bounds {
+  left?: number;
+  top?: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Places a floating editor beside `point` without covering it: right, then
+ * left, then below, then above (the vertical fallbacks keep the anchor visible
+ * in narrow panes such as a 300 px sidebar where left/right cannot fit).
+ */
+export const placeBesidePoint = (
+  point: { x: number; y: number },
+  size: Size,
+  bounds: Bounds,
+  margin = VIEWPORT_MARGIN,
+  clearance = SINK_EDITOR_CLEARANCE,
+): { left: number; top: number } => {
+  const originLeft = bounds.left ?? 0;
+  const originTop = bounds.top ?? 0;
+  const minLeft = originLeft + margin;
+  const minTop = originTop + margin;
+  const maxLeft = Math.max(minLeft, originLeft + bounds.width - size.width - margin);
+  const maxTop = Math.max(minTop, originTop + bounds.height - size.height - margin);
+  const clampLeft = (value: number) => Math.min(Math.max(minLeft, value), maxLeft);
+  const clampTop = (value: number) => Math.min(Math.max(minTop, value), maxTop);
+
+  // Right of anchor
+  const rightLeft = point.x + clearance;
+  if (rightLeft + size.width + margin <= originLeft + bounds.width) {
+    return { left: rightLeft, top: clampTop(point.y - size.height / 2) };
+  }
+
+  // Left of anchor
+  const leftLeft = point.x - clearance - size.width;
+  if (leftLeft >= minLeft) {
+    return { left: leftLeft, top: clampTop(point.y - size.height / 2) };
+  }
+
+  // Below anchor (preferred in narrow panes)
+  const belowTop = point.y + clearance;
+  if (belowTop + size.height + margin <= originTop + bounds.height) {
+    return { left: clampLeft(point.x - size.width / 2), top: belowTop };
+  }
+
+  // Above anchor
+  const aboveTop = point.y - clearance - size.height;
+  if (aboveTop >= minTop) {
+    return { left: clampLeft(point.x - size.width / 2), top: aboveTop };
+  }
+
+  // Last resort: pick the vertical side with more room and clamp into view.
+  const spaceBelow = originTop + bounds.height - point.y;
+  const spaceAbove = point.y - originTop;
+  return {
+    left: clampLeft(point.x - size.width / 2),
+    top: clampTop(spaceBelow >= spaceAbove ? belowTop : aboveTop),
+  };
+};
+
+const menuBounds = (): Bounds => {
+  const root = appScopeRoots()[0];
+  if (root) {
+    const rect = root.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    }
+  }
+  return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
 };
 
 /**
@@ -156,9 +229,14 @@ export const CanvasContextMenu = () => {
   // pre-layout-effect commit, never painted (see the class doc above).
   const estimated = useMemo(() => {
     if (!isOpen || !mode) return { left: 0, top: 0 };
-    const size = { width: MENU_W_ESTIMATE[mode] ?? 200, height: MENU_H_ESTIMATE[mode] ?? 250 };
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
-    return clampMenuPosition(screenPosition, size, viewport);
+    const bounds = menuBounds();
+    const size = {
+      width: Math.min(MENU_W_ESTIMATE[mode] ?? 200, Math.max(160, bounds.width - VIEWPORT_MARGIN * 2)),
+      height: MENU_H_ESTIMATE[mode] ?? 250,
+    };
+    return mode === "semanticSink"
+      ? placeBesidePoint(screenPosition, size, bounds)
+      : clampMenuPosition(screenPosition, size, { width: window.innerWidth, height: window.innerHeight });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately depends on the x/y VALUES, not the screenPosition object's identity, so a same-valued new object from the store never forces a needless recompute.
   }, [isOpen, mode, screenPosition.x, screenPosition.y]);
 
@@ -171,9 +249,12 @@ export const CanvasContextMenu = () => {
     const element = menuRef.current;
     if (!element) return;
     const rect = element.getBoundingClientRect();
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const bounds = menuBounds();
+    const size = { width: rect.width, height: rect.height };
     setMeasured(
-      clampMenuPosition(screenPosition, { width: rect.width, height: rect.height }, viewport)
+      mode === "semanticSink"
+        ? placeBesidePoint(screenPosition, size, bounds)
+        : clampMenuPosition(screenPosition, size, { width: window.innerWidth, height: window.innerHeight })
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- targetId also distinguishes "the same mode reopened at a new node", which needs a fresh measurement even if screenPosition briefly matched.
   }, [isOpen, mode, screenPosition.x, screenPosition.y, targetId]);
@@ -237,14 +318,22 @@ export const CanvasContextMenu = () => {
   if (!isOpen || !mode) return null;
 
   const { left, top } = measured ?? estimated;
+  const maxWidth =
+    mode === "semanticSink"
+      ? Math.max(200, menuBounds().width - VIEWPORT_MARGIN * 2)
+      : undefined;
 
   return createPortal(
     <div
       ref={menuRef}
       role="menu"
       onKeyDown={handleKeyDown}
-      style={{ left, top }}
-      className="fixed z-50 min-w-[8rem] overflow-visible rounded-md border bg-slate-950 p-1 text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95"
+      style={{ left, top, maxWidth }}
+      className={
+        mode === "semanticSink"
+          ? "fixed z-50 overflow-visible animate-in fade-in-0 zoom-in-95"
+          : "fixed z-50 min-w-[8rem] overflow-visible rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95"
+      }
     >
       {mode === "node" && (
         <NodeMenu targetId={targetId} onClose={closeMenu} />
