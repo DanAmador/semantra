@@ -73,7 +73,7 @@ describe("the Settings page reads the shared list", () => {
     render(
       <MemoryRouter>
         <SettingsPage
-          abilities={{ embedded: false, hostTheme: false }}
+          abilities={{ embedded: false, hostTheme: false, accounts: false }}
           sections={SETTINGS_SECTIONS.map((s) => (s.id === "scene" ? { ...s, component: () => <SceneSettingsSection settings={settings} /> } : s))}
         />
       </MemoryRouter>,

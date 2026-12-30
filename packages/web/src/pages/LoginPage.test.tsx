@@ -115,6 +115,11 @@ describe("LoginPage", () => {
     expect(document.title).toBe("Sign in · Semantra");
   });
 
+  it("says that signing in lets you save, share and ask questions for free every month", () => {
+    renderLogin();
+    expect(screen.getByText("Signing in lets you save, share and ask questions for free every month.")).toBeTruthy();
+  });
+
   it("starts the provider with where the visitor came from, and says it is on its way", async () => {
     renderLogin(fromShare);
     await act(async () => {

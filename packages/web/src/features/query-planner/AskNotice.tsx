@@ -1,6 +1,6 @@
 import type { AskAllowance } from "@semantra/core/api";
 import { ANSWER_LIMITS } from "@semantra/core/api";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { askForPro, requestAllowance } from "./allowanceClient";
 import type { AskGate } from "./askGate";
@@ -136,6 +136,10 @@ const Sending = ({ after }: { after?: string }) => {
   );
 };
 
+const NO_ALLOWANCE = [null, () => {}] as readonly [AskAllowance | null, Dispatch<SetStateAction<AskAllowance | null>>];
+
 /** The public Obsidian plugin has no server to ask, so its build drops all of this. */
 export const AskGateNotice = isLocalOnly ? () => null : Gate;
 export const AskSendingNotice = isLocalOnly ? () => null : Sending;
+export const AskUseBar = isLocalOnly ? () => null : UseBar;
+export const useAskAllowance = isLocalOnly ? () => NO_ALLOWANCE : useAllowance;
