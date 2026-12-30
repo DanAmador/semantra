@@ -13,7 +13,7 @@ const { visitBlock } = vi.hoisted(() => ({ visitBlock: vi.fn() }));
 vi.mock("@/features/scene/sequence/visitBlock", () => ({ visitBlock }));
 
 const { __resetQueryHistoryForTest, redo, undo } = await import("@/features/interaction/state/queryHistoryStore");
-const { orderTimelineByField, orderableFields, refreshOrderedTimelines, setOrderMode } = await import("./orderByField");
+const { orderTimelineByField, orderableFields, refreshOrderedTimelines, setOrderMode, stopOrdering } = await import("./orderByField");
 const { applyEffectors, resolveSource } = await import("@/features/scene/derivation/pipelineResolver");
 const { createGraphologyBrain } = await import("@/entities/brain/model/graphologyBrain");
 const { useGraphStore } = await import("@/entities/brain/store/graphStore");
@@ -66,6 +66,97 @@ describe("orderableFields", () => {
       { field: "tag", distinct: 3 },
     ]);
     expect(orderableFields("image")).toEqual([{ field: "created", distinct: 2 }]);
+  });
+
+  it("sorts dates, then numbers, then the rest, and leaves out id fields (ticket 365)", async () => {
+    const brain = createGraphologyBrain();
+    await brain.ingest({
+      nodes: [
+        { id: "n1", label: "One", type: "note", properties: { uid: "id-1", kind: "alpha", score: 10, published: "2026-01-01" } },
+        { id: "n2", label: "Two", type: "note", properties: { uid: "id-2", kind: "beta", score: 20, published: "2026-01-01" } },
+        { id: "n3", label: "Three", type: "note", properties: { uid: "id-3", kind: "gamma", score: 30, published: "2026-02-01" } },
+        { id: "n4", label: "Four", type: "note", properties: { uid: "id-4", kind: "alpha", score: 40, published: "2026-02-01" } },
+      ],
+      links: [],
+    });
+    useGraphStore.setState({ brain });
+
+    // Even though score (4) and kind (3) have more distinct values than published (2),
+    // dates lead, then numbers, then the rest; uid (4 distinct strings on 4 nodes) is hidden.
+    expect(orderableFields().map((entry) => entry.field)).toEqual(["published", "score", "kind"]);
+    // Typed `order by` still takes any field, including ids.
+    expect(orderableFields(undefined, { includeIds: true }).map((entry) => entry.field)).toEqual([
+      "published",
+      "score",
+      "kind",
+      "uid",
+    ]);
+  });
+
+  it("treats epoch timestamps as dates ahead of plain numbers", async () => {
+    const brain = createGraphologyBrain();
+    await brain.ingest({
+      nodes: [
+        { id: "n1", label: "One", type: "note", properties: { modified: 1735689600000, count: 1 } },
+        { id: "n2", label: "Two", type: "note", properties: { modified: 1735689600000, count: 2 } },
+        { id: "n3", label: "Three", type: "note", properties: { modified: 1738368000000, count: 3 } },
+      ],
+      links: [],
+    });
+    useGraphStore.setState({ brain });
+
+    expect(orderableFields().map((entry) => entry.field)).toEqual(["modified", "count"]);
+  });
+});
+
+describe("stopOrdering (ticket 365)", () => {
+  it("takes the order off in one undo step and removes an order-only grouping", async () => {
+    orderTimelineByField("created");
+    await settle();
+    const made = timelines()[0]!;
+    expect(hideQueries()).toHaveLength(5);
+    expect(liveGroupingLine(useNamedQueryStore.getState().queries)?.producer.keys).toEqual([{ kind: "order", field: "created" }]);
+
+    expect(stopOrdering()).toBe(true);
+    await settle();
+    expect(timelines()).toEqual([]);
+    expect(hideQueries()).toEqual([]);
+    expect(liveGroupingLine(useNamedQueryStore.getState().queries)).toBeNull();
+
+    expect(await undo()).toBe(true);
+    expect(timelines()).toEqual([made]);
+    expect(hideQueries()).toHaveLength(5);
+    expect(liveGroupingLine(useNamedQueryStore.getState().queries)?.producer.keys).toEqual([{ kind: "order", field: "created" }]);
+
+    expect(await redo()).toBe(true);
+    expect(timelines()).toEqual([]);
+    expect(hideQueries()).toEqual([]);
+    expect(liveGroupingLine(useNamedQueryStore.getState().queries)).toBeNull();
+  });
+
+  it("keeps the grouping that was there before the order, and one undo brings the order back", async () => {
+    setLiveGrouping({ keys: [{ kind: "algorithm", algorithm: "louvain" }] });
+    await settle();
+    orderTimelineByField("created");
+    await settle();
+    const live = () => liveGroupingLine(useNamedQueryStore.getState().queries)!;
+    expect(live().producer.keys).toEqual([{ kind: "order", field: "created" }, { kind: "algorithm", algorithm: "louvain" }]);
+
+    expect(stopOrdering()).toBe(true);
+    await settle();
+    expect(timelines()).toEqual([]);
+    expect(hideQueries()).toEqual([]);
+    expect(live().producer.keys).toEqual([{ kind: "algorithm", algorithm: "louvain" }]);
+    expect(live().label).toBe("group by communities");
+
+    expect(await undo()).toBe(true);
+    expect(timelines()).toHaveLength(1);
+    expect(live().producer.keys).toEqual([{ kind: "order", field: "created" }, { kind: "algorithm", algorithm: "louvain" }]);
+  });
+
+  it("returns false and changes nothing when no order is active", () => {
+    expect(stopOrdering()).toBe(false);
+    expect(timelines()).toEqual([]);
   });
 });
 
@@ -465,6 +556,7 @@ describe("the filter, the steps and the Groups read a field one way (review find
     await brain.ingest({
       nodes: [
         { id: "meeting", label: "Standup", type: "meeting_note", properties: { type: "Meeting Note" } },
+        { id: "meeting2", label: "Retro", type: "meeting_note", properties: { type: "Meeting Note" } },
         { id: "daily", label: "Monday", type: "daily_note", properties: { type: "Zettel" } },
         { id: "folder", label: "Inbox", type: "folder", properties: {} },
         { id: "tag", label: "#idea", type: "tag", properties: {} },

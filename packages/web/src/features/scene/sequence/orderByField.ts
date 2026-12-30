@@ -1,15 +1,16 @@
 import { generateUUID } from "@semantra/core";
 
 import { blockFor, buildOrderedTimeline, hideBelowFor, hideFor, type OrderedTimelineSpec } from "./orderedTimeline";
+import { stopPlayback } from "./timelinePlayback";
 
 import { useGraphStore } from "@/entities/brain/store";
 import { liveGroupingLine, setLiveGrouping } from "@/entities/query/command/groupingCommands";
 import { byKind, type Source } from "@/entities/query/model/derivedQuery";
 import { slugifyHandle, uniqueHandle, type NamedQuery } from "@/entities/query/model/namedQuery";
-import { compareValues, MAX_ORDER_STEPS, readField, timelineThresholds } from "@/entities/query/model/orderSteps";
-import { belowQueryId, hideQueryId, type QuerySequence, type SequenceOrder } from "@/entities/query/model/querySequence";
+import { compareValues, MAX_ORDER_STEPS, orderFieldKind, readField, timelineThresholds, type OrderFieldKind } from "@/entities/query/model/orderSteps";
+import { belowQueryId, hideQueryId, timelineOfHide, type QuerySequence, type SequenceOrder } from "@/entities/query/model/querySequence";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
-import { useSequenceStore } from "@/entities/query/store/sequenceStore";
+import { activeSequenceOf, useSequenceStore } from "@/entities/query/store/sequenceStore";
 import { withRecordingFenced } from "@/features/interaction/state/recordingFence";
 import { visitBlock } from "@/features/scene/sequence/visitBlock";
 
@@ -38,24 +39,40 @@ const valuesOf = (field: string, kind?: string): unknown[] => {
   return values;
 };
 
+const FIELD_KIND_RANK: Record<OrderFieldKind, number> = { date: 0, number: 1, other: 2 };
+
 /**
- * The fields some node has a value for, most distinct values first: what `order by` offers. The
- * names are the nodes' properties; each is counted the way the filter reads it (`readField`), so
- * `type` counts the nodes' kinds, which is what its steps will compare.
+ * The fields some node has a value for: dates first, then numbers, then the rest (most distinct
+ * values first within each tier). Fields that are ids (a different value on every node, and not a
+ * date or number) are left out unless `includeIds` is set (for typed `order by`, which still takes
+ * any field). Each field is read the way the filter reads it (`readField`), so `type` counts the
+ * nodes' kinds, which is what its steps will compare.
  */
-export const orderableFields = (kind?: string): { field: string; distinct: number }[] => {
+export const orderableFields = (
+  kind?: string,
+  options?: { includeIds?: boolean },
+): { field: string; distinct: number }[] => {
   const { graph } = useGraphStore.getState().brain;
   const names = new Set<string>();
+  let nodeCount = 0;
   graph.forEachNode((_id, attrs) => {
     if (kind && attrs.type !== kind) return;
+    nodeCount += 1;
     for (const field of Object.keys(attrs.properties ?? {})) names.add(field);
   });
-  const offered: { field: string; distinct: number }[] = [];
+  const offered: { field: string; distinct: number; rank: number }[] = [];
   for (const field of names) {
-    const distinct = new Set(valuesOf(field, kind).map((value) => (typeof value === "string" ? value.trim() : value)));
-    if (distinct.size > 0) offered.push({ field, distinct: distinct.size });
+    const values = valuesOf(field, kind);
+    const distinct = new Set(values.map((value) => (typeof value === "string" ? value.trim() : value)));
+    if (distinct.size === 0) continue;
+    const fieldKind = orderFieldKind(values);
+    const isId = fieldKind === "other" && nodeCount > 1 && distinct.size === nodeCount;
+    if (isId && !options?.includeIds) continue;
+    offered.push({ field, distinct: distinct.size, rank: isId ? 3 : FIELD_KIND_RANK[fieldKind] });
   }
-  return offered.sort((a, b) => b.distinct - a.distinct || a.field.localeCompare(b.field));
+  return offered
+    .sort((a, b) => a.rank - b.rank || b.distinct - a.distinct || a.field.localeCompare(b.field))
+    .map(({ field, distinct }) => ({ field, distinct }));
 };
 
 export type OrderByResult = { ok: true; steps: number } | { ok: false; message: string };
@@ -181,6 +198,37 @@ export const setOrderMode = (sequenceId: string, mode: NonNullable<SequenceOrder
   const { mode: _was, ...rest } = sequence.order;
   useSequenceStore.getState().setSequenceOrder(sequenceId, mode === "slice" ? { ...rest, mode } : rest);
   refreshOne(useSequenceStore.getState().sequences.find((candidate) => candidate.id === sequenceId)!);
+};
+
+/**
+ * Ends the active ordered Timeline in one undo step: stops playback, removes the Timeline and its
+ * hide queries, and takes the order key off the live Group by while keeping whatever grouping keys
+ * were there before it (or removing the live Group by when it held only the order).
+ */
+export const stopOrdering = (): boolean => {
+  const sequence = activeSequenceOf(useSequenceStore.getState());
+  if (!sequence?.order) return false;
+  stopPlayback();
+  const named = useNamedQueryStore.getState();
+  for (const query of named.queries) {
+    if (timelineOfHide(query.id) === sequence.id) named.removeByHandle(query.handle);
+  }
+  const live = liveGroupingLine(useNamedQueryStore.getState().queries);
+  if (live && live.producer.keys.some((key) => key.kind === "order")) {
+    const kept = live.producer.keys.filter((key) => key.kind !== "order");
+    if (kept.length > 0 && live.enabled !== false) {
+      const sameScope =
+        sequence.order.scope !== undefined &&
+        live.producer.scope !== undefined &&
+        JSON.stringify(live.producer.scope) === JSON.stringify(sequence.order.scope);
+      const scope = sameScope ? undefined : live.producer.scope;
+      setLiveGrouping({ keys: kept, ...(scope ? { scope } : {}) });
+    } else if (kept.length === 0) {
+      useNamedQueryStore.getState().removeByHandle(live.handle);
+    }
+  }
+  useSequenceStore.getState().replaceSequence(sequence.id, null);
+  return true;
 };
 
 /**

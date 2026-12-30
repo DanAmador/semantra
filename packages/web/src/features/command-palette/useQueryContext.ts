@@ -68,8 +68,8 @@ export const useQueryContext = () => {
       selectedEdgeKeys: Array.from(selectedEdgeKeys),
       isKindHidden: (kind: string) => inactiveNodeKinds.has(kind),
       groupingKeys,
-      // Read lazily, only when the text is an `order by` command.
-      orderFields: orderableFields,
+      // Read lazily, only when the text is an `order by` command; typed `order by` still takes any field.
+      orderFields: (kind?: string) => orderableFields(kind, { includeIds: true }),
       groups,
       // #238: a path stop names a Group of any Grouping line, read when the stop is parsed.
       groupsOfLine: commandGroupsOfLine,

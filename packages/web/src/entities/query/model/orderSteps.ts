@@ -143,6 +143,29 @@ const epochScale = (numbers: readonly (number | null)[]): number | null => {
   return null;
 };
 
+export type OrderFieldKind = "date" | "number" | "other";
+
+/**
+ * What kind of values an ordered field holds, by the same rules as {@link timelineThresholds}:
+ * `"date"` when every value is a written ISO date or an epoch timestamp, `"number"` when every
+ * value is a finite number (or numeric text), else `"other"`.
+ */
+export const orderFieldKind = (raw: Iterable<unknown>): OrderFieldKind => {
+  const distinct = new Set<string>();
+  for (const value of raw) {
+    if (typeof value === "number" && Number.isFinite(value)) distinct.add(String(value));
+    else if (typeof value === "string" && value.trim() !== "") distinct.add(value.trim());
+    else if (typeof value === "boolean") distinct.add(String(value));
+  }
+  const values = [...distinct];
+  if (values.length === 0) return "other";
+  if (values.every((value) => dayNumber(value) !== null)) return "date";
+  const numbers = values.map(asNumber);
+  if (epochScale(numbers) !== null) return "date";
+  if (numbers.every((number) => number !== null)) return "number";
+  return "other";
+};
+
 /**
  * The Block thresholds: the distinct values, in the order the hide filter compares them
  * ({@link compareValues}), bucketed to `max` by quantile. When every value
