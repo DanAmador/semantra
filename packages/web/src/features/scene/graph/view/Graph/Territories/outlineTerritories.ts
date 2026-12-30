@@ -115,7 +115,7 @@ export const buildOutlineTerritories = (
   const familyOnPath = (path: readonly string[]): string => {
     let family = path[0];
     for (let index = 0; index < path.length; index += 1) {
-      family = path[index]!;
+      family = path[index];
       if (!isTrunk(family)) break;
       const next = path[index + 1];
       if (next === undefined || keyIndexOf(next) !== keyIndexOf(family)) break;

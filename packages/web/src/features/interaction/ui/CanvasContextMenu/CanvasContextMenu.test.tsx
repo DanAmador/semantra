@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CanvasContextMenu, clampMenuPosition } from "./CanvasContextMenu";
+import { CanvasContextMenu, clampMenuPosition, placeBesidePoint } from "./CanvasContextMenu";
 
 import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
@@ -76,6 +76,49 @@ describe("clampMenuPosition", () => {
     );
     expect(result.left).toBe(8); // margin floor: flip would go further negative, so it clamps instead
     expect(result.top).toBe(8);
+  });
+});
+
+describe("placeBesidePoint", () => {
+  it("opens to the right of the magnet when wide enough, keeping clear of it", () => {
+    const point = { x: 400, y: 300 };
+    const size = { width: 280, height: 220 };
+    const result = placeBesidePoint(point, size, { width: 1280, height: 800 });
+    expect(result.left).toBeGreaterThan(point.x);
+    expect(result.left + size.width).toBeLessThanOrEqual(1280 - 8);
+  });
+
+  it("opens to the left of the magnet near the right edge without covering it", () => {
+    const point = { x: 1100, y: 300 };
+    const size = { width: 280, height: 220 };
+    const result = placeBesidePoint(point, size, { width: 1280, height: 800 });
+    expect(result.left + size.width).toBeLessThan(point.x);
+    expect(result.left).toBeGreaterThanOrEqual(8);
+  });
+
+  it("opens below or above the magnet in a 300 px pane so the magnet stays visible", () => {
+    const size = { width: 276, height: 220 };
+    const viewport = { width: 300, height: 600 };
+
+    const upper = placeBesidePoint({ x: 150, y: 180 }, size, viewport);
+    expect(upper.top).toBeGreaterThan(180);
+    expect(upper.left).toBeGreaterThanOrEqual(8);
+    expect(upper.left + size.width).toBeLessThanOrEqual(300 - 8);
+
+    const lower = placeBesidePoint({ x: 150, y: 450 }, size, viewport);
+    expect(lower.top + size.height).toBeLessThan(450);
+    expect(lower.top).toBeGreaterThanOrEqual(8);
+  });
+
+  it("stays inside an offset 300 px sidebar pane without covering the magnet", () => {
+    const size = { width: 280, height: 200 };
+    const pane = { left: 600, top: 40, width: 300, height: 660 };
+    const point = { x: 735, y: 190 };
+
+    const result = placeBesidePoint(point, size, pane);
+    expect(result.left).toBeGreaterThanOrEqual(pane.left + 8);
+    expect(result.left + size.width).toBeLessThanOrEqual(pane.left + pane.width - 8);
+    expect(result.top).toBeGreaterThan(point.y);
   });
 });
 
