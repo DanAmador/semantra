@@ -106,7 +106,7 @@ const layOutByMeaning = (groups: readonly { id: string; center: Float32Array }[]
     const spots = staggeredColumns(groups.length, radius, pane);
     return new Map(
       rowByLikeness(groups.map(({ id }) => id), likeness).map((id, index) => {
-        const { right, up } = spots[index]!;
+        const { right, up } = spots[index];
         const at = new Vector3(right, up, 0).applyQuaternion(facing).add(origin);
         return [id, { x: at.x, y: at.y, z: at.z }];
       }),

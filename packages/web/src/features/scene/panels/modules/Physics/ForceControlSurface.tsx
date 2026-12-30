@@ -6,19 +6,22 @@ import { sinkNames } from "@/shared/lib/sinkNames";
 import { cn } from "@/shared/lib/utils";
 
 const FORCE_LABELS: Record<string, string> = {
-  link: "Link",
-  charge: "Charge",
-  collide: "Collide",
-  radial: "Radial",
-  originAlign: "Origin Align",
-  gravitySinks: "Gravity Field",
+  link: "Links",
+  charge: "Push apart",
+  collide: "Spacing",
+  radial: "Ring",
+  originAlign: "Pull to centre",
   x: "Axis X",
   y: "Axis Y",
   z: "Axis Z",
 };
 
 export const getForceLabel = (forceId: string) =>
-  forceId === "semanticSinks" ? sinkNames().force : (FORCE_LABELS[forceId] ?? forceId);
+  forceId === "semanticSinks"
+    ? sinkNames().force
+    : forceId === "gravitySinks"
+      ? sinkNames().gravity
+      : (FORCE_LABELS[forceId] ?? forceId);
 
 export const ForceControlSurface = ({
   spec,
@@ -63,7 +66,6 @@ export const ForceControlSurface = ({
           <div className="truncate text-xs font-semibold text-foreground">
             {getForceLabel(spec.id)}
           </div>
-          <div className="truncate font-mono text-2xs text-muted-foreground">{spec.type}</div>
         </div>
       </div>
 
@@ -75,7 +77,7 @@ export const ForceControlSurface = ({
             tone="accent"
             onClick={() => onToggleForceGizmo(spec.id)}
           >
-            Gizmo
+            Guide
           </ActionChipButton>
         ) : null}
         <ActionChipButton
