@@ -17,7 +17,7 @@ import { SceneRoute } from "@/features/scene/SceneRoute";
 import { useSceneSessionStore } from "@/features/scene/state/sceneSessionStore";
 import { Workbench } from "@/features/shell/workbench/Workbench";
 import { ROUTES, savedWorkspacePath } from "@/shared/config/routes";
-import { Button } from "@/shared/ui";
+import { Button, PageError } from "@/shared/ui";
 import { Card, CardContent } from "@/shared/ui/primitives/card";
 import { Skeleton } from "@/shared/ui/primitives/skeleton";
 
@@ -44,17 +44,21 @@ const LoadingScreen = () => (
 );
 
 const ErrorScreen = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
-  <Workbench title="Couldn't open this Workspace" above={<BackToWorkspaces />} workspaceLinks width="wide">
-    <Card>
-      <CardContent role="alert" className="flex flex-col items-start gap-3 p-6">
-        <p className="text-sm text-destructive">{message}</p>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={onRetry}>
-            Retry
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+  <Workbench title="Couldn't open this Workspace" workspaceLinks width="wide">
+    <PageError
+      title="Couldn't open this Workspace"
+      description={message}
+      action={
+        <Button size="sm" onClick={onRetry}>
+          Retry
+        </Button>
+      }
+      back={
+        <Button asChild size="sm" variant="outline">
+          <Link to={ROUTES.workspaces}>Back to Workspaces</Link>
+        </Button>
+      }
+    />
   </Workbench>
 );
 

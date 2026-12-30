@@ -25,8 +25,8 @@ import { useDatasetPage, type DatasetChoice } from "@/features/workspace-pages/o
 import { WORKSPACE_COPY } from "@/shared/copy/workspaceCopy";
 import { ROUTES } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
+import { PageError } from "@/shared/ui/PageError";
 import { Button } from "@/shared/ui/primitives/button";
-import { Card } from "@/shared/ui/primitives/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -182,22 +182,27 @@ const NotInWorkspace = ({ id }: { id: string }) => {
   const [before, after] = COPY.notHere.heading.split("{id}");
   return (
     <Workbench title={COPY.notHere.title} description={COPY.notHere.description} above={<Crumb />} width="wide" backFocus={WORKSPACE_LINE}>
-      <Card data-dataset-not-here="" className="p-6 text-sm">
-        <h2 className="font-semibold leading-none tracking-tight">
-          {before}
-          <span className="font-mono text-sm font-normal">{id}</span>
-          {after}
-        </h2>
-        <p className="mb-4 mt-1.5 max-w-xl text-muted-foreground">{COPY.notHere.body}</p>
-        <div className="flex flex-wrap gap-2">
+      <PageError
+        data-dataset-not-here=""
+        title={
+          <>
+            {before}
+            <span className="font-mono text-sm font-normal">{id}</span>
+            {after}
+          </>
+        }
+        description={COPY.notHere.body}
+        action={
           <Button asChild>
             <Link to={ROUTES.workspace}>{COPY.notHere.overview}</Link>
           </Button>
+        }
+        back={
           <Button asChild variant="outline">
             <Link to={scenePath}>{COPY.notHere.scene}</Link>
           </Button>
-        </div>
-      </Card>
+        }
+      />
     </Workbench>
   );
 };
