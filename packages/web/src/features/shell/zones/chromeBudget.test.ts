@@ -203,7 +203,7 @@ describe("the top row fits at every step (spec R1, CR13)", () => {
 
   it("reads its box from the chrome's own classes", () => {
     expect(BOTTOM.icon).toEqual({ desktop: 42 / 16, phone: 3 });
-    expect(pill).toEqual({ pad: 0.5, gap: 0.25, pause: 2, divider: 0.3125, item: 2.25, phoneGap: 10.5 / 13 });
+    expect(pill).toEqual({ pad: 0.5, gap: 0.25, pause: 2, divider: 0.3125, item: 2.25, phoneGap: 15 / 13 });
     expect(BOTTOM.cornerTiny).toBeCloseTo(5.9375);
     expect(BOTTOM.menuButton).toBe(2.25);
     expect(PHONE_BUTTON_REM).toBe(2.25);

@@ -150,7 +150,7 @@ const shownNodesAndLinks = (
 /** The vault note a node was read from, or null for a node that is no vault note. */
 const noteAt = (id: string): FileNodeAt | null => {
   const attrs = useGraphStore.getState().brain.graph.getNodeAttributes(id);
-  const properties = (attrs?.properties ?? {}) as Record<string, unknown>;
+  const properties = attrs?.properties ?? {};
   const datasetId = properties[IMPORTED_DATASET_PROPERTY];
   const path = properties.path;
   if (typeof datasetId !== "string" || typeof path !== "string" || !/\.md$/i.test(path)) return null;

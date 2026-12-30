@@ -56,4 +56,18 @@ describe("DropdownMenu", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).toBeNull();
   });
+
+  it("gives every menu row a 44px phone tap area without changing desktop height", () => {
+    render(
+      <DropdownMenu open>
+        <DropdownMenuTrigger>Account</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Settings</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const item = screen.getByRole("menuitem", { name: "Settings" });
+    expect(item.className).toContain("max-sm:min-h-[44px]");
+    expect(item.className).not.toMatch(/(?:^|\s)min-h-/);
+  });
 });

@@ -294,10 +294,11 @@ export const addSemanticSinkAt = (
 
 export const removeSemanticSink = (id: string) => {
   const named = useNamedQueryStore.getState();
-  removeQueryAction(id);
   const q = named.queries.find((query) => query.id === id);
   if (q) {
     named.removeByHandle(q.handle);
+  } else {
+    removeQueryAction(id);
   }
 };
 

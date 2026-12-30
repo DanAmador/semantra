@@ -36,6 +36,7 @@ import { classifySinkError } from "@/features/scene/ui/semanticSinkErrorState";
 import {
   patchSemanticSink,
   patchSemanticSinkShell,
+  removeSemanticSink,
 } from "@/features/scene/ui/semanticSinkInteractions";
 import {
   resolveSemanticSinkEditorSnapshot,
@@ -96,6 +97,17 @@ export const SemanticSinkEditor = ({
     [onClose],
   );
 
+  const handleRemove = useCallback(
+    (event: React.MouseEvent) => {
+      event.stopPropagation();
+      if (!targetId) return;
+      removeSemanticSink(targetId);
+      useSinkSelectionStore.getState().selectSink(null);
+      onClose?.();
+    },
+    [targetId, onClose],
+  );
+
   const handleQueryChange = useCallback(
     (next: string) => {
       if (!targetId) return;
@@ -148,7 +160,7 @@ export const SemanticSinkEditor = ({
 
   if (!targetId || !state.sink) {
     return (
-      <div className="text-[11px] text-slate-500">
+      <div className="text-[11px] text-muted-foreground">
         No {sinkNames().semantic.toLowerCase()} selected.
       </div>
     );
@@ -157,15 +169,15 @@ export const SemanticSinkEditor = ({
   return (
     <div className={compact ? "space-y-2" : "space-y-3"}>
       {showHeader && (
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             {sinkNames().semantic}
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             {sinksWithMembers >= 2 && (
               <button
                 type="button"
-                className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/10 disabled:opacity-50"
+                className="rounded border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-foreground hover:bg-accent disabled:opacity-50"
                 onClick={() => void handleArrangeSinks()}
                 disabled={arranging}
                 title={sinkNames().arrangeHint}
@@ -173,13 +185,20 @@ export const SemanticSinkEditor = ({
                 {arranging ? "Arranging…" : `Arrange ${sinkNames().many}`}
               </button>
             )}
+            <button
+              type="button"
+              className="rounded border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-[10px] text-destructive hover:bg-destructive/20"
+              onClick={handleRemove}
+            >
+              Remove
+            </button>
             {onClose && (
               <button
                 type="button"
-                className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/10"
+                className="rounded border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-foreground hover:bg-accent"
                 onClick={handleDeselect}
               >
-                Deselect
+                Close
               </button>
             )}
           </div>
@@ -191,7 +210,7 @@ export const SemanticSinkEditor = ({
           value={state.queryText}
           onChange={handleQueryChange}
           onCommit={handleQueryChange}
-          placeholder="Semantic query"
+          placeholder="Topic or phrase"
           className="min-w-0 flex-1"
           inputClassName="text-[11px]"
           mono
@@ -215,7 +234,7 @@ export const SemanticSinkEditor = ({
         onRadiusChange={handleRadiusChange}
       />
 
-      <SemanticSinkMatchesSection targetId={targetId} />
+      <SemanticSinkMatchesSection targetId={targetId} defaultOpen={!compact} />
     </div>
   );
 };
@@ -321,11 +340,12 @@ const SemanticSinkFieldControls = ({
   onThresholdChange: (value: number[]) => void;
   onRadiusChange: (value: number[]) => void;
 }) => (
-  <div className="space-y-2 rounded-md border border-white/10 bg-slate-950/30 p-2">
-    <div className="flex items-center gap-3 text-[11px]">
-      <span className="w-16 font-semibold text-slate-400">Threshold</span>
-      <div className="flex-1 py-1">
+  <div className="space-y-2 rounded-md border border-border bg-muted/40 p-2">
+    <div className="flex items-center gap-2.5 text-[11px]">
+      <span className="w-16 shrink-0 font-medium text-muted-foreground">How close</span>
+      <div className="min-w-0 flex-1 py-1">
         <Slider
+          thumbLabel="How close"
           value={[threshold01]}
           onValueChange={onThresholdChange}
           min={0}
@@ -333,14 +353,15 @@ const SemanticSinkFieldControls = ({
           step={0.01}
         />
       </div>
-      <span className="w-8 text-right font-mono text-slate-300">
+      <span className="w-9 shrink-0 text-right font-mono text-foreground">
         {Math.round(threshold01 * 100)}%
       </span>
     </div>
-    <div className="flex items-center gap-3 text-[11px]">
-      <span className="w-16 font-semibold text-slate-400">Radius</span>
-      <div className="flex-1 py-1">
+    <div className="flex items-center gap-2.5 text-[11px]">
+      <span className="w-16 shrink-0 font-medium text-muted-foreground">Size</span>
+      <div className="min-w-0 flex-1 py-1">
         <Slider
+          thumbLabel="Size"
           value={[radius01]}
           onValueChange={onRadiusChange}
           min={0}
@@ -348,19 +369,25 @@ const SemanticSinkFieldControls = ({
           step={0.01}
         />
       </div>
-      <span className="w-8 text-right font-mono text-slate-300">
-        {radius01.toFixed(2)}
+      <span className="w-9 shrink-0 text-right font-mono text-foreground">
+        {Math.round(radius01 * 100)}%
       </span>
     </div>
   </div>
 );
 
-const SemanticSinkMatchesSection = ({ targetId }: { targetId: string }) => {
+const SemanticSinkMatchesSection = ({
+  targetId,
+  defaultOpen = true,
+}: {
+  targetId: string;
+  defaultOpen?: boolean;
+}) => {
   const entry = useSemanticQueryResultStore(
     (state) => sinkResultEntry(state.entries, targetId),
   );
   const cooldownSeconds = useBackoffCountdown(VECTOR_HOST);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(defaultOpen);
   const display = deriveSinkResultDisplay(
     entry,
     cooldownSeconds > 0
@@ -373,42 +400,42 @@ const SemanticSinkMatchesSection = ({ targetId }: { targetId: string }) => {
 
   // Tri-state: `unavailable` when the score failed with nothing cached, `stale (n)`
   // when serving last-known matches during an outage, otherwise the scored count.
-  const influenceLabel =
+  const matchesLabel =
     display?.kind === "waiting"
-      ? "Influence (waiting for Similar)"
+      ? "Matches (waiting)"
       : display?.kind === "unavailable"
-      ? "Influence (unavailable)"
+      ? "Matches (unavailable)"
       : display?.kind === "stale"
-        ? `Influence (${display.count}, stale)`
-        : `Influence (${display?.kind === "scored" ? display.count : 0})`;
+        ? `Matches (${display.count}, stale)`
+        : `Matches (${display?.kind === "scored" ? display.count : 0})`;
   const activityLabel =
     fetchingSources > 0
-      ? `${influenceLabel} · scoring ${fetchingSources} source${fetchingSources === 1 ? "" : "s"}`
-      : influenceLabel;
+      ? `${matchesLabel} · updating…`
+      : matchesLabel;
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex w-full items-center justify-between rounded-md border border-white/10 bg-slate-950/30 px-2 py-1.5 text-[10px] uppercase tracking-wide text-slate-400 hover:text-slate-200">
+      <CollapsibleTrigger className="flex h-auto w-full items-center justify-between whitespace-normal rounded-md border border-border bg-muted/40 px-2 py-1.5 text-[10px] uppercase tracking-wide text-muted-foreground hover:text-foreground">
         <span
           className={
-            fetchingSources > 0 ? "animate-pulse text-cyan-300" : undefined
+            fetchingSources > 0 ? "animate-pulse text-primary" : undefined
           }
         >
           {activityLabel}
         </span>
         <ChevronDown
-          className={`h-3 w-3 transition-transform ${open ? "" : "-rotate-90"}`}
+          className={`h-3 w-3 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`}
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-2">
         <SemanticResultTable
           rows={entry?.rows ?? []}
           threshold01={Number(entry?.descriptor.params.threshold01 ?? 0.35)}
-          title="Scene node influence"
+          title="Matches in view"
           subtitle={
             fetchingSources > 0
-              ? "Scoring source vectors. Positions will update as results arrive."
-              : `Only materialized nodes affect ${sinkNames().one} physics.`
+              ? "Updating scores…"
+              : `Only items in view are pulled by this ${sinkNames().one}.`
           }
           maxRows={16}
           sceneOnly

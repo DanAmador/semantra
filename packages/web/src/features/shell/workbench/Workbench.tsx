@@ -116,7 +116,7 @@ export const Workbench = ({
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
-        <div className={cn(column, "flex h-14 items-center gap-3")}>
+        <div className={cn(column, "flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 py-2 sm:py-0")}>
           <Link
             to={scenePath}
             onClick={onBack}
@@ -126,7 +126,7 @@ export const Workbench = ({
             <BrandMark className="text-primary" />
             {WORKBENCH_COPY.brand}
           </Link>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             {sceneOpen ? (
               <Button asChild variant="ghost" size="sm">
                 <Link to={scenePath} onClick={onBack}>
