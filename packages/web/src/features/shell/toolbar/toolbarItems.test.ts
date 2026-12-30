@@ -29,11 +29,11 @@ describe("toolbarItems: the bar at 1440 x 900 (a Scene alone is about 88 rem wid
 });
 
 describe("toolbarItems: the table of spec §2", () => {
-  it("at 17.25 rem (Obsidian Thin) the bar has only Group and View and the overflow holds the rest, the palette first", () => {
+  it("at 17.25 rem (Obsidian Thin) the bar has Search, Group and View, and the overflow holds the rest", () => {
     expect(toolbarItems(fitForWidth(17.25), DESKTOP)).toEqual({
-      bar: [],
-      overflow: ["palette", "share", "order", "blueprint", "undo", "redo", "fit", "shortcuts", "account"],
-      layout: ["group", "view", "overflow"],
+      bar: ["palette"],
+      overflow: ["share", "order", "blueprint", "undo", "redo", "fit", "shortcuts", "account"],
+      layout: ["palette", "group", "view", "overflow"],
     });
   });
 
@@ -58,12 +58,12 @@ describe("toolbarItems: the table of spec §2", () => {
     expect(wide.layout.indexOf("order")).toBe(wide.layout.indexOf("group") + 1);
   });
 
-  // Ticket 073: the palette's button folds under paletteOnBar (20 rem), to the overflow's first row.
-  it("folds the command palette's button under 20 rem, and only there", () => {
-    expect(toolbarItems(fitForWidth(19.9), DESKTOP).overflow[0]).toBe("palette");
-    expect(toolbarItems(fitForWidth(19.9), DESKTOP).bar).not.toContain("palette");
-    expect(toolbarItems(fitForWidth(20), DESKTOP).bar[0]).toBe("palette");
-    expect(toolbarItems(fitForWidth(20), DESKTOP).overflow).not.toContain("palette");
+  it("keeps Search on the bar at every width, first", () => {
+    for (const rem of [11, 14.75, 90]) {
+      const { bar, overflow } = toolbarItems(fitForWidth(rem), DESKTOP);
+      expect(bar[0]).toBe("palette");
+      expect(overflow).not.toContain("palette");
+    }
   });
 
   it("has no account in either list in the static demo", () => {

@@ -54,7 +54,7 @@ export const CollapsibleSuggestions = ({
       }}
       className={cn(
         "transition-all duration-300 ease-in-out overflow-hidden flex flex-col",
-        shown ? "max-h-[500px] opacity-100 border-t border-slate-900/50" : "max-h-0 opacity-0 pointer-events-none",
+        shown ? "max-h-[500px] opacity-100 border-t border-border" : "max-h-0 opacity-0 pointer-events-none",
         className
       )}
     >

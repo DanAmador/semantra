@@ -62,7 +62,7 @@ const MotionRows = ({ onStarted }: { onStarted: () => void }) => {
         title={reducedMotion ? "Off while your system asks for reduced motion" : "Turn the camera slowly until you touch the Scene"}
       />
       <Row label="Speed">
-        <SegmentedToggle ariaLabel="Orbit speed" value={orbitSpeed} options={ORBIT_SPEED_OPTIONS} onValueChange={setOrbitSpeed} className="w-36" />
+        <SegmentedToggle ariaLabel="Orbit speed" value={orbitSpeed} options={ORBIT_SPEED_OPTIONS} onValueChange={setOrbitSpeed} className="w-44" />
       </Row>
       <SwitchRow
         label="Wander"
@@ -71,7 +71,7 @@ const MotionRows = ({ onStarted }: { onStarted: () => void }) => {
         title="Go from node to node until you touch the Scene"
       />
       <Row label="Path">
-        <SegmentedToggle ariaLabel="Wander path" value={wanderStyle} options={WANDER_STYLE_OPTIONS} onValueChange={setWanderStyle} className="w-36" />
+        <SegmentedToggle ariaLabel="Wander path" value={wanderStyle} options={WANDER_STYLE_OPTIONS} onValueChange={setWanderStyle} className="w-44" />
       </Row>
       <Row label="Pace">
         <NamedSlider
@@ -117,7 +117,7 @@ export const MotionControl = ({ open, onOpenChange }: { open: boolean; onOpenCha
         sideOffset={8}
         aria-label="Motion options"
         {...{ [AMBIENT_CONTROLS_ATTR]: "" }}
-        className="w-[min(18rem,calc(100vw-1.5rem))] border-white/15 bg-slate-900/95 p-1.5 text-slate-100 backdrop-blur-sm"
+        className="w-72 border-white/15 bg-slate-900/95 p-1.5 text-slate-100 backdrop-blur-sm"
       >
         <section aria-label={MOTION_LABEL}>
           <h3 className="px-2 pb-1 pt-1 text-[11px] font-medium text-slate-400">{MOTION_LABEL}</h3>

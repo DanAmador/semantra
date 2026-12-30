@@ -57,6 +57,14 @@ describe("placeLabels: pinned labels never cover each other", () => {
     expect(edge.get("b")!.dx).toBeGreaterThan(0);
   });
 
+  it("leaves out a label that would slide past its reach, and gives its room to the next", () => {
+    const here = box(300, 300, 420, 330);
+    const items = (reach?: number) => [label("a", here, { first: true }), label("b", here, { reach }), label("c", here)];
+    expect(place(items(20)).get("b")).toMatchObject({ dx: 0, dy: 0, hidden: true });
+    expect(place(items(60)).get("b")!.hidden).toBe(false);
+    expect(Math.abs(place(items(20)).get("c")!.dy)).toBeLessThan(40);
+  });
+
   it("leaves labels that do not touch where they are", () => {
     const out = place([label("a", box(100, 100, 200, 130)), label("b", box(400, 400, 500, 430))]);
     expect(out.get("a")).toMatchObject({ dx: 0, dy: 0 });

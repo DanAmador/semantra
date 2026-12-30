@@ -137,6 +137,7 @@ export const createObsidianHost = (
   let hoverParent: HoverParent | null = null;
   let following = true;
   const assetListeners = new Set<() => void>();
+  const renameListeners = new Set<(from: string, to: string) => void>();
 
   const send = async (reason: string) => {
     if (disposed) return;
@@ -185,6 +186,20 @@ export const createObsidianHost = (
   // `create` fires for every existing file while Obsidian loads: only listen once the layout is ready.
   app.workspace.onLayoutReady(() => plugin.registerEvent(app.vault.on("create", schedule("create"))));
 
+  // Neither a rename nor a delete is a `file-open`: the open note's path would stay that of a file that is gone.
+  plugin.registerEvent(
+    app.vault.on("rename", (file, oldPath) => {
+      if (disposed) return;
+      for (const listener of [...renameListeners]) listener(oldPath, file.path);
+      if (activeNoteValue.get() === oldPath) activeNoteValue.set(file.path);
+    }),
+  );
+  plugin.registerEvent(
+    app.vault.on("delete", (file) => {
+      if (activeNoteValue.get() === file.path) activeNoteValue.set(null);
+    }),
+  );
+
   // Markdown notes only: an image or a PDF opened in the editor is no node of the Scene.
   const followActive = (file: { path: string; extension: string } | null) => {
     if (disposed || !following || !file || file.extension !== "md") return;
@@ -231,6 +246,7 @@ export const createObsidianHost = (
     vault,
     activeNote: activeNoteValue,
     activeNoteValue,
+    recentNotes: () => (app.workspace.getLastOpenFiles?.() ?? []).filter((path) => app.vault.getFileByPath(path)?.extension === "md"),
     theme: themeValue,
     themeValue,
     commands,
@@ -288,6 +304,12 @@ export const createObsidianHost = (
       } catch (error) {
         console.warn("Semantra: a note preview failed.", error);
       }
+    },
+    onRename: (listener) => {
+      renameListeners.add(listener);
+      return () => {
+        renameListeners.delete(listener);
+      };
     },
     linkPassage: (source, target) => readLinkPassage(app, runtime, source, target),
     // https only (the app's callers hand it nothing else; any other address is refused, never opened).

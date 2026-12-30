@@ -13,6 +13,15 @@ import {
 import { semanticSinkQueryResultId } from "@/entities/query/model/sinkResultId";
 
 /**
+ * A sink's result entry. A sink that searches by text is scored under `semantic:sink:<id>`; one that
+ * stands on a note (Similar, Group by meaning) is scored under its own id.
+ */
+export const sinkResultEntry = (
+  entries: Record<string, SemanticQueryResultEntry>,
+  sinkId: string,
+): SemanticQueryResultEntry | undefined => entries[`semantic:sink:${sinkId}`] ?? entries[sinkId];
+
+/**
  * The honest run-state of a sink's scoring, shown on its row chip/editor instead of an
  * ambiguous bare `✓ 0n`: `scored` (genuine count), `stale` (fetch failed or host cooling
  * down, serving cached scores), or `unavailable` (failed with nothing cached to fall back on).

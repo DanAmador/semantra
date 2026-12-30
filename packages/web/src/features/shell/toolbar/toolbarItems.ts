@@ -35,13 +35,13 @@ export const toolbarItems = (fit: SceneFit, has: { account: boolean; phone: bool
   const undoOnBar = has.phone && fit.undoOnBar;
   const share = has.share !== false;
   const bar: ToolbarItemId[] = [
-    ...(fit.paletteOnBar ? (["palette"] as const) : []),
+    // Search never folds: it is how a person finds everything else.
+    "palette",
     ...(undoOnBar ? (["undo"] as const) : []),
     ...(fit.orderOnBar ? (["order", "blueprint"] as const) : []),
     ...(share && fit.shareOnBar ? (["share"] as const) : []),
   ];
   const overflow: ToolbarItemId[] = [
-    ...(fit.paletteOnBar ? [] : (["palette"] as const)),
     ...(!share || fit.shareOnBar ? [] : (["share"] as const)),
     ...(fit.orderOnBar ? [] : (["order", "blueprint"] as const)),
     ...(undoOnBar ? [] : (["undo"] as const)),

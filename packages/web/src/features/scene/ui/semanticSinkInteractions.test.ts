@@ -24,7 +24,7 @@ import {
 } from "@/features/scene/ui/semanticSinkInteractions";
 import { browserHost } from "@/shared/host/browserHost";
 import { setHost } from "@/shared/host/currentHost";
-import { resolveSinkLabel, resolveSinkSummary } from "@/shared/lib/sinks";
+import { resolveSinkSummary } from "@/shared/lib/sinks";
 import { useSimulationConfigStore } from "@/shared/store";
 
 const initialConfigState = useSimulationConfigStore.getState();
@@ -123,15 +123,14 @@ describe("semantic sink interactions", () => {
   });
 
   it.each([
-    { where: "the web app", layout: browserHost.preferredLayout, label: "Semantic Sink", handle: "sink", tag: "S1", force: "Semantic Sinks" },
-    { where: "Obsidian's pane", layout: "thin" as const, label: "Topic magnet", handle: "magnet", tag: "M1", force: "Topic magnets" },
-  ])("names a new sink in $where's words", ({ layout, label, handle, tag, force }) => {
+    { where: "the web app", layout: browserHost.preferredLayout, label: "Semantic Sink", handle: "sink", force: "Semantic Sinks" },
+    { where: "Obsidian's pane", layout: "thin" as const, label: "Topic magnet", handle: "magnet", force: "Topic magnets" },
+  ])("names a new sink in $where's words", ({ layout, label, handle, force }) => {
     const undo = setHost({ ...browserHost, preferredLayout: layout });
     try {
       addSemanticSinkAt({ x: 0, y: 0, z: 0 }, { openEditor: false });
       const [query] = useNamedQueryStore.getState().queries;
       expect(query).toMatchObject({ label, handle });
-      expect(resolveSinkLabel({ queryText: "" }, 0)).toBe(tag);
       expect(getForceLabel("semanticSinks")).toBe(force);
     } finally {
       undo();
@@ -240,11 +239,10 @@ describe("semantic sink interactions", () => {
     );
   });
 
-  it("resolves full summaries and compact fallback labels", () => {
+  it("resolves full summaries", () => {
     expect(
       resolveSinkSummary({ id: "semantic-1", queryText: "dragon lore" }, 0),
     ).toBe("dragon lore");
-    expect(resolveSinkLabel({ id: "semantic-1", queryText: "" }, 0)).toBe("S1");
   });
 
   // Radius-slider propagation contract: the radial menu writes a sink's radius

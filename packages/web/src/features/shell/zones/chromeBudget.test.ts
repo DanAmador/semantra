@@ -97,7 +97,7 @@ const topRowNeed = (fit: SceneFit, target: Target): number => {
   const strip = [box.mark + DRAWN.workspaceButton + (fit.name ? DRAWN.name : 0)];
   // One part per control the toolbar draws as its own flex child, so each takes its `gap-1`.
   const bar = [
-    fit.paletteOnBar && b, // the command palette's button (ticket 073)
+    b, // Search, at every width
     // A phone takes the one-button Group (`GroupControl`): the split pair has no room for 40px hit areas.
     (fit.splitGroup && target !== "phone13" ? b + DRAWN.groupSplitExtra : b) + (fit.labels ? DRAWN.groupWord : 0), // Group
     fit.orderOnBar && b + (fit.labels ? DRAWN.orderWord : 0), // Order by, beside Group
@@ -175,7 +175,7 @@ describe("the top row fits at every step (spec R1, CR13)", () => {
   it("holds the palette's button and Undo on a 375 px and a 390 px phone", () => {
     for (const rem of [(375 - 19.5) / 13, (390 - 19.5) / 13]) {
       const fit = fitForWidth(rem);
-      expect(fit, `at ${rem} rem`).toMatchObject({ paletteOnBar: true, undoOnBar: true, shareOnBar: false });
+      expect(fit, `at ${rem} rem`).toMatchObject({ undoOnBar: true, shareOnBar: false });
       expect(topRowNeed(fit, "phone13"), `at ${rem} rem`).toBeLessThanOrEqual(rem);
     }
   });
@@ -190,7 +190,7 @@ describe("the top row fits at every step (spec R1, CR13)", () => {
   // A 1024 px docked Scene (about 37.4 rem): the palette's button, Order by, Share and the name are on the bar.
   it("holds a 1024 px docked Scene's top row with the palette's button, Order by, Share and the name", () => {
     const fit = fitForWidth(37.4);
-    expect(fit).toMatchObject({ paletteOnBar: true, undoOnBar: true, orderOnBar: true, shareOnBar: true, name: true });
+    expect(fit).toMatchObject({ undoOnBar: true, orderOnBar: true, shareOnBar: true, name: true });
     for (const target of ["desktop", "phone"] as const) expect(topRowNeed(fit, target)).toBeLessThanOrEqual(37.4);
   });
 

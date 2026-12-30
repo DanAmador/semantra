@@ -6,6 +6,8 @@ const vaultState = vi.hoisted(() => ({ present: true }));
 vi.mock("./hostVaultSync", () => ({
   hostVaultDatasetId: () => "imported-vault-abc",
   presentHostVaultDatasetId: () => (vaultState.present ? "imported-vault-abc" : null),
+  onHostVaultReady: () => () => undefined,
+  vaultReadSettled: async () => undefined,
 }));
 vi.mock("@/features/scene/camera/resultFraming", () => ({ claimFrameRequest: vi.fn(() => () => undefined) }));
 const nodes = new Set(["imported-vault-abc:a.md", "imported-vault-abc:b.md"]);

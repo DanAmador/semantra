@@ -28,6 +28,7 @@ import {
 } from "@/entities/query/model/liveGrouping";
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { cancelNoteGroupsRequest } from "@/features/scene/query-explorer/noteGroupsRequest";
 
 /**
  * The Grouping line's writes (#123): set the live Group by, and flip a line's Arrange and
@@ -67,6 +68,8 @@ const withProducer = (query: GroupingQuery, patch: Partial<GroupingProducer>): G
  * line's and it is on. Returns the line.
  */
 export const setLiveGrouping = (spec: GroupingSpec): GroupingQuery => {
+  // Also when it is the grouping the Scene has already, which writes nothing: it was chosen over the one waiting.
+  cancelNoteGroupsRequest();
   const store = useNamedQueryStore.getState();
   const live = liveGroupingLine(store.queries);
   if (!live) {
@@ -294,7 +297,7 @@ export const setFold = (id: string, fold: GroupingFold | null): void => {
   store.upsert({ ...target, producer: next ? { ...producer, fold: next } : producer });
 };
 
-export const handleGroupingCommand = (cmd: GroupingCommand): void => {
+export const handleGroupingCommand = (cmd: Exclude<GroupingCommand, { kind: "byMeaning" }>): void => {
   switch (cmd.kind) {
     case "add":
       setLiveGrouping(cmd.spec);

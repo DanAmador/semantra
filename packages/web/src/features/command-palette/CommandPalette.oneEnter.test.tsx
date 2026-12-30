@@ -224,6 +224,12 @@ const lookupOf = (command: unknown): RemoteOperation => {
   return remote.proposal.plan.operation;
 };
 
+/** A row from outside is picked, then run: a bare Enter never brings one in. */
+const pickAndEnter = () => {
+  fireEvent.keyDown(textarea(), { key: "ArrowDown" });
+  fireEvent.keyDown(textarea(), { key: "Enter" });
+};
+
 describe("#60 one-Enter find", () => {
   beforeEach(() => {
     useGraphStore.setState({ brain: createGraphologyBrain() });
@@ -246,10 +252,18 @@ describe("#60 one-Enter find", () => {
     useOntologySchemaStore.setState({ nodeTags: new Set() });
   });
 
-  it("Enter on an entity row runs ONE lookup of that entity with its neighbors, then closes", async () => {
+  it("a bare Enter on an outside hit brings nothing in and keeps the text", async () => {
+    const onClose = await typeAndAwaitEntityRow("human");
+    fireEvent.keyDown(textarea(), { key: "Enter" });
+    expect(runQueryCommand).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(textarea().value).toBe("human");
+  });
+
+  it("Enter on a picked entity row runs ONE lookup of that entity with its neighbors, then closes", async () => {
     const onClose = await typeAndAwaitEntityRow("human");
 
-    fireEvent.keyDown(textarea(), { key: "Enter" });
+    pickAndEnter();
 
     await waitFor(() => expect(runQueryCommand).toHaveBeenCalledTimes(1));
     expect(lookupOf(firstRunCommand())).toEqual({
@@ -269,7 +283,7 @@ describe("#60 one-Enter find", () => {
   // unmocked in runQueryCommand.test.ts ("mints the user's fetch with labels on").
   it("dispatches a resolved remote lookup bound to the palette's source", async () => {
     await typeAndAwaitEntityRow("human");
-    fireEvent.keyDown(textarea(), { key: "Enter" });
+    pickAndEnter();
     await waitFor(() => expect(runQueryCommand).toHaveBeenCalledTimes(1));
     const [command, context] = runQueryCommand.mock.calls[0] as unknown as [
       Extract<QueryCommand, { family: "remote" }>,
@@ -291,7 +305,7 @@ describe("#60 one-Enter find", () => {
 
   it("the footer says what Enter will do before it is pressed, short enough not to clip", async () => {
     await typeAndAwaitEntityRow("human");
-    expect(footerHint()).toBe("Bring human and its neighbors");
+    expect(footerHint()).toBe("Bring human and its neighbors. Press ↓, then ↵.");
     expect(footerHint()).not.toContain("—");
   });
 
@@ -379,12 +393,12 @@ describe("#60 one-Enter find", () => {
     expect(runQueryCommand).not.toHaveBeenCalled();
     expect(textarea().value).toBe("humb");
 
-    // The newer search lands: its rows answer "humb", and one Enter runs again.
+    // The newer search lands: its rows answer "humb", and one can be picked and run again.
     await waitFor(() => expect(heldSearches.length).toBeGreaterThan(0));
     holdSearch = false;
     for (const release of heldSearches.splice(0)) release();
-    await waitFor(() => expect(footerHint()).toBe("Bring human and its neighbors"));
-    fireEvent.keyDown(textarea(), { key: "Enter" });
+    await waitFor(() => expect(footerHint()).toBe("Bring human and its neighbors. Press ↓, then ↵."));
+    pickAndEnter();
     await waitFor(() => expect(runQueryCommand).toHaveBeenCalledTimes(1));
     expect(lookupOf(firstRunCommand())).toMatchObject({ depth: 1 });
   });
@@ -451,7 +465,7 @@ describe("#60 one-Enter find", () => {
     fireEvent.keyDown(textarea(), { key: "Tab" });
     expect(textarea().value).toBe("ada");
 
-    fireEvent.keyDown(textarea(), { key: "Enter" });
+    pickAndEnter();
     await waitFor(() => expect(runQueryCommand).toHaveBeenCalledTimes(1));
     const command = firstRunCommand() as Extract<QueryCommand, { family: "remote" }>;
     expect(command.proposal.plan).toMatchObject({ sourceId: "file-1", operation: { depth: 1 } });

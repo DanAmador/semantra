@@ -21,7 +21,7 @@ import { cn } from "@/shared/lib/utils";
  */
 const RUN_RELEASE_GRACE_MS = 300;
 const DEFAULT_BAR_CLEARANCE_PX = 64;
-const EMPTY_SCENE_PLACEHOLDER = "Search Wikidata, or type a command";
+const EMPTY_SCENE_PLACEHOLDER = "Search or type an action";
 
 interface SceneEmptyStateProps {
   sourceId: string;

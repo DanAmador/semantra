@@ -14,6 +14,7 @@ import { selectActiveQueryId } from "@/entities/query/model/queryProjection";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import {
   deriveSinkResultDisplay,
+  sinkResultEntry,
   useSemanticQueryResultStore,
 } from "@/entities/query/store/semanticQueryResultStore";
 import { useQueryNodeAttributes } from "@/features/interaction/hooks";
@@ -356,7 +357,7 @@ const SemanticSinkFieldControls = ({
 
 const SemanticSinkMatchesSection = ({ targetId }: { targetId: string }) => {
   const entry = useSemanticQueryResultStore(
-    (state) => state.entries[`semantic:sink:${targetId}`],
+    (state) => sinkResultEntry(state.entries, targetId),
   );
   const cooldownSeconds = useBackoffCountdown(VECTOR_HOST);
   const [open, setOpen] = useState(true);

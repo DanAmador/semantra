@@ -208,7 +208,9 @@ export interface GroupTarget {
   structural: boolean;
 }
 
-const effectCommand = (group: GroupTarget, effect: GroupMembersEffect, on: boolean): GroupingCommand => ({
+type MembersEffectCommand = Extract<GroupingCommand, { kind: "setMembersEffect" }>;
+
+const effectCommand = (group: GroupTarget, effect: GroupMembersEffect, on: boolean): MembersEffectCommand => ({
   family: "grouping",
   kind: "setMembersEffect",
   id: group.groupingQueryId,
@@ -219,11 +221,11 @@ const effectCommand = (group: GroupTarget, effect: GroupMembersEffect, on: boole
 });
 
 /** Hide the Group's members (`hidden`), or show them again: the same for every Group. */
-export const groupHideCommand = (group: GroupTarget, hidden: boolean): GroupingCommand =>
+export const groupHideCommand = (group: GroupTarget, hidden: boolean): MembersEffectCommand =>
   effectCommand(group, "hide", hidden);
 
 /** Highlight the Group's members. */
-export const groupHighlightCommand = (group: GroupTarget): GroupingCommand => effectCommand(group, "highlight", true);
+export const groupHighlightCommand = (group: GroupTarget): MembersEffectCommand => effectCommand(group, "highlight", true);
 
 /** Whether the Group's members are hidden now, by its hide, or folded shut. */
 export const isGroupTargetHidden = (queries: readonly NamedQuery[], group: GroupTarget): boolean =>

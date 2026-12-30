@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 
-import { sinkNames } from "@/shared/lib/sinkNames";
 import { upsertQueryAction } from "@/entities/query/command/actionBindingCommands";
 import { queryHandleSet, queryMapById } from "@/entities/query/lib/queryHelpers";
 import {
@@ -15,6 +14,7 @@ import { isSinkProducer } from "@/entities/query/model/queryProducerGuards";
 import {
   DEFAULT_SINK_LIMIT,
   DEFAULT_SINK_THRESHOLD01,
+  readDatasetAnchorSinkId,
 } from "@/entities/query/model/semanticQuery";
 import {
   SINK_QUERY_ID_PREFIX,
@@ -24,6 +24,7 @@ import type { ActionBinding } from "@/entities/query/model/unifiedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import type { SemanticShellFieldParams } from "@/features/scene/graph/simulation/domain/forceEngine/forceParams";
 import { SEMANTIC_SINK_SPEC_ID } from "@/features/scene/ui/semanticSinkModel";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import {
   resolveSemanticSinkColor,
   resolveRadius01,
@@ -114,7 +115,9 @@ export const useQuerySinkForces = () => {
   // Sync bindings to useSimulationConfigStore forceSpecs
   useEffect(() => {
     const queryMap = queryMapById(queries);
-    const nextSinks = bindings.map((b) => {
+    // The sinks of a "Group by meaning" go with it when it is off; one placed by hand stays where it stands.
+    const standing = bindings.filter((b) => b.enabled || readDatasetAnchorSinkId(b.queryId)?.groupCount === undefined);
+    const nextSinks = standing.map((b) => {
       const q = queryMap.get(b.queryId);
       return {
         id: b.queryId,

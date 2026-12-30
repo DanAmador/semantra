@@ -7,6 +7,7 @@ import { usePhoneSheetStore } from "./phone/phoneSheetStore";
 import { fitThinSide, MIN_SCENE_PX, MIN_SIDE_PX } from "./thinSide";
 
 import { useDevModeStore } from "@/shared/config/devMode";
+import { getHost } from "@/shared/host/currentHost";
 
 /**
  * The size a Panel opens at beside the Scene, by side (spec §6; the Timeline under it, scene-ux R10).
@@ -140,6 +141,20 @@ export const isPanelSheetUp = (): boolean => phoneSheet()?.shown ?? false;
 export const lowerPanels = (): void => {
   const sheet = phoneSheet();
   if (sheet?.shown) sheet.hide();
+};
+
+/** Under this layout width an open side Panel covers the graph in a host's pane (plugin.css has the same number). */
+const COVERS_BELOW_PX = 2 * MIN_SIDE_PX;
+
+/** In a host's narrow pane, fold the Panel that covers the graph; false when none does. */
+export const backToGraph = (): boolean => {
+  if (getHost().preferredLayout !== "thin") return false;
+  const { api } = useDockStore.getState();
+  const side = api?.getEdgeGroup(THIN_EDGE);
+  if (!api || !side || side.id !== THIN_GROUP_ID || side.isCollapsed()) return false;
+  if (api.width + side.width >= COVERS_BELOW_PX) return false;
+  side.collapse();
+  return true;
 };
 
 /** On screen: close it; else put it on screen. The strip's Datasets and Timeline buttons, and their rows in the toolbar's overflow. */

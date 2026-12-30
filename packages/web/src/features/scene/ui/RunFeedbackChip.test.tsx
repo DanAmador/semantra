@@ -129,6 +129,25 @@ describe("useRunFeedback (registry seam)", () => {
     queryResultRegistry.clear();
   });
 
+  // The plugin's line names one note and its links, and a swap brings them at every note opened.
+  it("says nothing of picked vault items", () => {
+    const query = {
+      id: "vault-drop:v", handle: "vault", label: "From Obsidian: Lisbon", enabled: true,
+      producer: { kind: "remote", plan: { kind: "remote", connectorId: "imported", sourceId: "v", sourceName: "Vault", operation: { kind: "load", limit: 100, within: { roots: ["a.md"], hops: 1 } } } },
+    } as unknown as NamedQuery;
+    useNamedQueryStore.setState({ queries: [query] });
+    const { result } = renderHook(() => useRunFeedback());
+    graphOrder = 5;
+    act(() => {
+      queryResultRegistry.register({
+        kind: "pipeline", resultId: resultIdForNamedQuery(query), nodeIds: new Set(["a", "b"]), provenance: { producerKind: "remote" },
+      });
+      vi.advanceTimersByTime(200);
+    });
+    expect(result.current.feedback).toBeNull();
+    useNamedQueryStore.setState({ queries: [] });
+  });
+
   it("emits an 'Added N' burst once when a producer result grows the scene", () => {
     graphOrder = 0;
     const { result } = renderHook(() => useRunFeedback());

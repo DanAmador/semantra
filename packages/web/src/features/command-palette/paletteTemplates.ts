@@ -1,3 +1,5 @@
+import { noMatchRow } from "./noMatchRow";
+
 import {
   type CommandCandidate,
   type QueryTextContext,
@@ -119,6 +121,8 @@ export interface NoMatchFallbackOptions {
    * The examples below it are kept — they are still the useful thing to offer, and the
    * error banner directly above them already explains why results are missing. */
   searchFailed?: boolean;
+  /** The runnable grammar examples under the note: only with Query syntax on. */
+  examples?: boolean;
 }
 
 /** No-match teaching rows: a disabled note plus runnable examples built from the scene
@@ -129,29 +133,14 @@ export interface NoMatchFallbackOptions {
 export const noMatchFallback = (
   query: string,
   context: QueryTextContext,
-  { searchFailed = false }: NoMatchFallbackOptions = {}
+  { searchFailed = false, examples = true }: NoMatchFallbackOptions = {}
 ): CommandCandidate[] => {
-  const trimmed = query.trim();
-  const shown = trimmed.length > 42 ? `${trimmed.slice(0, 42)}…` : trimmed;
   const entityLabel = context.entities[0]?.label;
   const kind = context.knownKinds[0];
-  const note: CommandCandidate = {
-    id: "no-match-note",
-    // PG8: plain language, not "No command matched". These rows now also answer a plain
-    // multi-word SEARCH that found nothing, and a first-timer who typed one did not think
-    // of it as a command.
-    label: `No matches for "${shown}"`,
-    hint: "Try one of these",
-    group: "Structural",
-    confidence: 0,
-    program: { sourceText: "", statements: [] },
-    commands: [],
-    diagnostics: [],
-    chips: [],
-    disabled: true,
-  };
+  const note = noMatchRow(query);
+  if (!examples) return searchFailed ? [] : [note];
   const rows: CommandCandidate[] = [
-    ...(searchFailed ? [] : [note]),
+    ...(searchFailed ? [] : [{ ...note, hint: "Try one of these" }]),
     {
       id: "template-no-match-find",
       label: entityLabel ? `find ${entityLabel}` : "find <entity name>",
@@ -187,8 +176,15 @@ export const noMatchFallback = (
   }
   const path = GRAMMAR_TEMPLATES.find((t) => t.id === "template-path");
   if (path) rows.push(path);
-  return rows;
+  // Offered, never the default: a bare Enter must not write an example over what was typed.
+  return rows.map((row) => (row.id.startsWith("template-") ? { ...row, resolution: "fuzzy" } : row));
 };
+
+/** The template rows that open a composer of their own, rather than write into the field. */
+const MODE_TEMPLATES = new Set(["template-path", "template-path-disambiguate", "template-select-neighbors"]);
+/** A template row that writes its text into the field. */
+export const isPrefillRow = (row: { id: string }): boolean =>
+  row.id.startsWith("template-") && !row.id.startsWith(DESCRIPTOR_MODE_PREFIX) && !MODE_TEMPLATES.has(row.id);
 
 /** Insert-text each non-mode template row prefills into the composer when picked. A row
  * outside this map (the no-match teaching rows) falls back to its own `program.sourceText`

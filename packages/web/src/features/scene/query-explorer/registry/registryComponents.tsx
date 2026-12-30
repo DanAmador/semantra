@@ -41,7 +41,7 @@ export const RowToggleIcon = ({ item, onToggle }: RowToggleIconProps) => {
 
   if (!item.canToggleEnabled) {
     return (
-      <Icon className={cn("h-3.5 w-3.5 shrink-0", enabledColor)} aria-hidden />
+      <Icon className={cn("h-3.5 w-3.5 shrink-0", item.enabled ? enabledColor : "text-muted-foreground opacity-60")} aria-hidden />
     );
   }
 

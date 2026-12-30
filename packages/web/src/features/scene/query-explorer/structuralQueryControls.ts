@@ -1,3 +1,7 @@
+import { toast } from "sonner";
+
+import { noteGroupVectors } from "./noteGroupSinks";
+
 import { evictRemoteQueryCache } from "@/entities/query/lib/remoteQueryExecutor";
 import type { NamedQuery, NamedQueryStatus } from "@/entities/query/model/namedQuery";
 import { hasSinksForCount, isNoteGroupsQuery, noteGroupSinks, type NoteGroupsQuery } from "@/entities/query/model/noteGroups";
@@ -5,6 +9,7 @@ import { recomputeCompoundCount, useNamedQueryStore } from "@/entities/query/sto
 import { useSemanticQueryResultStore } from "@/entities/query/store/semanticQueryResultStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { retryNamedQuery } from "@/features/scene/query-explorer/restoreScene";
+import { errorMessage } from "@/shared/lib/errors";
 
 const despawn = (nq: NamedQuery, status?: NamedQueryStatus) => {
   const dataSourceStore = useSceneDataSourceStore.getState();
@@ -80,11 +85,24 @@ const hasCachedResult = (nq: NamedQuery, status: NamedQueryStatus): boolean =>
 /**
  * "Group by meaning" on and off: its sinks go off with it and come back as they were. It sorts the
  * notes again only when the sinks standing are not for its number (it changed while off, or they are
- * gone). `wasOn` is an undo's call, which has already put each sink back to its own on or off.
+ * gone). One that is on already is an undo's call, which has already put each sink back to its own on or off.
  */
-const setNoteGroupsEnabled = async (query: NoteGroupsQuery, enabled: boolean, wasOn: boolean): Promise<void> => {
+const setNoteGroupsEnabled = async (query: NoteGroupsQuery, enabled: boolean): Promise<void> => {
   const { queries, setEnabled } = useNamedQueryStore.getState();
-  if (enabled && !hasSinksForCount(query, queries)) return retryNamedQuery(query.id);
+  const wasOn = query.enabled !== false;
+  if (enabled && !hasSinksForCount(query, queries)) {
+    try {
+      noteGroupVectors(query.producer.datasetId);
+    } catch (error) {
+      // Before it is switched on, which takes the Scene's other grouping off.
+      const message = errorMessage(error, "Could not group these notes by meaning.");
+      useNamedQueryStore.getState().setStatus(query.handle, { state: "error", error: message, enabled: wasOn });
+      toast.error(message);
+      return;
+    }
+    return retryNamedQuery(query.id);
+  }
+  setEnabled(query.id, enabled);
   if (enabled !== wasOn) for (const sink of noteGroupSinks(queries, query.id)) setEnabled(sink.id, enabled);
   const { status, setStatus } = useNamedQueryStore.getState();
   if (status[query.handle]) setStatus(query.handle, { ...status[query.handle], enabled });
@@ -100,9 +118,9 @@ export const setStructuralEnabled = async (id: string, enabled: boolean): Promis
   const namedStore = useNamedQueryStore.getState();
   const nq = namedStore.queries.find((q) => q.id === id);
   if (!nq) return;
+  if (isNoteGroupsQuery(nq)) return setNoteGroupsEnabled(nq, enabled);
   const status = namedStore.status[nq.handle];
   namedStore.setEnabled(id, enabled);
-  if (isNoteGroupsQuery(nq)) return setNoteGroupsEnabled(nq, enabled, nq.enabled !== false);
 
   if (!enabled) {
     despawn(nq, status);

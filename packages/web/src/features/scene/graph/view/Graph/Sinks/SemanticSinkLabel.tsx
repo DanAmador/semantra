@@ -1,105 +1,156 @@
 import { Billboard, Text } from "@react-three/drei";
-import React, { Suspense, useEffect, useMemo } from "react";
-import { MeshBasicMaterial, PlaneGeometry } from "three";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CircleGeometry, MeshBasicMaterial, PlaneGeometry, Vector3, type Group } from "three";
 
 import { LABEL_FONT_URL, labelText } from "../labelFont";
+import { type TroikaTextMesh, useGlassPillGeometries } from "../labelPill";
+import { worldUnitsPerScreenPixel } from "../screenScale";
 
-import {
-  SCENE_BACKGROUND_COLOR,
-  SCENE_HIGHLIGHT_INK_COLOR,
-  SCENE_LABEL_TEXT_COLOR,
-} from "@/features/scene/canvas/sceneTheme";
+import { MAX_NAME, NAME_WIDTH_SHARE, sinkInk, sinkNameOnScene, sphereOutlineScale } from "./sinkLook";
 
-/** The label pill's fill opacity; the paper shows through the rest. */
-const PILL_OPACITY = 0.82;
+import { useSceneTheme } from "@/features/scene/canvas/useSceneTheme";
 
-const rgbOf = (hex: number) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
-const channelToLinear = (c: number) => {
-  const v = c / 255;
-  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+/** The pill, in CSS pixels: it keeps this size at every zoom, so a sink can always be read and grabbed. */
+const FONT_SIZE = 12;
+const HEIGHT = 22;
+const PADDING = 8;
+const DOT = 3.5;
+const DOT_GAP = 6;
+const COUNT_GAP = 6;
+/** A finger needs more room than the pill gives. */
+const HIT_MARGIN = 6;
+/** Before troika has measured the text. */
+const GLYPH_WIDTH = 0.55;
+/** The least of a name that is still worth reading. */
+const MIN_NAME = 6;
+/** Over a node's own label (1 to 3), under a path's line (9999). */
+const RENDER_ORDER = 90;
+
+const dotGeometry = new CircleGeometry(DOT, 20);
+const hitGeometry = new PlaneGeometry(1, 1);
+
+const flat = (opacity: number) => new MeshBasicMaterial({ transparent: true, opacity, depthTest: false, depthWrite: false, toneMapped: false });
+
+const useTextWidth = (text: string) => {
+  const [measured, setMeasured] = useState<{ text: string; width: number } | null>(null);
+  const onSync = useCallback(
+    (mesh: TroikaTextMesh) => {
+      const bounds = mesh.textRenderInfo?.blockBounds;
+      if (!bounds) return;
+      const width = bounds[2] - bounds[0];
+      setMeasured((was) => (was?.text === text && Math.abs(was.width - width) < 0.5 ? was : { text, width }));
+    },
+    [text],
+  );
+  return [measured?.text === text ? measured.width : text.length * FONT_SIZE * GLYPH_WIDTH, onSync] as const;
 };
-const luminance = (rgb: readonly number[]) =>
-  0.2126 * channelToLinear(rgb[0]) + 0.7152 * channelToLinear(rgb[1]) + 0.0722 * channelToLinear(rgb[2]);
-const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+interface SemanticSinkLabelProps {
+  name: string;
+  /** How many notes it holds, or a word for why there is no number. Empty shows nothing. */
+  count: string;
+  color: number;
+  radius: number;
+  hot: boolean;
+  selected: boolean;
+  handlers: Record<string, (event: ThreeEvent<PointerEvent>) => void>;
+}
 
 /**
- * Ink or paper text for a sink label (#128): the sink's colour is the viewer's
- * choice and can be light or dark, so the text takes whichever of ink and paper
- * stands further off the pill as drawn (the colour at `PILL_OPACITY` over the paper).
+ * The sink's name, sitting on the top of its rim, and its handle: hover it, drag it, right-click it.
+ * The middle of the sink stays free, since its closest note stands there.
  */
-export const sinkLabelTextColor = (background: number): string => {
-  const paper = rgbOf(parseInt(SCENE_BACKGROUND_COLOR.slice(1), 16));
-  const pill = luminance(rgbOf(background).map((c, i) => c * PILL_OPACITY + paper[i] * (1 - PILL_OPACITY)));
-  const ink = luminance(rgbOf(parseInt(SCENE_LABEL_TEXT_COLOR.slice(1), 16)));
-  const light = luminance(rgbOf(parseInt(SCENE_HIGHLIGHT_INK_COLOR.slice(1), 16)));
-  return contrast(ink, pill) >= contrast(light, pill) ? SCENE_LABEL_TEXT_COLOR : SCENE_HIGHLIGHT_INK_COLOR;
-};
-
-export const SemanticSinkLabel = React.memo(({
-  label,
-  color,
-}: {
-  label: string;
-  color: number;
-}) => {
-  const displayLabel = label.length > 28 ? `${label.slice(0, 25)}...` : label;
-  const fontSize = 22;
-  const padding = 8;
-  const backgroundGeometry = useMemo(() => {
-    const width = Math.max(
-      88,
-      displayLabel.length * fontSize * 0.52 + padding * 2,
-    );
-    return new PlaneGeometry(width, fontSize + padding * 2);
-  }, [displayLabel, fontSize]);
-  const backgroundMaterial = useMemo(
-    () =>
-      new MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: PILL_OPACITY,
-        depthWrite: false,
-        depthTest: false,
-      }),
-    [color],
+export const SemanticSinkLabel = memo(({ name, count, color, radius, hot, selected, handlers }: SemanticSinkLabelProps) => {
+  const theme = useSceneTheme();
+  const [countWidth, onCountSync] = useTextWidth(count);
+  const besidesName = PADDING + DOT * 2 + DOT_GAP + (count ? COUNT_GAP + countWidth : 0) + PADDING;
+  // Whole letters only, so a pane being resized does not lay the text out again at every pixel.
+  const mostLetters = useThree(({ size }) =>
+    Math.min(MAX_NAME, Math.max(MIN_NAME, Math.floor((size.width * NAME_WIDTH_SHARE - besidesName) / (FONT_SIZE * GLYPH_WIDTH)))),
   );
-  const textMaterial = useMemo(
-    () =>
-      new MeshBasicMaterial({
-        color: sinkLabelTextColor(color),
-        depthWrite: false,
-        depthTest: false,
-      }),
-    [color],
-  );
-
+  const shown = sinkNameOnScene(name, mostLetters);
+  const [nameWidth, onNameSync] = useTextWidth(labelText(shown));
+  const width = besidesName + nameWidth;
+  const { backgroundGeometry, borderGeometry } = useGlassPillGeometries(width, HEIGHT, HEIGHT / 2, selected || hot ? 1.75 : 1);
   useEffect(() => () => { backgroundGeometry.dispose(); }, [backgroundGeometry]);
-  useEffect(() => () => { backgroundMaterial.dispose(); }, [backgroundMaterial]);
-  useEffect(() => () => { textMaterial.dispose(); }, [textMaterial]);
+  useEffect(() => () => { borderGeometry.dispose(); }, [borderGeometry]);
 
+  const materials = useMemo(() => ({ fill: flat(0.96), border: flat(1), dot: flat(1), name: flat(1), count: flat(1) }), []);
+  useEffect(() => () => { Object.values(materials).forEach((material) => material.dispose()); }, [materials]);
+  const ink = sinkInk(color, theme.name);
+  materials.fill.color.set(theme.label.background);
+  materials.border.color.set(selected ? theme.signal : ink);
+  materials.dot.color.set(ink);
+  materials.name.color.set(theme.label.text);
+  materials.count.color.set(theme.label.textSecondary);
+
+  const groupRef = useRef<Group>(null);
+  const scratch = useMemo(() => ({ center: new Vector3(), toEye: new Vector3(), right: new Vector3(), up: new Vector3() }), []);
+  useFrame(({ camera, size }) => {
+    const group = groupRef.current;
+    if (!group?.parent) return;
+    const { center, toEye, right, up } = scratch;
+    group.parent.getWorldPosition(center);
+    toEye.copy(camera.position).sub(center);
+    const distance = toEye.length();
+    up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    let outline: number | null = 1;
+    if ((camera as { isPerspectiveCamera?: boolean }).isPerspectiveCamera) {
+      outline = sphereOutlineScale(radius, distance);
+      // The same turn as the disc's shader, so the pill stays on the rim at the Scene's edges too.
+      right.crossVectors(up, toEye).normalize();
+      up.crossVectors(toEye, right).normalize();
+    }
+    if (outline === null) {
+      // From inside the sink. No size rather than not visible: an invisible mesh would still take the pointer.
+      group.scale.setScalar(0);
+      return;
+    }
+    group.position.copy(up).multiplyScalar(radius * outline);
+    group.scale.setScalar(worldUnitsPerScreenPixel(camera, distance, size.height));
+  });
+
+  const left = -width / 2 + PADDING;
   return (
-    <group raycast={() => null}>
+    <group ref={groupRef}>
       <Billboard>
-        <mesh
-          geometry={backgroundGeometry}
-          material={backgroundMaterial}
-          position={[0, 0, -0.01]}
-          renderOrder={98}
-          raycast={() => null}
-        />
+        <mesh geometry={borderGeometry} material={materials.border} renderOrder={RENDER_ORDER} raycast={() => null} />
+        <mesh geometry={backgroundGeometry} material={materials.fill} renderOrder={RENDER_ORDER + 1} raycast={() => null} />
+        <mesh geometry={dotGeometry} material={materials.dot} position={[left + DOT, 0, 0]} renderOrder={RENDER_ORDER + 2} raycast={() => null} />
         <Suspense fallback={null}>
           <Text
-            renderOrder={99}
+            renderOrder={RENDER_ORDER + 2}
             font={LABEL_FONT_URL}
-            anchorX="center"
+            position={[left + DOT * 2 + DOT_GAP, 0, 0]}
+            anchorX="left"
             anchorY="middle"
-            fontSize={fontSize}
-            material={textMaterial}
+            fontSize={FONT_SIZE}
+            material={materials.name}
             raycast={() => null}
+            onSync={onNameSync}
           >
-            {labelText(displayLabel)}
+            {labelText(shown)}
           </Text>
+          {count && (
+            <Text
+              renderOrder={RENDER_ORDER + 2}
+              font={LABEL_FONT_URL}
+              position={[width / 2 - PADDING, 0, 0]}
+              anchorX="right"
+              anchorY="middle"
+              fontSize={FONT_SIZE}
+              material={materials.count}
+              raycast={() => null}
+              onSync={onCountSync}
+            >
+              {labelText(count)}
+            </Text>
+          )}
         </Suspense>
+        <mesh geometry={hitGeometry} scale={[width + HIT_MARGIN * 2, HEIGHT + HIT_MARGIN * 2, 1]} {...handlers}>
+          <meshBasicMaterial visible={false} />
+        </mesh>
       </Billboard>
     </group>
   );

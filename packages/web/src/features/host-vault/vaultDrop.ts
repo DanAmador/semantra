@@ -5,6 +5,7 @@ import { runNamedQuery } from "@/entities/query/lib/runNamedQuery";
 import { uniqueHandle, type NamedQuery } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
+import { writeAs } from "@/features/interaction/state/recordingFence";
 import { removeStructuralQuery, setStructuralEnabled } from "@/features/scene/query-explorer/structuralQueryControls";
 import type { HostItems } from "@/shared/host/hostPort";
 import { cancelScheduled, schedule } from "@/shared/lib/deterministicClock";
@@ -41,6 +42,9 @@ interface Flight {
 const newest = new Map<string, number>();
 const inFlight = new Map<string, Flight>();
 let claims = 0;
+
+/** What the vault was last asked to show, as a number: another one means it was asked for something else since. */
+export const latestVaultClaim = (datasetId: string): number => newest.get(datasetId) ?? 0;
 
 /** Whether `ended` settled within `ms` (false: the wait timed out). */
 const endedWithin = (ended: Promise<void>, ms: number): Promise<boolean> =>
@@ -103,13 +107,16 @@ const refuse = (command: VaultDropCommand, reason: string): void => console.warn
  * in the roots, what they contain and a note's links. Groupings, styles and paths stay. Nothing
  * switches the whole vault back on by itself. Drops are one at a time and the newest wins
  * ({@link withVaultDrop}). When it cannot act it warns in the console and changes nothing.
+ *
+ * `automatic`: the pane follows the open note, nobody asked for a change, so it is no undo step.
  */
 export const showOnlyVaultItems = async (
   datasetId: string,
   items: HostItems,
-  options: { label?: string; hops?: 1 | 2; command?: VaultDropCommand } = {},
+  options: { label?: string; hops?: 1 | 2; command?: VaultDropCommand; automatic?: boolean } = {},
 ): Promise<void> => {
   const command = options.command ?? "Show in Semantra";
+  const write = writeAs(options.automatic);
   const roots = [...items.folders, ...items.notes];
   if (roots.length === 0) return refuse(command, "There was nothing to show.");
   if (!useSceneDataSourceStore.getState().attachedSources.has(datasetId)) {
@@ -122,12 +129,10 @@ export const showOnlyVaultItems = async (
     if (!connectorId) return refuse(command, `The vault's Dataset (${datasetId}) is not in the Scene.`);
     for (const query of useNamedQueryStore.getState().queries) {
       if (query.id === dropId || query.producer.kind !== "remote" || query.enabled === false) continue;
-      await setStructuralEnabled(query.id, false);
+      await write(() => setStructuralEnabled(query.id, false));
       if (!isCurrent()) return;
     }
     const previous = useNamedQueryStore.getState().queries.find((query) => query.id === dropId);
-    if (previous) removeStructuralQuery(dropId);
-
     const store = useNamedQueryStore.getState();
     const query: NamedQuery = {
       id: dropId,
@@ -144,7 +149,10 @@ export const showOnlyVaultItems = async (
         },
       },
     };
-    store.upsert(query);
+    write(() => {
+      if (previous) removeStructuralQuery(dropId);
+      store.upsert(query);
+    });
     store.setStatus(query.handle, { state: "running", enabled: true });
     try {
       await runNamedQuery(query, { brain: useGraphStore.getState().brain, sourceId: datasetId, signal });

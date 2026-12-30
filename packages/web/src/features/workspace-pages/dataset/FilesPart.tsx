@@ -13,7 +13,7 @@ import { fillMessage, fillPlural } from "@/features/datasets/drawer/datasetsCopy
 import { fileContributions, fileReading } from "@/features/datasets/model/fileContributions";
 import { DATASET_PAGE_COPY } from "@/features/workspace-pages/datasetPageCopy";
 import type { DatasetCardModel } from "@/features/workspace-pages/overview/overviewModel";
-import { isProEnabled } from "@/shared/config/pro";
+import { isStaticMode } from "@/shared/config/staticMode";
 import { triggerFileDownload } from "@/shared/lib/dom";
 import { formatFileSize } from "@/shared/lib/formatting";
 import { cn } from "@/shared/lib/utils";
@@ -100,7 +100,7 @@ const FilesNote = ({ bundled }: { bundled: boolean }) => (
     </p>
     <p>
       <span className="font-medium text-foreground">{bundled ? COPY.bundledLead : COPY.goneLead}</span>{" "}
-      {bundled ? COPY.bundled : isProEnabled() ? COPY.gone : COPY.goneFree}
+      {bundled ? COPY.bundled : isStaticMode ? COPY.gone : `${COPY.gone} ${COPY.goneSave}`}
     </p>
   </div>
 );

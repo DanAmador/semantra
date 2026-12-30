@@ -7,6 +7,7 @@ import { handleRemoteCommand } from "./remoteCommandHandler";
 import { handleStructuralCommand } from "./structuralCommandHandler";
 import { handleTraversalCommand } from "./traversalCommandHandler";
 
+import { groupSceneByMeaning } from "@/features/scene/query-explorer/noteGroupsDoor";
 import { useSessionQueryActivityStore } from "@/shared/store/sessionQueryActivityStore";
 
 /**
@@ -32,7 +33,8 @@ export const runQueryCommand = async (
     return;
   }
   if (cmd.family === "grouping") {
-    handleGroupingCommand(cmd);
+    if (cmd.kind === "byMeaning") await groupSceneByMeaning();
+    else handleGroupingCommand(cmd);
     return;
   }
   await handleTraversalCommand(cmd);

@@ -216,13 +216,17 @@ describe('C1. Typing a title that contains "all" or "everything" and pressing En
   it.each([
     ["The Theory of Everything", "Q15885476"],
     ["All Quiet on the Western Front", "Q151"],
-  ])("`%s`: the film's row leads, and one Enter looks it up with its neighbors", async (title, id) => {
+  ])("`%s`: the film's row leads; picked, Enter looks it up with its neighbors", async (title, id) => {
     renderAt(title);
     await waitFor(() => expect(rowIds()[0]).toBe(`wikidata-search:${id}`));
     expect(
       document.querySelector('[cmdk-item][aria-selected="true"]')?.getAttribute("data-value")
     ).toBe(`wikidata-search:${id}`);
 
+    // From outside, so a bare Enter leaves it alone.
+    fireEvent.keyDown(textarea(), { key: "Enter" });
+    expect(runQueryCommand).not.toHaveBeenCalled();
+    fireEvent.keyDown(textarea(), { key: "ArrowDown" });
     fireEvent.keyDown(textarea(), { key: "Enter" });
     await waitFor(() => expect(runQueryCommand).toHaveBeenCalledTimes(1));
     const [command] = runQueryCommand.mock.calls[0] as unknown as [QueryCommand];
@@ -251,11 +255,15 @@ describe("I1. `match` makes every \"Match …\" name read as a command", () => {
 
   afterEach(() => cleanup());
 
-  it("`Match Point` is a one-Enter lookup of the film, with no diagnostic", async () => {
+  it("`Match Point` is a lookup of the film once picked, with no diagnostic", async () => {
     renderAt("Match Point");
     await waitFor(() => expect(rowIds()[0]).toBe("wikidata-search:Q208"));
     expect(screen.queryByTestId("palette-diagnostic")).toBeNull();
 
+    // From outside, so a bare Enter leaves it alone.
+    fireEvent.keyDown(textarea(), { key: "Enter" });
+    expect(runQueryCommand).not.toHaveBeenCalled();
+    fireEvent.keyDown(textarea(), { key: "ArrowDown" });
     fireEvent.keyDown(textarea(), { key: "Enter" });
     await waitFor(() => expect(runQueryCommand).toHaveBeenCalledTimes(1));
     const [command] = runQueryCommand.mock.calls[0] as unknown as [QueryCommand];
@@ -458,7 +466,7 @@ describe("N1 (round 3). A plain name the user typed never silently drives an eff
     installScene(false);
     renderFocused("Dim Sum");
     await waitFor(() => expect(selectedRowId()).toMatch(/^text:/));
-    expect(screen.getByTestId("palette-footer-hint").textContent).toMatch(/Pick it with ↑↓ to run it\.$/);
+    expect(screen.getByTestId("palette-footer-hint").textContent).toMatch(/Press ↓, then ↵\.$/);
   });
 
   it.each<[string, string, string[]]>([
@@ -631,7 +639,7 @@ describe("N2 (round 4). Hover moves the highlight but never picks a guessed row"
     await settle();
     expect(selectedRowId()).toBe(fallback);
     expect(previewWrites).toEqual([]);
-    expect(screen.getByTestId("palette-footer-hint").textContent).toMatch(/Pick it with ↑↓ to run it\.$/);
+    expect(screen.getByTestId("palette-footer-hint").textContent).toMatch(/Press ↓, then ↵\.$/);
 
     fireEvent.keyDown(textarea(), { key: "Enter" });
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
@@ -647,6 +655,8 @@ describe("N2 (round 4). Hover moves the highlight but never picks a guessed row"
 
       // The arrow keys move off the row; the pointer, still over it, twitches. Only cmdk's
       // pointermove fires (the pointer never left the row, so there is no mouseenter).
+      // The first arrow down picks the row under the highlight, the next one moves on.
+      fireEvent.keyDown(textarea(), { key: "ArrowDown" });
       fireEvent.keyDown(textarea(), { key: "ArrowDown" });
       await waitFor(() => expect(selectedRowId()).not.toBe(guess));
       fireEvent.pointerMove(rowElement(guess));

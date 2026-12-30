@@ -23,7 +23,7 @@ export interface DescriptorModeFormProps {
 }
 
 const fieldInputClass =
-  "min-w-0 flex-1 rounded-md border border-slate-800 bg-slate-900/60 px-2 py-1.5 font-mono text-sm text-slate-100 placeholder:text-slate-600 focus:border-violet-500/40 focus:outline-none";
+  "min-w-0 flex-1 rounded-md border border-border bg-muted px-2 py-1.5 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none";
 
 /**
  * Renders a `ComposerDescriptor`: fields-based descriptors map each `ComposerFieldKind` to a control over local `ComposerInputs`, and on run hand the built `QueryCommand` to `onCommit` (the shared runner). Slot-based descriptors (path/neighbor) delegate to `renderSlots` instead.
@@ -59,7 +59,7 @@ export const DescriptorModeForm = ({
       case "kind":
         return (
           <label key={field} className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] uppercase tracking-wide text-slate-500">
+            <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
               Kind
             </span>
             <input
@@ -74,7 +74,7 @@ export const DescriptorModeForm = ({
       case "effect":
         return (
           <label key={field} className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] uppercase tracking-wide text-slate-500">
+            <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
               Effect
             </span>
             <select
@@ -98,7 +98,7 @@ export const DescriptorModeForm = ({
       case "text":
         return (
           <label key={field} className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] uppercase tracking-wide text-slate-500">
+            <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
               Text
             </span>
             <input
@@ -113,7 +113,7 @@ export const DescriptorModeForm = ({
       case "threshold":
         return (
           <label key={field} className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] uppercase tracking-wide text-slate-500">
+            <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
               Threshold · {inputs.threshold01.toFixed(2)}
             </span>
             <input
@@ -124,14 +124,14 @@ export const DescriptorModeForm = ({
               step={0.01}
               value={inputs.threshold01}
               onChange={(e) => update({ threshold01: Number(e.target.value) })}
-              className="w-full accent-violet-500"
+              className="w-full accent-primary"
             />
           </label>
         );
       case "limit":
         return (
           <label key={field} className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] uppercase tracking-wide text-slate-500">
+            <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
               Limit
             </span>
             <input
@@ -157,20 +157,20 @@ export const DescriptorModeForm = ({
         commit();
       }}
     >
-      <div className="flex items-center gap-2 border-b border-slate-900/60 px-3 py-3">
+      <div className="flex items-center gap-2 border-b border-border px-3 py-3">
         <button
           type="button"
           aria-label="Back to command palette"
           onClick={onExit}
-          className="flex items-center justify-center rounded p-1 text-slate-500 transition hover:bg-slate-800/40 hover:text-slate-200"
+          className="flex items-center justify-center rounded p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="min-w-0">
-          <div className="truncate text-sm font-medium text-slate-100">
+          <div className="truncate text-sm font-medium text-foreground">
             {descriptor.label}
           </div>
-          <div className="truncate font-mono text-[10px] text-slate-500">
+          <div className="truncate font-mono text-[10px] text-muted-foreground">
             {descriptor.hint}
           </div>
         </div>
@@ -180,8 +180,8 @@ export const DescriptorModeForm = ({
         {descriptor.fields.map(renderField)}
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-800/80 bg-slate-950/90 px-4 py-2.5 text-xs">
-        <div className="min-w-0 truncate font-mono text-[10px] text-violet-300">
+      <div className="flex items-center justify-between border-t border-border bg-popover px-4 py-2.5 text-xs">
+        <div className="min-w-0 truncate font-mono text-[10px] text-foreground">
           {descriptor.preview(inputs)}
         </div>
         <button
@@ -190,8 +190,8 @@ export const DescriptorModeForm = ({
           className={cn(
             "flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono text-[11px] transition",
             ready
-              ? "border-violet-500/40 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20"
-              : "cursor-not-allowed border-slate-800 text-slate-600"
+              ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
+              : "cursor-not-allowed border-border text-muted-foreground"
           )}
         >
           <Play className="h-3 w-3" />

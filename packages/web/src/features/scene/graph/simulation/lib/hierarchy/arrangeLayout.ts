@@ -15,6 +15,7 @@ import {
 import { groupingSpecKey, type GroupingSpec } from "@/entities/query/model/grouping";
 import { LIVE_GROUPING_ID } from "@/entities/query/model/groupingIds";
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
+import { activeNoteGroups } from "@/entities/query/model/oneGrouping";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import {
   defaultCategoryFor,
@@ -230,13 +231,15 @@ export const clusterKeysFor = (brain: GraphologyBrain = useGraphStore.getState()
  * switches Arrange on and keeps the key the person chose (final review F19); with none, or one that
  * is off, the live Group by is set with the engine's command (it arranges and outlines). One
  * synchronous write, so a single undo takes it back. Returns the line, or null when a Grouping
- * already arranges or the scene is empty.
+ * already arranges, the Scene is grouped by meaning or it is empty.
  */
 export const ensureTreeArrangeGrouping = (
   brain: GraphologyBrain = useGraphStore.getState().brain,
 ): GroupingQuery | null => {
-  if (groupingFlagHolders().arrange) return null;
-  const live = liveGroupingLine(useNamedQueryStore.getState().queries);
+  const { queries } = useNamedQueryStore.getState();
+  // Grouped by meaning, a new Grouping would take the groups away: the switch was not about that.
+  if (groupingFlagHolders().arrange || activeNoteGroups(queries)) return null;
+  const live = liveGroupingLine(queries);
   if (live && live.enabled !== false) {
     setGroupingFlag(LIVE_GROUPING_ID, "arrange", true);
     return liveGroupingLine(useNamedQueryStore.getState().queries);

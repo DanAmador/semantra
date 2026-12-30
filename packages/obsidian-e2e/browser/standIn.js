@@ -190,6 +190,8 @@ const drawTabs = (group) => {
   }
 };
 
+/** Paths of the notes opened last, newest first. */
+let lastOpen = [];
 class Leaf {
   usedAt = 0;
   constructor(group) {
@@ -220,6 +222,7 @@ class Leaf {
   async openFile(file) {
     if (this.view.getViewType() !== "markdown") await this.setViewState({ type: "markdown" });
     this.view.show(file);
+    lastOpen = [file.path, ...lastOpen.filter((path) => path !== file.path)].slice(0, 10);
     drawTabs(this.parent);
     workspace.setActiveLeaf(this);
     workspace.trigger("file-open", file);
@@ -275,6 +278,7 @@ const workspace = Object.assign(new Events(), {
     const beside = kind === "split" || kind === "window" ? workspace.createLeafBySplit(workspace.getMostRecentLeaf()) : workspace.getLeaf(kind);
     await beside.openFile(files.get(path));
   },
+  getLastOpenFiles: () => [...lastOpen],
   getActiveFile: () => {
     const notes = workspace.getLeavesOfType("markdown").filter(({ view }) => view.file);
     return notes.sort((a, b) => b.usedAt - a.usedAt)[0]?.view.file ?? null;

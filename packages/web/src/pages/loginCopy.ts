@@ -8,6 +8,13 @@ export const LOGIN_COPY = {
     google: { name: "Google", start: "Continue with Google", opening: "Opening Google…" },
     github: { name: "GitHub", start: "Continue with GitHub", opening: "Opening GitHub…" },
   } satisfies Record<SignInProvider, { name: string; start: string; opening: string }>,
+  /** In a tab Ask opened for it, with the graph left in the other one. */
+  ownTab: {
+    about: "Signed in, you can ask questions in plain words, free every month. Your graph is still open in the other tab.",
+    title: "You are signed in",
+    done: "You can close this tab. Your graph and your question are in the other one.",
+    openHere: "Open Semantra here",
+  },
   /** What an Account is for, in CONTEXT.md's words. */
   about: "An Account is what saved Workspaces belong to.",
   withoutOne: "Without one, your work stays in this browser, as it does now.",

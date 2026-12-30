@@ -91,7 +91,7 @@ describe("SceneToolbar (#83)", () => {
       (control) => control.getAttribute("aria-label") ?? control.textContent?.trim(),
     );
     expect(names).toEqual([
-      "Command palette",
+      "Search",
       "Blueprint",
       "Group on or off",
       "Grouping options",
@@ -112,7 +112,7 @@ describe("SceneToolbar (#83)", () => {
   it("opens the command palette from its first button, which names its keys and carries the tour's anchor", () => {
     renderToolbar();
     const toolbar = screen.getByRole("toolbar", { name: "Scene tools" });
-    const button = within(toolbar).getByRole("button", { name: "Command palette" });
+    const button = within(toolbar).getByRole("button", { name: "Search" });
     expect(toolbar.querySelector("button, a[href]")).toBe(button);
     expect(button.getAttribute("title")).toContain("⌘K");
     expect(button.getAttribute("title")).toContain("/");
@@ -265,17 +265,10 @@ describe("SceneToolbar (#83)", () => {
       expect(screen.getByRole("dialog", { name: "Share this scene" })).toBeTruthy();
     });
 
-    // Ticket 073: under 20 rem the palette's button is the overflow's first row; the ⋯ carries its anchor.
-    it("opens the command palette from its first row and closes the menu", () => {
+    it("Search stays on the bar and opens the search", () => {
       renderToolbarAt(THIN_REM);
-      const more = screen.getByRole("button", { name: "More actions" });
-      expect(more.getAttribute("data-tour-folded")?.split(" ")).toContain("command-palette");
-      const menu = openMore();
-      const row = within(menu).getByRole("button", { name: "Command palette" });
-      expect(menu.querySelector("button")).toBe(row);
-      fireEvent.click(row);
+      fireEvent.click(screen.getByRole("button", { name: "Search" }));
       expect(useCommandPaletteStore.getState().isOpen).toBe(true);
-      expect(menuGone()).toBe(true);
     });
   });
 });

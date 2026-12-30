@@ -143,18 +143,21 @@ export const WorkspaceMenu = () => {
                 )}
               />
             )}
-            <ChevronDown
-              aria-hidden="true"
-              className="h-3 w-3 shrink-0 text-slate-400"
-            />
+            {/* The tightest rows give the chevron's room to Search. */}
+            {fit.splitGroup ? (
+              <ChevronDown
+                aria-hidden="true"
+                className="h-3 w-3 shrink-0 text-slate-400"
+              />
+            ) : null}
           </Button>
         </PopoverTrigger>
         <PopoverContent
           align="start"
           sideOffset={8}
-          collisionPadding={12}
+          collisionPadding={8}
           aria-label="Workspace menu"
-          className="max-h-[var(--radix-popover-content-available-height)] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto border-white/15 bg-slate-900/95 p-1.5 text-slate-100 backdrop-blur-sm"
+          className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto border-white/15 bg-slate-900/95 p-1.5 text-slate-100 backdrop-blur-sm"
         >
           <div className="flex flex-col gap-0.5">
             {shown.map((dataset) => (

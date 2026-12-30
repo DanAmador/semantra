@@ -43,11 +43,10 @@ export interface SceneFit {
   shareWord: boolean;
   /** The words on Group, Order by and View, and the gesture hint's full line. */
   labels: boolean;
-  /**
-   * The toolbar's command palette button (ticket 073: the query bar went, and this opens the palette as
-   * Cmd-K and `/` do); below this a "Command palette" row in the overflow.
-   */
-  paletteOnBar: boolean;
+  /** The selection chip in one row (a Scene of about 420 px); below this the name has a row of its own over the buttons. */
+  chipRow: boolean;
+  /** The same for a note's chip, which has Open and Similar too. */
+  noteChipRow: boolean;
   /** The selection chip in the top right beside the Scene; below this it sits in the band at the bottom. */
   chipInDock: boolean;
   /** The gesture hint, bottom left: wide enough, and not a short Scene. */
@@ -68,7 +67,8 @@ export const FULL_FIT: SceneFit = {
   stepTitle: true,
   shareWord: true,
   labels: true,
-  paletteOnBar: true,
+  chipRow: true,
+  noteChipRow: true,
   chipInDock: true,
   hint: true,
   cornerPreset: true,
@@ -82,12 +82,11 @@ export const FULL_FIT: SceneFit = {
  * parts that left (the strip's Datasets, Scene Queries and Timeline buttons, Blueprint, Save, Capture,
  * Labels and 2D/3D, the shortcuts and account) are gone, and `labels` came down from 92.5 to 80, so the
  * words show in a 1440 px window's Scene alone (about 88 rem; `chromeBudget.test.ts` checks each step). Order by,
- * Undo, the palette and Group's split form keep the steps they had on the phone; Fit and Redo are
+ * Undo and Group's split form keep the steps they had on the phone; Fit and Redo are
  * overflow rows at every width.
  */
 export const FIT_FROM_REM = {
   splitGroup: 18,
-  paletteOnBar: 20,
   undoOnBar: 25,
   orderOnBar: 27.5,
   shareOnBar: 33,
@@ -95,6 +94,8 @@ export const FIT_FROM_REM = {
   stepTitle: 37,
   shareWord: 48.5,
   labels: 80,
+  chipRow: 24.75,
+  noteChipRow: 33,
   chipInDock: 48,
   hint: 48,
   cornerPreset: 20,

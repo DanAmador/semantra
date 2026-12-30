@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { assembleSuggestions } from "./assembleSuggestions";
 import { paletteRowGroups } from "./paletteRowGroups";
-import { RECENT_HEADING, RECENT_LIMIT, recentRows, useRecentNodesStore } from "./recentNodes";
+import { RECENT_LIMIT, recentRows, useRecentNodesStore } from "./recentNodes";
 import { sceneNodeIdOf, selectAndFocusNode } from "./sceneNodeRows";
 
 import { resetTransientSceneState } from "@/entities/workspace/resetSceneState";
@@ -49,16 +48,7 @@ describe("Recent nodes (#151)", () => {
     expect(recentRows(["b", "gone", "a"], entities, () => true).map(sceneNodeIdOf)).toEqual(["b", "a"]);
     expect(recentRows(["b", "a"], entities, (id) => id !== "b").map(sceneNodeIdOf)).toEqual(["a"]);
     const rows = recentRows(["b", "a"], entities, () => true);
-    expect(paletteRowGroups(rows, undefined, RECENT_HEADING)[0]).toMatchObject({ heading: "Recent" });
-  });
-
-  it("assembles Recent rows ahead of the templates on an empty query", () => {
-    const out = assembleSuggestions({
-      query: "",
-      queryContext: { entities: [{ id: "a", label: "A" }] },
-      recentIds: ["a"],
-    } as unknown as Parameters<typeof assembleSuggestions>[0]);
-    expect(sceneNodeIdOf(out[0]!)).toBe("a");
+    expect(paletteRowGroups(rows, undefined, true)[0]).toMatchObject({ heading: "Recent" });
   });
 
   it("picking a Recent row selects and frames the node", () => {

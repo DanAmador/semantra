@@ -36,15 +36,15 @@ describe("PaletteFooter key legend", () => {
   it("names Tab where it does something on a desktop, and no other key", () => {
     render(footer());
     expect(document.body.textContent).not.toMatch(/Navigate|Run|Ask/);
-    expect(document.body.textContent).toContain("Autocomplete");
-    expect(document.body.textContent).toContain("Pick it with ↑↓ to run it.");
+    expect(document.body.textContent).toContain("Complete");
+    expect(document.body.textContent).toContain("Press ↓, then ↵.");
   });
 
-  it("lists no key on a phone and keeps the Power button and the row's own line", () => {
+  it("lists no key on a phone and keeps the Query syntax button and the row's own line", () => {
     asPhone(true);
     render(footer());
-    expect(document.body.textContent).not.toMatch(/Navigate|Run|Ask|Autocomplete|↑↓|⌘|Tab/);
-    expect(screen.getByRole("button", { name: "Power mode" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Navigate|Run|Ask|Complete|↑↓|⌘|Tab/);
+    expect(screen.getByRole("button", { name: "Query syntax" })).toBeTruthy();
     expect(screen.getByTestId("palette-footer-hint").textContent).toBe("Search your sources");
   });
 });

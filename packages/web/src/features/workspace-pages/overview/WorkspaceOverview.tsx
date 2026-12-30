@@ -13,35 +13,29 @@ import { SaveWorkspaceDialog } from "@/features/scene/saved/SaveWorkspaceDialog"
 import { useSaveWorkspace } from "@/features/scene/saved/useSaveWorkspace";
 import { useSceneSessionStore } from "@/features/scene/state/sceneSessionStore";
 import { Workbench } from "@/features/shell/workbench/Workbench";
-import { WORKSPACE_COPY } from "@/shared/copy/workspaceCopy";
-import { UpgradeGate } from "@/shared/auth/UpgradeGate";
-import { isProEnabled } from "@/shared/config/pro";
 import { isStaticMode } from "@/shared/config/staticMode";
+import { WORKSPACE_COPY } from "@/shared/copy/workspaceCopy";
 import { Button } from "@/shared/ui/primitives/button";
 
 /**
  * Save Workspace: the same Save as the Workspace menu's (`useSaveWorkspace`). Signed in, it saves,
- * asking for a name the first time; signed out, its dialog offers Sign in. Whether saving becomes
- * Without the plan that keeps Workspaces it is the one Upgrade prompt instead (`UpgradeGate`, #183).
+ * asking for a name the first time; signed out, its dialog offers Sign in. Free
+ * on every plan.
  */
 const SaveWorkspaceButton = () => {
   const { save, dialogOpen, setDialogOpen } = useSaveWorkspace();
   return (
-    <UpgradeGate feature="savedWorkspaces">
+    <>
       <Button type="button" variant="outline" onClick={save} data-save-workspace="" className="gap-2">
         <Save aria-hidden="true" />
         {WORKSPACE_COPY.save}
       </Button>
       <SaveWorkspaceDialog open={dialogOpen} onOpenChange={setDialogOpen} />
-    </UpgradeGate>
+    </>
   );
 };
 
 /** What is kept, said plainly (#203 ruling 12): nothing past a reload, except the bundled sample. */
-/** The kept note without its Pro sentence, for a build with Pro off (#182). */
-const KEPT_BODY_FREE =
-  "Nothing here is saved. Reload the tab and the files you dropped are gone, with their Datasets. Only the bundled sample comes back on its own.";
-
 const KeptNote = () => (
   <section
     aria-label={WORKSPACE_COPY.kept.heading}
@@ -49,8 +43,7 @@ const KeptNote = () => (
     className="rounded-xl border border-dashed border-border px-5 py-4 text-sm"
   >
     <h2 className="font-medium">{WORKSPACE_COPY.kept.heading}</h2>
-    {/* "What Pro keeps" links to Pricing from here once that page exists (#169). */}
-    <p className="mt-0.5 max-w-3xl text-muted-foreground">{isProEnabled() ? WORKSPACE_COPY.kept.body : KEPT_BODY_FREE}</p>
+    <p className="mt-0.5 max-w-3xl text-muted-foreground">{isStaticMode ? WORKSPACE_COPY.kept.body : `${WORKSPACE_COPY.kept.body} ${WORKSPACE_COPY.kept.save}`}</p>
   </section>
 );
 

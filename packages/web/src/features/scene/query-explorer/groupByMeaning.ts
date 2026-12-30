@@ -1,3 +1,5 @@
+import { noteGroupVectors } from "./noteGroupSinks";
+
 import { queryHandleSet } from "@/entities/query/lib/queryHelpers";
 import { slugifyHandle, uniqueHandle } from "@/entities/query/model/namedQuery";
 import {
@@ -18,9 +20,11 @@ export const setNoteGroupCount = (query: NoteGroupsQuery, count: number): Promis
 /**
  * "Group by meaning": say how many groups, and the Dataset's notes sort into that many sinks. A
  * Dataset has one such query; asking again changes its number and switches it on. The sinks are placed
- * before this returns; a failure (no meaning stored yet) is on the query's status, as for any run.
+ * before this returns. With no meaning stored to group by, it throws before it writes anything, as
+ * switching the query on takes the Scene's other grouping off.
  */
-export const groupByMeaning = (datasetId: string, count: number = DEFAULT_NOTE_GROUPS): Promise<void> => {
+export const groupByMeaning = async (datasetId: string, count: number = DEFAULT_NOTE_GROUPS): Promise<void> => {
+  noteGroupVectors(datasetId);
   const id = noteGroupsQueryId(datasetId);
   const store = useNamedQueryStore.getState();
   const existing = store.queries.find((query) => query.id === id);

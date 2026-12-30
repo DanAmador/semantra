@@ -103,6 +103,28 @@ const groupingRow = (
   };
 };
 
+/** The word that is no key: the notes' own meaning, which Similar reads. */
+const MEANING_WORD = "meaning";
+const MEANING_ALONE = "Meaning groups notes on its own. Leave out the other keys.";
+
+/** `group by meaning`, whole or being typed (three letters say it is not another key). */
+const meaningRow = (sourceText: string, resolution: SourceResolution): CommandCandidate => ({
+  ...structuralCandidate({
+    sourceText,
+    id: "grouping:meaning",
+    variantId: "grouping",
+    label: "group by meaning",
+    hint: "Sorts notes into Groups about the same things.",
+    commands: [{ family: "grouping", kind: "byMeaning" }],
+    chips: [
+      { kind: "action", label: "group by" },
+      { kind: "selector", label: MEANING_WORD },
+    ],
+    confidence: resolution === "fuzzy" ? 0.6 : 0.97,
+  }),
+  resolution,
+});
+
 const blockedRow = (sourceText: string, message: string): CommandCandidate =>
   structuralCandidate({
     sourceText,
@@ -180,6 +202,20 @@ export const groupingCandidates = (
   // The steps written after each word (`created in steps`), by the word's place.
   const stepsAt = (index: number) => parse.keySteps?.[index] ?? null;
 
+  // A field the data calls "meaning" is that field, and so is the word in quotes.
+  const isMeaning = (word: string, index: number) =>
+    word.trim().toLowerCase() === MEANING_WORD &&
+    !quotedAt(index) &&
+    !vocabulary?.fields.some((entry) => entry.field.toLowerCase() === MEANING_WORD);
+  if (words.some(isMeaning)) {
+    const alone = words.length === 1 && !parse.scope && !bandsAt(0) && !stepsAt(0);
+    return [alone ? meaningRow(sourceText, "exact") : blockedRow(sourceText, MEANING_ALONE)];
+  }
+  const meaningBegun =
+    words.length === 1 && !parse.scope && !quotedAt(0) && draft.trim().length >= 3 && MEANING_WORD.startsWith(draft.trim().toLowerCase())
+      ? [meaningRow(sourceText, "fuzzy")]
+      : [];
+
   // Every key before the last one must name a key exactly; the first one that doesn't is
   // either offered with its close matches or blocks the row.
   const settled: GroupingKey[] = [];
@@ -224,10 +260,11 @@ export const groupingCandidates = (
       return resolved.options
         .filter((option) => !settled.some((key) => sameKey(key, option)))
         .map((option) => groupingRow(sourceText, specOf([...settled, option], parse.scope), "fuzzy", vocabulary))
-        .slice(0, MAX_ROWS);
+        .slice(0, MAX_ROWS - meaningBegun.length)
+        .concat(meaningBegun);
     case "unavailable":
     case "unknown":
-      return [blockedRow(sourceText, resolved.message)];
+      return meaningBegun.length > 0 ? meaningBegun : [blockedRow(sourceText, resolved.message)];
   }
 };
 

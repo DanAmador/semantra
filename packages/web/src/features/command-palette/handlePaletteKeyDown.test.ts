@@ -51,6 +51,7 @@ const deps = (
     onKeyDown,
     deps: {
       composerState: {
+        value: "draft",
         wordDraft: "draft",
         deletePillBefore: () => false,
         textareaRef: { current: null },
@@ -180,10 +181,10 @@ const oneEnterRow = (host = "wd-1") =>
   prepareEntityRows([connectorRow()], { mode: "run", lookupHostSourceId: host })[0]!;
 
 describe("handlePaletteKeyDown — one-Enter entity rows (#60)", () => {
-  it("Enter runs the row through the same dispatch a click uses", () => {
+  it("Enter runs a picked row through the same dispatch a click uses", () => {
     const { event, preventDefault } = enterEvent();
     const row = oneEnterRow();
-    const { deps: d, handleSuggestionRun, pinEntity } = deps(row, () => true);
+    const { deps: d, handleSuggestionRun, pinEntity } = deps(row, () => true, true);
 
     handlePaletteKeyDown(event, d);
 
@@ -273,6 +274,22 @@ describe("handlePaletteKeyDown — Tab never corrupts or pins stale (#60 review 
     handlePaletteKeyDown(event, d);
 
     expect(pinEntity).toHaveBeenCalledWith(row);
+    expect(setQuery).not.toHaveBeenCalled();
+  });
+});
+
+describe("Enter and Tab never lose what was typed", () => {
+  it("Enter on a starter leaves typed text alone; on an empty field it puts the starter in", () => {
+    const { deps: d, handleSuggestionRun } = deps(candidate("template-find"), () => true, true);
+    handlePaletteKeyDown(enterEvent().event, { ...d, composerState: { ...d.composerState, value: "what is this" } });
+    expect(handleSuggestionRun).not.toHaveBeenCalled();
+    handlePaletteKeyDown(enterEvent().event, { ...d, composerState: { ...d.composerState, value: "" } });
+    expect(handleSuggestionRun).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["action:undo", "ask:plan", "vault-note:a.md", "local-answer", "scene-node:a"])("Tab on %s writes nothing", (id) => {
+    const { deps: d, setQuery } = deps(candidate(id), () => true);
+    handlePaletteKeyDown(keyEvent("Tab").event, d);
     expect(setQuery).not.toHaveBeenCalled();
   });
 });

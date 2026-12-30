@@ -35,9 +35,7 @@ afterEach(() => {
 describe("NodeDetailsPanel with nothing selected (spec R12)", () => {
   it("stays open with its empty state instead of closing", () => {
     render(<NodeDetailsPanel panelId="node-details" />);
-    expect(screen.queryByText(/Nothing selected/)).toBeNull();
-    // Words only where they act: no caption telling the person to select a node.
-    expect(screen.queryByText("Select a node to inspect it")).toBeNull();
+    expect(screen.getByText("Click a node to see its links.")).toBeTruthy();
   });
 
   // The Inspector beat spotlights the Panel before any node is selected (R20).

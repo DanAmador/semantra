@@ -7,7 +7,7 @@ import type { ConnectorEntryKind } from "@/entities/query/model/connectorEntries
  * behind it loads nothing of the Scene through its words.
  */
 export const WORKSPACE_COPY = {
-  /** The name of the browser's Workspace, which is never saved (saved Workspaces come with Pro, #169). */
+  /** The name of the browser's Workspace, which is not a saved one. */
   browserName: "Workspace",
   /**
    * The Workspace's state, under the name on the Scene card and after it on the top bar's strip.
@@ -19,9 +19,6 @@ export const WORKSPACE_COPY = {
   openOverview: "Open the Workspace overview",
 
   save: "Save Workspace",
-  pro: "Pro",
-  /** Why Save Workspace does nothing yet, as its hint and for a screen reader. */
-  saveLocked: "Saving a Workspace is part of Pro.",
 
   figures: {
     label: "This Workspace in numbers",
@@ -106,7 +103,9 @@ export const WORKSPACE_COPY = {
 
   kept: {
     heading: "Kept in this browser, until you reload",
-    body: "Nothing here is saved. Reload the tab and the files you dropped are gone, with their Datasets. Only the bundled sample comes back on its own. With Pro, a saved Workspace opens on any device.",
+    body: "Nothing here is saved. Reload the tab and the files you dropped are gone, with their Datasets. Only the bundled sample comes back on its own.",
+    /** Where there is a Save (not the static demo). */
+    save: "Save it to open it on any device.",
   },
 
   /** Opened with no Scene alive behind the page. */

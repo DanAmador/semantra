@@ -44,7 +44,7 @@ export class SemantraSettingTab extends PluginSettingTab {
     const items: SettingDefinitionItem[] = [
       {
         name: "Follow the open note",
-        desc: "Highlight the note open in the editor and move the camera to it.",
+        desc: "Highlights the open note and moves to it. When the graph shows one note and its links, it switches to the note you open.",
         render: (row) => { row.addToggle((toggle) => toggle.setValue(this.settings.followActiveNote).onChange((value) => this.save({ followActiveNote: value }))); },
       },
       {
@@ -52,8 +52,8 @@ export class SemantraSettingTab extends PluginSettingTab {
         render: (row) => { row.addToggle((toggle) => toggle.setValue(this.settings.openOnStartup).onChange((value) => this.save({ openOnStartup: value }))); },
       },
       {
-        name: "Show the open note: depth",
-        desc: "How many links away the command reaches.",
+        name: "Links to follow from the open note",
+        desc: "1 shows the notes it links to. 2 also shows what those link to.",
         render: (row) => {
           row.addDropdown((dropdown) => dropdown.addOptions({ "1": "1", "2": "2" }).setValue(String(this.settings.localViewDepth))
             .onChange((value) => this.save({ localViewDepth: value === "2" ? 2 : 1 })));

@@ -63,6 +63,7 @@ describe("a ranking in an answer", () => {
         onAsk={onAsk}
         onLight={() => {}}
         onUncover={onUncover}
+        onSignedIn={() => {}}
       />
     );
   afterEach(() => {

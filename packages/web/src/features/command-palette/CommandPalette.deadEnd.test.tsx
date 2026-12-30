@@ -25,6 +25,7 @@ import { connectorRegistry } from "@/entities/query/model/connector";
 import type { ConnectorDefinition } from "@/entities/query/model/connector";
 import type { RemoteOperation, RemoteQueryResult } from "@/entities/query/model/remoteQuery";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
+import { useViewportControlsStore } from "@/shared/store/viewportControlsStore";
 import { installCommandPaletteDom } from "@/shared/test/commandPaletteDom";
 
 installCommandPaletteDom();
@@ -78,6 +79,8 @@ describe("PG8 — a plausible multi-word search never dead-ends on a false hint"
   beforeEach(() => {
     useGraphStore.setState({ brain: createGraphologyBrain() });
     useCommandPaletteStore.setState({ phase: { kind: "browse" } });
+    // The teaching rows are part of the query syntax.
+    useViewportControlsStore.getState().setPower(true);
     useSceneDataSourceStore.getState().clearAll();
     useSceneDataSourceStore.getState().attachSource("wd-1", "Wikidata", "wikidata");
     connectorRegistry.register(stubWikidata());
@@ -91,6 +94,7 @@ describe("PG8 — a plausible multi-word search never dead-ends on a false hint"
   });
 
   afterEach(() => {
+    useViewportControlsStore.getState().setPower(false);
     cleanup();
     useOntologySchemaStore.setState({ nodeTags: new Set() });
   });

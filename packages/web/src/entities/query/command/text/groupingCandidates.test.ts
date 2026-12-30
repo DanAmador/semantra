@@ -217,6 +217,25 @@ describe("the group by palette row", () => {
     });
   });
 
+  it("reads `group by meaning` as the notes' own grouping, not a key", () => {
+    for (const text of ["group by meaning", "group by Meaning", "group by mean"]) {
+      const row = rows(text).find(({ label }) => label === "group by meaning");
+      expect(row).toMatchObject({ disabled: false, commands: [{ family: "grouping", kind: "byMeaning" }] });
+    }
+    expect(runnable(rows("group by meaning")[0]!)).toBe(true);
+    expect(rows("group by folder then meaning")[0]).toMatchObject({
+      disabled: true,
+      hint: expect.stringContaining("Meaning groups notes on its own."),
+    });
+  });
+
+  it("keeps a data field that is itself called meaning", () => {
+    const groupingKeys = { ...VOCABULARY, fields: [{ field: "meaning", distinct: 3, covered: 30 }] };
+    expect(groupingCandidates("group by meaning", { ...CONTEXT, groupingKeys })[0]).toMatchObject({
+      commands: [{ kind: "add", spec: { keys: [{ kind: "field", field: "meaning" }] } }],
+    });
+  });
+
   it("explains what can't run, in plain words", () => {
     expect(rows("group by zzz")[0]).toMatchObject({
       disabled: true,

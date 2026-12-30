@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { SCENE_NODE_ROW_PREFIX } from "./sceneNodeRows";
+import { sceneNodeRow } from "./sceneNodeRows";
 
 import type { CommandCandidate } from "@/entities/query/command/text";
 import type { CommandEntity } from "@/entities/query/command/text/queryTextTypes";
@@ -13,7 +13,6 @@ import { useSelectionStore } from "@/features/interaction/state/selectionStore";
  * walk all feed it and nothing else needs to call it.
  */
 export const RECENT_LIMIT = 30;
-export const RECENT_HEADING = "Recent";
 
 export const useRecentNodesStore = create<{ ids: string[]; record: (id: string) => void; clear: () => void }>((set) => ({
   ids: [],
@@ -41,18 +40,7 @@ export const recentRows = (
   for (const id of ids) {
     const entity = byId.get(id);
     if (!entity || !isActive(id)) continue;
-    rows.push({
-      id: `${SCENE_NODE_ROW_PREFIX}${id}`,
-      label: entity.label,
-      ...(entity.type ? { hint: entity.type } : {}),
-      group: "Traversal",
-      confidence: 1,
-      program: { sourceText: entity.label, statements: [] },
-      commands: [],
-      diagnostics: [],
-      chips: [],
-      disabled: false,
-    });
+    rows.push(sceneNodeRow(entity));
   }
   return rows;
 };

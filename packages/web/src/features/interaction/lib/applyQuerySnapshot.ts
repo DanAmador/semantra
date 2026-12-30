@@ -4,6 +4,7 @@ import {
   type NamedQuery,
   type NamedQueryStatus,
 } from "@/entities/query/model/namedQuery";
+import { sameNoteGroups } from "@/entities/query/model/noteGroups";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useQueryRunStore } from "@/entities/query/store/queryRunStore";
 import { retryNamedQuery } from "@/features/scene/query-explorer/restoreScene";
@@ -221,12 +222,12 @@ export const applyQuerySnapshot = (
       });
     }
 
-    // A "Group by meaning" with another number takes back its number and the groups it had. The sinks
-    // of each number are queries of their own, removed above and put back below.
+    // A "Group by meaning" with another number or other groups takes back the ones it had. The sinks
+    // of each are queries of their own, removed above and put back below.
     for (const { id, state } of targets) {
       const live = findLive(id);
       if (!state || !live || live.producer.kind !== "noteGroups" || state.query.producer.kind !== "noteGroups") continue;
-      if (live.producer.count === state.query.producer.count) continue;
+      if (sameNoteGroups(live.producer, state.query.producer)) continue;
       useNamedQueryStore.getState().upsert({ ...live, producer: state.query.producer });
     }
 

@@ -1,16 +1,19 @@
 import { Search } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { groupCountLabel } from "./consoleCopy";
 import { groupingRegionCount } from "./groupCounts";
 import { groupingKeyWord, sameKey, type GroupingKeyChoice } from "./groupingKeyLabels";
 import { keyMenuChoices, keyMenuRows, keyMenuUpFront } from "./groupingKeyRanking";
 import { keysWithSlot } from "./groupingLineEdit";
+import { matchesMeaning, MeaningRow } from "./MeaningRows";
 
 import { useGraphStore } from "@/entities/brain/store";
 import type { GroupingKey, GroupingSpec } from "@/entities/query/model/grouping";
 import { useGroupingAlgorithmRevision } from "@/features/scene/derivation/groupings/useGroupingAlgorithmRevision";
 import { useGroupingKeyVocabulary } from "@/features/scene/derivation/groupings/useGroupingKeyVocabulary";
+import { useGroupableDatasets } from "@/features/scene/query-explorer/noteGroupsDoor";
+import { cancelNoteGroupsRequest } from "@/features/scene/query-explorer/noteGroupsRequest";
 import { cn } from "@/shared/lib/utils";
 
 /** A menu row, 44px tall where a finger points (the Groups legend's rows are too). */
@@ -33,12 +36,15 @@ const MENU_ITEMS = '[role^="menuitem"]:not([disabled]):not([aria-disabled="true"
  * Keyboard: typing filters (a label or hint holds the words, `filterKeyChoices`), Enter picks the
  * first match, ArrowDown and ArrowUp walk the rows (the ends wrap to the search field), a printable key
  * on a row goes back to typing, and Escape is the popover's own.
+ *
+ * The first level also offers Meaning (`MeaningRows.tsx`) where there are notes: second, after
+ * Folder. It is no key of the line, so picking it switches the line off, and a key switches it off.
  */
 export const GroupKeyPicker = ({
   spec,
   slot,
   title,
-  onPick,
+  onPick: setKey,
   choices: offered,
   describe,
   noun = "key",
@@ -68,6 +74,14 @@ export const GroupKeyPicker = ({
   const input = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
+  const groupable = useGroupableDatasets();
+  const meaning = slot === 0 && !offered ? groupable : [];
+  const onPick = (key: GroupingKey) => {
+    // Also when it is the key the Scene has already, which changes nothing else.
+    cancelNoteGroupsRequest();
+    setKey(key);
+  };
+
   const current = spec.keys[slot];
   const choices = offered ?? keyMenuChoices(spec, slot, vocabulary);
   const upFront = offered ? offered.slice(0, 4).map((choice) => choice.key) : keyMenuUpFront(spec, slot, vocabulary);
@@ -76,6 +90,12 @@ export const GroupKeyPicker = ({
   const rest = keyMenuRows(choices, { upFront, expanded: false, query: "" }).hiddenCount;
   const searching = query.trim() !== "";
   const firstRowId = `${menuId}-first`;
+  const meaningRows = !searching || matchesMeaning(query) ? meaning : [];
+  // Second, after Folder where there is one; a search puts its keys first, as Enter picks one of those.
+  const meaningAt = searching ? rows.length : rows[0]?.key.kind === "folder" ? 1 : 0;
+  const meaningNodes = meaningRows.map((dataset) => (
+    <MeaningRow key={`meaning:${dataset.datasetId}`} dataset={dataset} named={meaningRows.length > 1} rowClassName={KEY_ROW} />
+  ));
 
   const items = (): HTMLElement[] => Array.from(menu.current?.querySelectorAll<HTMLElement>(MENU_ITEMS) ?? []);
 
@@ -86,9 +106,10 @@ export const GroupKeyPicker = ({
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       items().at(-1)?.focus();
-    } else if (event.key === "Enter" && searching && rows[0]) {
+    } else if (event.key === "Enter" && searching) {
       event.preventDefault();
-      onPick(rows[0].key);
+      if (rows[0]) onPick(rows[0].key);
+      else items()[0]?.click();
     }
   };
 
@@ -125,8 +146,9 @@ export const GroupKeyPicker = ({
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="go"
-          // 16px under a finger, so a phone's browser does not zoom the page on focus.
-          className="min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-base"
+          // 16px under a finger, so a phone's browser does not zoom the page on focus. The field around it shows
+          // the focus: a host's own look for inputs (Obsidian's border and ring) would draw a second one inside.
+          className="min-w-0 flex-1 !border-0 !bg-transparent text-sm text-foreground !shadow-none !outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-base"
         />
       </label>
       <div
@@ -148,8 +170,9 @@ export const GroupKeyPicker = ({
           // While typing, Enter picks the first match: it wears the hover look to say so.
           const ready = searching && typing && index === 0;
           return (
+            <Fragment key={`${choice.key.kind}:${groupingKeyWord(choice.key)}`}>
+            {index === meaningAt ? meaningNodes : null}
             <button
-              key={`${choice.key.kind}:${groupingKeyWord(choice.key)}`}
               id={index === 0 ? firstRowId : undefined}
               type="button"
               role="menuitemradio"
@@ -163,9 +186,11 @@ export const GroupKeyPicker = ({
               </span>
               <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">{count}</span>
             </button>
+            </Fragment>
           );
         })}
-        {searching && rows.length === 0 ? (
+        {meaningAt >= rows.length ? meaningNodes : null}
+        {searching && rows.length === 0 && meaningRows.length === 0 ? (
           // A menu holds only items: the message is one that is off, which the arrow keys pass over.
           <div role="menuitem" aria-disabled="true" aria-live="polite" className="px-2.5 py-2 text-caption text-muted-foreground">
             No {noun} matches &quot;{query.trim()}&quot;.

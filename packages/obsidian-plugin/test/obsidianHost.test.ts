@@ -123,6 +123,24 @@ describe("createObsidianHost (plugin spec §8)", () => {
     host.dispose();
   });
 
+  it("keeps the open note's path through a rename, says the rename, and forgets a deleted note", () => {
+    const { app, fire } = fakeApp();
+    const host = createObsidianHost(app as never, { registerEvent: () => undefined }, runtime);
+    const heard: string[][] = [];
+    const stop = host.onRename!((from, to) => heard.push([from, to, host.activeNote.get()!]));
+    fire("workspace:file-open", { path: "a.md", extension: "md" });
+    fire("vault:rename", { path: "c.md" }, "b.md");
+    expect(host.activeNote.get()).toBe("a.md");
+    fire("vault:rename", { path: "z.md" }, "a.md");
+    expect(host.activeNote.get()).toBe("z.md");
+    // Said before the open note changes, so the app does not take it for another note.
+    expect(heard).toEqual([["b.md", "c.md", "a.md"], ["a.md", "z.md", "a.md"]]);
+    stop();
+    fire("vault:delete", { path: "z.md" });
+    expect(host.activeNote.get()).toBeNull();
+    host.dispose();
+  });
+
   it("follows nothing once disposed", () => {
     const { app, fire, layoutReady } = fakeApp();
     app.workspace.getActiveFile = () => ({ path: "a.md", extension: "md" }) as never;

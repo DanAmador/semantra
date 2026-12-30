@@ -99,7 +99,7 @@ describe("CommandPalette power dial toggle (UX5-M2)", () => {
       />
     );
 
-    const toggle = screen.getByRole("button", { name: "Power mode" });
+    const toggle = screen.getByRole("button", { name: "Query syntax" });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
   });
 
@@ -119,7 +119,7 @@ describe("CommandPalette power dial toggle (UX5-M2)", () => {
     // The planner's Ask row always sits last, apart from the ranked rows.
     expect(rowsBefore).toEqual(["entity-row", "handle-row", "ask:plan"]);
 
-    const toggle = screen.getByRole("button", { name: "Power mode" });
+    const toggle = screen.getByRole("button", { name: "Query syntax" });
     fireEvent.click(toggle);
 
     expect(useViewportControlsStore.getState().power).toBe(true);
@@ -131,14 +131,11 @@ describe("CommandPalette power dial toggle (UX5-M2)", () => {
     expect(rowsAfter).toEqual(["handle-row", "entity-row", "ask:plan"]);
   });
 
-  it("power on removes the empty-scene 'Advanced' divider for grammar rows", () => {
-    useNamedQueryStore.setState({ queries: [] }); // empty scene
-    useViewportControlsStore.getState().setPower(true);
-
-    render(
-      <CommandPaletteContent sourceId="test-source" query="" setQuery={() => {}} />
-    );
-
-    expect(screen.queryByText("Advanced")).toBeNull();
+  it("lists the grammar starters before typing only while it is on", () => {
+    const starters = () => document.querySelectorAll('[cmdk-item][data-value^="template-"]').length;
+    render(<CommandPaletteContent sourceId="test-source" query="" setQuery={() => {}} />);
+    expect(starters()).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Query syntax" }));
+    expect(starters()).toBeGreaterThan(0);
   });
 });

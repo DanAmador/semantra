@@ -1,5 +1,7 @@
+import { X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { actionOfRow, actionRows, isActionRow, paletteActions } from "./actionRows";
 import { assembleSuggestions } from "./assembleSuggestions";
 import { CollapsibleSuggestions } from "./CollapsibleSuggestions";
 import { type PathSeed, useCommandPaletteStore } from "./commandPaletteStore";
@@ -11,6 +13,7 @@ import {
   tripleAttemptState,
 } from "./entityTermAtCaret";
 import { handlePaletteKeyDown } from "./handlePaletteKeyDown";
+import { isLocalAnswerRow, useLocalAnswer } from "./localAnswer";
 import { NeighborComposer } from "./NeighborComposer";
 import {
   entityEnterRuns as computeEntityEnterRuns,
@@ -24,6 +27,7 @@ import {
   proposalEntityLabels,
 } from "./paletteCandidates";
 import { isTabMeaningful, PaletteFooter } from "./PaletteFooter";
+import { orderQuestion, orderTyped, readsAsQuestion } from "./paletteOrder";
 import {
   adoptedSelectionIndex,
   followedSelectionAnchor,
@@ -41,12 +45,14 @@ import { QuickStartSuggestions } from "./QuickStartSuggestions";
 import { useRecentNodesStore } from "./recentNodes";
 import { isSceneNodeRow, isSceneNodeShown, sceneNodeIdOf, selectAndFocusNode } from "./sceneNodeRows";
 import { withSimilarRows } from "./similarRows";
+import { isVaultNoteRow, showVaultNote, startRows } from "./startRows";
 import { isTourRow, withTourRow } from "./tourRow";
 import { useConnectorBindings } from "./useConnectorBindings";
 import { useEntitySearch } from "./useEntitySearch";
+import { useOpenSettings } from "./useOpenSettings";
 import { usePalettePreview } from "./usePalettePreview";
 import { useQueryContext } from "./useQueryContext";
-import { useRemoteQueryProposal } from "./useRemoteQueryProposal";
+import { useRemoteQueryProposal, type RemoteProposalState } from "./useRemoteQueryProposal";
 import { isWebRow, onePerLookup, useTypingSourceId, useWebSearch } from "./webSearch";
 
 import type { QueryCommand } from "@/entities/query/command/queryCommand";
@@ -56,6 +62,7 @@ import { printEntityRef } from "@/entities/query/command/text/entityRef";
 import { hostFor } from "@/entities/query/command/text/parseRemoteQuery";
 import { plainDiagnostic } from "@/entities/query/command/text/plainWords";
 import { isCommandShaped } from "@/entities/query/command/text/structuralVerbs";
+import { isImportedDatasetId } from "@/entities/query/lib/importedConnector/identity";
 import { isSimilarRow, similarNotesPalette } from "@/features/host-vault/similarNotesPalette";
 import { useQueryAuthoring } from "@/features/query-authoring/useQueryAuthoring";
 import { askOffered } from "@/features/query-planner/askOffered";
@@ -66,21 +73,23 @@ import { getComposerDescriptor } from "@/features/scene/query-explorer/composer/
 import { QueryInput } from "@/features/scene/query-explorer/composer/QueryInput";
 import { useComposerState } from "@/features/scene/query-explorer/composer/useComposerState";
 import { startDemoTour, useTourOffered } from "@/features/tour/TourInvitation";
-import { isStaticMode } from "@/shared/config/staticMode";
 import { useSettledValue } from "@/shared/hooks/useSettledValue";
 import { appScopeRoots } from "@/shared/host/appScope";
-import { getHost } from "@/shared/host/currentHost";
+import { getHost, isEmbedded } from "@/shared/host/currentHost";
 import { cancelAnimationFrame, clearTimeout, requestAnimationFrame, setTimeout } from "@/shared/lib/timers";
 import { cn } from "@/shared/lib/utils";
-import { useSessionQueryActivityStore } from "@/shared/store/sessionQueryActivityStore";
 import { useViewportControlsStore } from "@/shared/store/viewportControlsStore";
 import {
+  Button,
   Command,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/shared/ui";
+
+/** A text that has moved on has no proposal yet. */
+const UNSETTLED_PROPOSAL: RemoteProposalState = { status: "resolving" };
 
 /** How long typing must pause before a command's "can't run" line appears (review M2). */
 const DIAGNOSTIC_SETTLE_MS = 600;
@@ -114,8 +123,8 @@ export interface CommandPaletteContentProps {
   onClose?: () => void;
   autoFocus?: boolean;
   inline?: boolean;
-  /** The Dialog's Close X sits over the composer row's right end; leave it room (ticket 082). */
-  reserveCloseSpace?: boolean;
+  /** The pop-up's close cross, at the field's end; none on the inline card. */
+  onCloseButton?: () => void;
   className?: string;
   onActiveChange?: (active: boolean) => void;
   /** The empty input's hint. */
@@ -124,7 +133,7 @@ export interface CommandPaletteContentProps {
   autocompleteSettleMs?: number;
 }
 
-const DEFAULT_PLACEHOLDER = "Search entities or type a command…";
+const defaultPlaceholder = () => (isEmbedded() ? "Search notes" : "Search or type an action");
 
 export const CommandPaletteContent = ({
   sourceId,
@@ -133,27 +142,22 @@ export const CommandPaletteContent = ({
   onClose,
   autoFocus = false,
   inline = false,
-  reserveCloseSpace = false,
+  onCloseButton,
   className,
   onActiveChange,
-  placeholder = DEFAULT_PLACEHOLDER,
+  placeholder = defaultPlaceholder(),
   autocompleteSettleMs,
 }: CommandPaletteContentProps) => {
   const { queryContext, scopeLabel, commandNamedQueries, localEntities, sceneIsEmpty } =
     useQueryContext();
-  // PG1: the quick-start rail is a first-timer surface. `sceneIsEmpty` alone never
-  // fires in the bootstrapped demo (seeds + paths ship attached), so a second,
-  // session-scoped trigger (has THIS session run a query yet) keeps the rail visible
-  // for a fresh session even in a non-empty scene; either trigger is enough (OR, not
-  // a replacement).
-  const hasRunQueryThisSession = useSessionQueryActivityStore((s) => s.hasRunQuery);
   // The source a pinned `Label (Id)` ref re-resolves against: the same host the parser picks
   // for a lookup. A primitive, so it is a stable memo dependency below.
   const lookupHostSourceId = useMemo(
     () => hostFor(queryContext, "lookup")?.sourceId,
     [queryContext]
   );
-  const showQuickStart = sceneIsEmpty || !hasRunQueryThisSession;
+  // The first things to try, for a Scene with nothing in it. In the plugin the vault's own start card has them.
+  const showQuickStart = sceneIsEmpty && !isEmbedded();
 
   // Ids this session has seen resolved. Accumulates rather than resetting per-proposal so pills don't flicker back to a raw id mid-resolve.
   const [entityLabels, setEntityLabels] = useState<ReadonlyMap<string, string>>(new Map());
@@ -290,9 +294,12 @@ export const CommandPaletteContent = ({
     hasCommittedPillBeforeCaret,
   });
 
+  // A question is for Ask, or for the person's own notes: no outside source is sent it.
+  const question = readsAsQuestion(autocompleteQuery);
+  const searchIsLocal = isImportedDatasetId(entitySearchHost?.sourceId);
   const { entitySuggestions, entitySearchError, entitySearchPending, entitySuggestionsFresh } =
     useEntitySearch({
-      entitySearch,
+      entitySearch: question && !searchIsLocal ? undefined : entitySearch,
       entitySearchHost,
       query: autocompleteQuery,
       caret: composerState.caret,
@@ -311,7 +318,7 @@ export const CommandPaletteContent = ({
   // Power/streamline dial: a presentation gate applied after ranking (see `powerDial.ts`), never a second suggestion pipeline.
   const power = useViewportControlsStore((s) => s.power);
   const setPower = useViewportControlsStore((s) => s.setPower);
-  const remoteProposal = useRemoteQueryProposal(autocompleteQuery, queryContext, propertyPhrases);
+  const remoteProposal = useRemoteQueryProposal(question ? "" : autocompleteQuery, queryContext, propertyPhrases);
   // The Ask row, the Ask button and ⌘↵ hand the text to the Ask Panel, where the answer is written
   // beside the graph and can be followed up. Never while typing, and not in the static demo, which
   // has no server to ask.
@@ -349,43 +356,60 @@ export const CommandPaletteContent = ({
   }, [remoteProposal, learnEntityLabels, learnEntityDescriptions]);
 
   const recentIds = useRecentNodesStore((s) => s.ids);
+  const openSettings = useOpenSettings();
   const trimmedQueryLength = autocompleteQuery.trim().length;
   const emptyQuery = trimmedQueryLength === 0;
 
-  const assembledSuggestions = useMemo(
-    () =>
-      assembleSuggestions({
-        query: autocompleteQuery,
-        queryContext,
-        canSearchEntities,
-        entitySuggestions,
-        entitySearchError,
-        entitySearchPending,
-        sceneIsEmpty,
-        power,
-        remoteProposal,
-        tripleSlot,
-        propertyPhrases,
-        propertyVocabulary,
-        hasCommittedPropertyPill,
-        hasPropertyPhraseText,
-        hasCommittedPillBeforeCaret,
-        entityLabels,
-        entityEnterRuns,
-        entitySuggestionsFresh,
-        lookupHostSourceId,
-        entityDescriptions,
-        isNodeActive: isSceneNodeShown,
-        recentIds,
-      }),
+  const { row: localAnswer, ready: localAnswerReady, run: runLocalAnswer } = useLocalAnswer(question && !askEnabled ? autocompleteQuery : null, queryContext);
+
+  /** The rows for `text`: one builder for the list on screen and for an Enter that beats its refresh. */
+  const rowsFor = useCallback(
+    (text: string, settled: boolean): CommandCandidate[] => {
+      const entities = queryContext.entities ?? [];
+      const rows = onePerLookup(
+        assembleSuggestions({
+          query: text,
+          queryContext,
+          canSearchEntities,
+          entitySuggestions,
+          entitySearchError,
+          entitySearchPending,
+          power,
+          // The proposal and the hits of a text that has moved on are not this text's.
+          remoteProposal: settled ? remoteProposal : UNSETTLED_PROPOSAL,
+          tripleSlot,
+          propertyPhrases,
+          propertyVocabulary,
+          hasCommittedPropertyPill,
+          hasPropertyPhraseText,
+          hasCommittedPillBeforeCaret,
+          entityLabels,
+          entityEnterRuns,
+          entitySuggestionsFresh: settled && entitySuggestionsFresh,
+          lookupHostSourceId,
+          entityDescriptions,
+          isNodeActive: isSceneNodeShown,
+          startRows: startRows(recentIds, entities, isSceneNodeShown),
+        })
+      );
+      if (readsAsQuestion(text)) {
+        return orderQuestion(text, rows, {
+          ask: askEnabled,
+          answer: settled ? localAnswer : null,
+          entities,
+          isActive: isSceneNodeShown,
+        });
+      }
+      const actions = actionRows(text, paletteActions(openSettings));
+      if (!text.trim()) return [...rows, ...actions.map(({ row }) => row)];
+      return withSimilarRows(text, withAskRow(orderTyped(text, rows, actions), text, askEnabled));
+    },
     [
-      autocompleteQuery,
       queryContext,
       canSearchEntities,
       entitySuggestions,
       entitySearchError,
       entitySearchPending,
-      sceneIsEmpty,
       power,
       remoteProposal,
       tripleSlot,
@@ -400,6 +424,9 @@ export const CommandPaletteContent = ({
       lookupHostSourceId,
       entityDescriptions,
       recentIds,
+      askEnabled,
+      localAnswer,
+      openSettings,
     ]
   );
   // The tour leads the bare field while the Scene is empty (ticket semantra/quiet-scene/133).
@@ -407,17 +434,12 @@ export const CommandPaletteContent = ({
   const showTourRow = tourOffered && sceneIsEmpty && emptyQuery;
   const webSearch = useWebSearch({
     term: deriveEntitySearchTerm(autocompleteQuery),
-    offered: entityEnterRuns,
+    offered: entityEnterRuns && !question,
   });
   const suggestions = useMemo(
-    () =>
-      withSimilarRows(autocompleteQuery, [
-        ...withTourRow(withAskRow(onePerLookup(assembledSuggestions), autocompleteQuery, askEnabled), showTourRow),
-        ...webSearch.rows,
-      ]),
-    [assembledSuggestions, autocompleteQuery, askEnabled, showTourRow, webSearch.rows]
+    () => [...withTourRow(rowsFor(autocompleteQuery, true), showTourRow), ...webSearch.rows],
+    [rowsFor, autocompleteQuery, showTourRow, webSearch.rows]
   );
-
 
   const suggestionCommands = (suggestion: CommandCandidate): QueryCommand[] =>
     suggestion.commands;
@@ -428,6 +450,9 @@ export const CommandPaletteContent = ({
     suggestion.id.startsWith("triple-") ||
     isAskRow(suggestion) ||
     isTourRow(suggestion) ||
+    isActionRow(suggestion) ||
+    isVaultNoteRow(suggestion) ||
+    isLocalAnswerRow(suggestion) ||
     isWebRow(suggestion) ||
     (isSimilarRow(suggestion) && !suggestion.disabled) ||
     (!suggestion.disabled && suggestionCommands(suggestion).length > 0);
@@ -661,6 +686,23 @@ export const CommandPaletteContent = ({
 
   /** Shared by the keyboard and mouse/Enter runners: routes composer-editing rows (template, entity-disambiguate, triple prefill/commit) instead of dispatching a command; returns true if it consumed the candidate. */
   const routeSpecialCandidate = (candidate: CommandCandidate): boolean => {
+    const action = actionOfRow(candidate);
+    if (action) {
+      // Closed first: what the action opens takes the focus, and keeps it.
+      if (!action.staysOpen) onClose?.();
+      action.run();
+      return true;
+    }
+    if (isVaultNoteRow(candidate)) {
+      showVaultNote(candidate);
+      onClose?.();
+      return true;
+    }
+    if (isLocalAnswerRow(candidate)) {
+      runLocalAnswer();
+      onClose?.();
+      return true;
+    }
     // The plugin's one call to Wikidata from the palette: the person picked the row that says so.
     if (isWebRow(candidate)) {
       void webSearch.ask();
@@ -721,6 +763,21 @@ export const CommandPaletteContent = ({
     if (routeSpecialCandidate(candidate)) return;
     run(candidate);
   };
+
+  // Enter on a question this device answers waits for the answer to that very text, then does what
+  // the settled list would. A change of the text, or another key, lets go of it.
+  const enterOn = useRef<string | null>(null);
+  useEffect(() => {
+    if (enterOn.current === null) return;
+    if (enterOn.current !== query) {
+      enterOn.current = null;
+    } else if (autocompleteQuery === query && localAnswerReady) {
+      enterOn.current = null;
+      if (activeSuggestion && isRunnableSuggestion(activeSuggestion) && actsUnpicked(activeSuggestion)) {
+        handleSuggestionRun(activeSuggestion);
+      }
+    }
+  });
 
   // A descriptor form dispatches its built command through the same runner the free-text/slot modes use, then closes the palette.
   const commitDescriptorCommand = (command: QueryCommand) => {
@@ -814,34 +871,35 @@ export const CommandPaletteContent = ({
         if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Tab") {
           flushAutocomplete();
         }
+        // A row Enter would not run is highlighted all the same: the first arrow down picks it, not the next one.
+        if (
+          event.key === "ArrowDown" &&
+          activeSuggestion &&
+          !selectionPicked &&
+          !actsUnpicked(activeSuggestion) &&
+          isRunnableSuggestion(activeSuggestion)
+        ) {
+          event.preventDefault();
+          pickIndex(selectedIndex);
+          return;
+        }
+        enterOn.current = null;
+        if (
+          event.key === "Enter" &&
+          !selectionPicked &&
+          !askEnabled &&
+          readsAsQuestion(query) &&
+          (query !== autocompleteQuery || !localAnswerReady)
+        ) {
+          event.preventDefault();
+          flushAutocomplete();
+          enterOn.current = query;
+          return;
+        }
         let activeToRun = activeSuggestion;
         if (event.key === "Enter" && query !== autocompleteQuery) {
-          const instant = withSimilarRows(query, withAskRow(assembleSuggestions({
-            query,
-            queryContext,
-            canSearchEntities,
-            entitySuggestions,
-            entitySearchError,
-            entitySearchPending,
-            sceneIsEmpty,
-            power,
-            remoteProposal,
-            tripleSlot,
-            propertyPhrases,
-            propertyVocabulary,
-            hasCommittedPropertyPill,
-            hasPropertyPhraseText,
-            hasCommittedPillBeforeCaret,
-            entityLabels,
-            entityEnterRuns,
-            entitySuggestionsFresh,
-            lookupHostSourceId,
-            entityDescriptions,
-          }), query, askEnabled));
-          activeToRun =
-            instant.find(
-              (c) => !c.disabled && (c.commands.length > 0 || isAskRow(c) || isSimilarRow(c)) && actsUnpicked(c)
-            ) ?? instant[0];
+          const instant = rowsFor(query, false);
+          activeToRun = instant[resolvePaletteSelection({ suggestions: instant, anchor: null, resetKey: query, isRunnable: isRunnableSuggestion }).index];
         }
         handlePaletteKeyDown(event, {
           composerState,
@@ -858,7 +916,6 @@ export const CommandPaletteContent = ({
         });
       }}
       placeholder={placeholder}
-      focusTone={inline ? "signal" : "default"}
       onAsk={askEnabled && (!inline || hasTyped) ? () => ask(query) : undefined}
     />
   );
@@ -869,15 +926,7 @@ export const CommandPaletteContent = ({
       value={activeId}
       onValueChange={handleValueChange}
       className={cn(
-        // AR3: the violet-500 rgba glow was a leftover from the pre-ember accent
-        // system (dead on both real render paths — CommandPalette.tsx's own
-        // `shadow-2xl` and SceneEmptyState's `shadow-none` already override it via
-        // `cn`/twMerge). Replaced with design.md's "one soft ambient elevation
-        // shadow for floating panels" using the same `shadow-{size} shadow-{color}`
-        // vocabulary already used for floating chrome elsewhere (PathModeBanner,
-        // RunFeedbackChip, KindLegend, RowProjectionControl); `border-slate-800`
-        // stays as-is, already covered by the Tailwind slate remap (design.md).
-        "flex h-full w-full flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-950/80 backdrop-blur-md shadow-2xl shadow-black/50",
+        "flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl shadow-black/30",
         className
       )}
     >
@@ -918,13 +967,27 @@ export const CommandPaletteContent = ({
         />
       ) : (
         <>
-          <div data-palette-composer className={cn(inline ? "p-0" : "p-3", reserveCloseSpace && "pr-7")}>
-            {queryInput}
+          <div data-palette-composer className={inline ? "p-0" : "p-2"}>
+            <div className="flex items-center gap-1">
+              <div className="min-w-0 flex-1">{queryInput}</div>
+              {onCloseButton ? (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close"
+                  title="Close (Esc)"
+                  onClick={onCloseButton}
+                  className="h-9 w-9 shrink-0 text-muted-foreground max-sm:h-11 max-sm:w-11"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              ) : null}
+            </div>
             {commandDiagnostic && (
               <p
                 data-testid="palette-diagnostic"
                 aria-live="polite"
-                className="px-1 pt-1.5 text-[11px] text-amber-300"
+                className="px-1 pt-1.5 text-[11px] text-destructive"
               >
                 {commandDiagnostic}
               </p>
@@ -955,9 +1018,7 @@ export const CommandPaletteContent = ({
               followIndex={followIndex}
               onRun={handleSuggestionRun}
               onProposalRun={onClose}
-              power={power}
               trimmedQueryLength={trimmedQueryLength}
-              sceneIsEmpty={sceneIsEmpty}
             />
             <PaletteFooter
               tabIsMeaningful={tabIsMeaningful}
@@ -1039,7 +1100,8 @@ export const CommandPalette = ({ sourceId }: { sourceId: string }) => {
         overlayStyle={pane ? { left: pane.left, top: pane.top, width: pane.width, height: pane.height, right: "auto", bottom: "auto" } : undefined}
         // Ticket 082: top-anchored (not centred), so the search box stays where the person is
         // typing while the list grows and shrinks below it; the list scrolls inside its own max height.
-        className="top-[12vh] max-w-xl translate-y-0 overflow-hidden border-slate-800 bg-transparent p-0 shadow-none data-[state=closed]:slide-out-to-top-[2%] data-[state=open]:slide-in-from-top-[2%]"
+        hideClose
+        className="top-[12vh] max-w-xl translate-y-0 overflow-hidden border-0 bg-transparent p-0 shadow-none data-[state=closed]:slide-out-to-top-[2%] data-[state=open]:slide-in-from-top-[2%]"
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <DialogDescription className="sr-only">
@@ -1053,7 +1115,7 @@ export const CommandPalette = ({ sourceId }: { sourceId: string }) => {
           onClose={closeAfterRun}
           // eslint-disable-next-line jsx-a11y/no-autofocus -- Modal command palette requires input focus on open
           autoFocus={isOpen}
-          reserveCloseSpace
+          onCloseButton={close}
           className="border-none shadow-2xl"
         />
       </DialogContent>

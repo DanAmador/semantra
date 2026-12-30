@@ -102,6 +102,8 @@ export type GroupMembersEffect = "hide" | "highlight";
  */
 export type GroupingCommand =
   | { family: "grouping"; kind: "add"; spec: GroupingSpec }
+  /** `group by meaning`: no Grouping line, but the notes sorted into sinks (`noteGroupsDoor.ts`). */
+  | { family: "grouping"; kind: "byMeaning" }
   | { family: "grouping"; kind: "setFlag"; id: string; flag: GroupingFlag; on: boolean }
   | { family: "grouping"; kind: "setTerritoryHidden"; id: string; groupId: string; hidden: boolean }
   /** A Group's colour on its Grouping line; `null` gives it back to the palette. */
@@ -138,4 +140,6 @@ export interface QueryCommandContext {
   sourceName?: string;
   activeQueryId?: string | null;
   knownKinds?: string[];
+  /** Nobody asked for this run (the plugin's last view coming back), so it is no undo step. Read by the remote family. */
+  automatic?: boolean;
 }

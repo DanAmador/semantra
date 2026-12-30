@@ -21,6 +21,7 @@ import { FRAMING_RADIUS_FLOOR } from "./framingRadius";
 import { __resetFrameOwnershipForTest, claimFrameRequest } from "./resultFraming";
 import { USER_GESTURE_COOLDOWN_MS, attachUserGestureTrackingToStore } from "./userGestureTracking";
 
+import { groupSinkDescriptorId } from "@/entities/query/model/semanticQuery";
 import type { AllIntents } from "@/features/interaction/intents";
 import { useInteractionHubStore } from "@/features/interaction/state/interactionHubStore";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state";
@@ -475,6 +476,34 @@ describe("fitCameraToGraph", () => {
       fitCameraToGraph(controls, { force: true });
 
       expect(controls.dollyTo.mock.calls[0][0]).toBeCloseTo(800 / (FIT_FILL * tanHalfFov(controls)), 6);
+    });
+
+    it("frames the rims of the Group by meaning sinks too, and not a sink placed by hand", () => {
+      seed([
+        ["top", 0, 800, 0],
+        ["bottom", 0, -800, 0],
+      ]);
+      const sinkAt = (id: string, y: number) => ({ id, position: { x: 0, y, z: 0 }, shell: { radius01: 0.2 } });
+      const spec = useSimulationConfigStore.getState().getForceSpecById("semanticSinks")!;
+      const distanceWith = (...sinks: unknown[]) => {
+        useSimulationConfigStore.setState((state) => ({
+          projectionFrame: null,
+          forceSpecs: state.forceSpecs.map((entry) => (entry.id === spec.id ? { ...entry, enabled: true, params: { ...entry.params, sinks } } : entry)) as typeof state.forceSpecs,
+        }));
+        const controls = makeControls();
+        fitCameraToGraph(controls, { force: true });
+        return controls.dollyTo.mock.calls[0]![0] as number;
+      };
+      const group = groupSinkDescriptorId(2, "imported-vault:note");
+      try {
+        const plain = distanceWith();
+        expect(distanceWith(sinkAt("sink:mine", 5000))).toBeCloseTo(plain, 6);
+        expect(distanceWith(sinkAt(group, 2000))).toBeGreaterThan(plain * 1.3);
+      } finally {
+        useSimulationConfigStore.setState((state) => ({
+          forceSpecs: state.forceSpecs.map((entry) => (entry.id === spec.id ? spec : entry)),
+        }));
+      }
     });
 
     it("reads the extent along the camera's own axes", () => {

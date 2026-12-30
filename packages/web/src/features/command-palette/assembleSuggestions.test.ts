@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { assembleSuggestions } from "./assembleSuggestions";
 import { computeHasCommittedPillBeforeCaret, tripleAttemptState } from "./entityTermAtCaret";
+import { noMatchRow } from "./noMatchRow";
 import { entityPinOf, isOneEnterRow, isPendingEntityRow } from "./oneEnterLookup";
 import { GRAMMAR_TEMPLATES } from "./paletteTemplates";
 
@@ -46,7 +47,6 @@ const baseInput = {
   entitySuggestions: [],
   entitySearchError: false,
   entitySearchPending: false,
-  sceneIsEmpty: true,
   power: false,
   remoteProposal: { status: "idle" } as Parameters<
     typeof assembleSuggestions
@@ -78,6 +78,7 @@ describe("no-match fallback (teaching examples instead of a dead end)", () => {
   it("a natural-language question that matches nothing returns a note plus runnable examples", () => {
     const result = assembleSuggestions({
       ...baseInput,
+      power: true,
       queryContext,
       query: "which volcanoes erupted in 2021",
     });
@@ -89,6 +90,13 @@ describe("no-match fallback (teaching examples instead of a dead end)", () => {
       "highlight kind:volcano"
     );
     expect(byId.has("template-path")).toBe(true);
+  });
+
+  it("without Query syntax it is one plain line, with no grammar under it", () => {
+    const query = "which volcanoes erupted in 2021";
+    expect(assembleSuggestions({ ...baseInput, queryContext, query })).toMatchObject([
+      { id: "no-match-note", label: `No matches for "${query}"`, disabled: true },
+    ]);
   });
 
   // PG8: the fallback used to also require `!tripleSlot`, which suppressed it in exactly
@@ -114,6 +122,7 @@ describe("no-match fallback (teaching examples instead of a dead end)", () => {
 
     const result = assembleSuggestions({
       ...baseInput,
+      power: true,
       queryContext,
       query,
       propertyPhrases,
@@ -153,6 +162,7 @@ describe("no-match fallback (teaching examples instead of a dead end)", () => {
 
     const result = assembleSuggestions({
       ...baseInput,
+      power: true,
       queryContext,
       query,
       propertyPhrases,
@@ -187,6 +197,7 @@ describe("no-match fallback (teaching examples instead of a dead end)", () => {
   it("review finding 2: a FAILED search keeps the examples but drops the 'no matches' note", () => {
     const result = assembleSuggestions({
       ...baseInput,
+      power: true,
       queryContext,
       query: "volcano",
       tripleSlot: { slot: "subject", draft: "volcano", span: [0, 7] },
@@ -242,8 +253,10 @@ describe("no-match fallback (teaching examples instead of a dead end)", () => {
 });
 
 describe("assembleSuggestions early branches", () => {
-  it("empty query returns the descriptor+grammar template list (boosted)", () => {
-    const result = assembleSuggestions({ ...baseInput, query: "   " });
+  it("an empty query lists no grammar until Query syntax is on, only the notes it was given", () => {
+    const note = noMatchRow("any row");
+    expect(assembleSuggestions({ ...baseInput, query: "", startRows: [note] })).toEqual([note]);
+    const result = assembleSuggestions({ ...baseInput, power: true, query: "   " });
     const ids = new Set(result.map((c) => c.id));
     for (const t of GRAMMAR_TEMPLATES) {
       expect(ids.has(t.id)).toBe(true);
@@ -253,10 +266,9 @@ describe("assembleSuggestions early branches", () => {
   // PG1: a first-timer's empty palette must lead with what they can actually do
   // (find/path), then the highlight/traversal grammar templates, then the descriptor rows,
   // not grammar jargon first (the audited bug). #76: and no `seed` row, which was `find`
-  // under a second name. `sceneIsEmpty: false` here (unlike `baseInput`) so the empty-scene
-  // boost is provably NOT what's producing this order; it's the static declaration order.
+  // under a second name.
   it("leads the empty-query list with goal verbs (find, path), then highlight templates, then descriptor rows", () => {
-    const result = assembleSuggestions({ ...baseInput, sceneIsEmpty: false, query: "" });
+    const result = assembleSuggestions({ ...baseInput, power: true, query: "" });
     expect(result.map((c) => c.id)).toEqual([
       "template-find",
       "template-path",

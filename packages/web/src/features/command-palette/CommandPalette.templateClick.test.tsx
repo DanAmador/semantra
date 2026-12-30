@@ -8,6 +8,7 @@ import { useCommandPaletteStore } from "./commandPaletteStore";
 import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { connectorRegistry, type ConnectorDefinition } from "@/entities/query/model/connector";
+import { useViewportControlsStore } from "@/shared/store/viewportControlsStore";
 import { installCommandPaletteDom } from "@/shared/test/commandPaletteDom";
 
 installCommandPaletteDom();
@@ -29,10 +30,12 @@ describe("CommandPalette template row click (DX20)", () => {
   beforeEach(() => {
     useGraphStore.setState({ brain: createGraphologyBrain() });
     useCommandPaletteStore.getState().close();
+    useViewportControlsStore.getState().setPower(true);
     connectorRegistry.register(stubWikidata());
   });
 
   afterEach(() => {
+    useViewportControlsStore.getState().setPower(false);
     cleanup();
     useCommandPaletteStore.getState().close();
     vi.restoreAllMocks();
@@ -106,8 +109,7 @@ describe("CommandPalette template row click (DX20)", () => {
       />
     );
 
-    // On an EMPTY scene the leading row is PG1's `find` row: the empty-scene boost
-    // (`applyPowerGatedEmptySceneBoost`) puts getting data in first. It is the row the footer
+    // With Query syntax on, the leading row is PG1's `find` row. It is the row the footer
     // is describing, so it is the row Enter promises to run. (The tour leads the list but must be
     // picked, so it is not the row a bare Enter runs: ticket semantra/quiet-scene/133.)
     const leadingRow = document.querySelector('[cmdk-item][aria-selected="true"]');

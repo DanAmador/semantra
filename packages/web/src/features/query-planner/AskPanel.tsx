@@ -1,5 +1,5 @@
 import { ArrowUp, RotateCcw, Square } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { giveAskConsent, hasAskConsent } from "./askConsent";
 import { AskSendingNotice } from "./AskNotice";
@@ -25,7 +25,7 @@ const COPY = {
 
 /** A conversation about the Scene, beside it: the graph stays in view while the answer is read. */
 export const AskPanel = () => {
-  const { turns, litId, draft, ask, light, uncover, cancel, clear, takeDraft } = usePlannerStore();
+  const { turns, litId, draft, ask, askAgain, light, uncover, cancel, clear, takeDraft } = usePlannerStore();
   const { queryContext } = useQueryContext();
   const activeSourceId = useSceneDataSourceStore((state) => [...state.attachedSources.keys()][0]);
   const [text, setText] = useState("");
@@ -35,15 +35,17 @@ export const AskPanel = () => {
   const last = turns.at(-1);
   const busy = last?.phase === "planning" || last?.answer.status === "loading";
 
+  const context = useMemo(() => ({ ...queryContext, ...(activeSourceId ? { activeSourceId } : {}) }), [queryContext, activeSourceId]);
+
   const send = useCallback(
     (question: string) => {
       if (!question.trim()) return;
       giveAskConsent();
       setAgreed(true);
       setText("");
-      void ask(question, { ...queryContext, ...(activeSourceId ? { activeSourceId } : {}) });
+      void ask(question, context);
     },
-    [ask, queryContext, activeSourceId]
+    [ask, context]
   );
   /** A question chosen, not typed: it waits in the box until the person has read once what it sends. */
   const offer = (question: string) => {
@@ -92,6 +94,7 @@ export const AskPanel = () => {
                 onAsk={offer}
                 onLight={() => void light(turn.id)}
                 onUncover={() => void uncover(turn.id)}
+                onSignedIn={() => void askAgain(turn.id, context)}
               />
             ))}
           </div>
@@ -120,7 +123,7 @@ export const AskPanel = () => {
             <IconButton icon={RotateCcw} label={COPY.fresh} onClick={clear} />
           )}
         </div>
-        <AskSendingNotice asked={turns.length} />
+        <AskSendingNotice after={`${turns.length}${busy ? " asking" : ""}`} />
       </div>
     </BarePanelFrame>
   );

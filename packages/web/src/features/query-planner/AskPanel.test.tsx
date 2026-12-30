@@ -50,6 +50,9 @@ vi.mock("./readPlannerScene", () => ({
   }),
 }));
 
+let session: { user: { id: string } } | null = null;
+vi.mock("@/shared/auth/AuthProvider", () => ({ useAuth: () => ({ session }) }));
+
 import { AnswerError } from "./answerClient";
 import { AskPanel } from "./AskPanel";
 import { PlannerError } from "./planClient";
@@ -133,6 +136,24 @@ describe("the Ask Panel", () => {
     expect(screen.getByText("Not in this Scene: milestone 7")).toBeTruthy();
     // A hide is its own answer: no words are asked for, and it is not switched off by the next question.
     expect(requestAnswer).not.toHaveBeenCalled();
+  });
+
+  it("asks the question by itself once someone signed in in the other tab, in the same turn's place", async () => {
+    session = null;
+    const signedOut = new PlannerError("Sign in to ask.", { cause: new ServerError("Sign in to ask.", "UNAUTHENTICATED") });
+    requestPlanTurn.mockRejectedValueOnce(signedOut).mockResolvedValue({ kind: "plan", plan, continuation: "c" });
+    const { rerender } = render(<AskPanel />);
+    await ask("hide closed issues");
+    expect(await screen.findByRole("link", { name: "Sign in to ask" })).toBeTruthy();
+    session = { user: { id: "u1" } };
+    rerender(<AskPanel />);
+    await act(async () => {
+      usePlannerStore.setState((state) => ({ turns: [...state.turns] }));
+    });
+    expect(await screen.findByText("Hide Issue nodes that are also state = closed.")).toBeTruthy();
+    expect(requestPlanTurn).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByTestId("ask-turn")).toHaveLength(1);
+    session = null;
   });
 
   it("asks a follow-up knowing what was said, and lights one answer at a time", async () => {
@@ -261,11 +282,11 @@ describe("the Ask Panel", () => {
   });
 
   it("offers Pro once the free questions are used up", async () => {
-    const refused = new ServerError("You have used your 20 free questions this month.", "ASK_LIMIT_REACHED");
+    const refused = new ServerError("You have used up this month's free questions.", "ASK_LIMIT_REACHED");
     requestPlanTurn.mockRejectedValue(new PlannerError(refused.message, { cause: refused }));
     render(<AskPanel />);
     await ask("hide closed issues");
-    expect(await screen.findByText(/used your 20 free questions/)).toBeTruthy();
+    expect(await screen.findByText(/used up this month/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /I want Pro/ })).toBeTruthy();
   });
 

@@ -58,6 +58,10 @@ export const SYSTEM_FOLD_HUB_LABEL_QUERY_ID = "system:fold-hub-label";
 export const SYSTEM_NEW_RESULT_QUERY_ID = "system:new-result";
 export const SYSTEM_HOST_ACTIVE_NOTE_QUERY_ID = "system:host-active-note";
 const SYSTEM_HOST_SHOWN_LABEL_QUERY_ID = "system:host-shown-label";
+/** The one note whose links the plugin's pane shows: ringed. */
+export const SYSTEM_HOST_SUBJECT_QUERY_ID = "system:host-subject";
+/** Its links' names. The label budget ranks them (`labelRankInputs.ts`). */
+export const SYSTEM_HOST_LINKS_LABEL_QUERY_ID = "system:host-links-label";
 export const SYSTEM_HOVER_QUERY_ID = "system:hover";
 export const SYSTEM_PREVIEW_QUERY_ID = "system:preview";
 const SYSTEM_SELECTION_ACTIVE_QUERY_ID = "system:selection-active";
@@ -140,7 +144,9 @@ export type TransientQueryRole =
   | "path-gesture"
   | "path-gesture-dim"
   | "hover-label"
+  | "host-subject"
   | "host-shown-label"
+  | "host-links-label"
   | "walk-label"
   | "selection-label"
   | "edge-hover-label"
@@ -454,6 +460,40 @@ const TRANSIENT_QUERY_REGISTRY: TransientQuerySpec[] = [
     build: () => {
       const ids = useHostShownStore.getState().nodeIds;
       return ids.length > 0 ? labelEntry(SYSTEM_HOST_SHOWN_LABEL_QUERY_ID, ids) : null;
+    },
+  },
+  {
+    // The one note whose links are shown wears the ring a path's stops wear (a path of one stop draws
+    // no route), so the note the others hang on is found at once.
+    id: SYSTEM_HOST_SUBJECT_QUERY_ID,
+    role: "host-subject",
+    build: (brain) => {
+      const { subject } = useHostShownStore.getState();
+      if (!subject || !brain.graph.hasNode(subject)) return null;
+      return {
+        query: {
+          id: SYSTEM_HOST_SUBJECT_QUERY_ID,
+          handle: SYSTEM_HOST_SUBJECT_QUERY_ID,
+          origin: "system",
+          transient: true,
+          producer: { kind: "pipeline", source: pathThrough([[subject]]), effectors: [] },
+        },
+        binding: pathGestureBinding(SYSTEM_HOST_SUBJECT_QUERY_ID, "highlight", "nodes"),
+      };
+    },
+  },
+  {
+    // One note and its links is small enough to read by name: every note asks for its own.
+    id: SYSTEM_HOST_LINKS_LABEL_QUERY_ID,
+    role: "host-links-label",
+    build: (brain) => {
+      const { subject } = useHostShownStore.getState();
+      if (!subject || !useLabelStore.getState().showLabels) return null;
+      const ids: string[] = [];
+      brain.graph.forEachNode((id) => {
+        if (id !== subject) ids.push(id);
+      });
+      return ids.length > 0 ? labelEntry(SYSTEM_HOST_LINKS_LABEL_QUERY_ID, ids) : null;
     },
   },
   {

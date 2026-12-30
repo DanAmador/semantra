@@ -1,14 +1,8 @@
-import iwanthue from "iwanthue";
 import { MathUtils, type Vector3Like } from "three";
 
 import type { SemanticShellSinkDescriptor } from "@/features/scene/graph/simulation/forces/semanticShellFieldForce";
-import {
-  colorDistance,
-  parseColorHex,
-  toHexString,
-} from "@/shared/lib/color";
+import { parseColorHex, toHexString } from "@/shared/lib/color";
 import { toFiniteNumber } from "@/shared/lib/math";
-import { sinkNames } from "@/shared/lib/sinkNames";
 
 const DEFAULT_THRESHOLD = 0.35;
 const DEFAULT_RADIUS = 0.08;
@@ -29,12 +23,6 @@ export const resolveRadius01 = (sink: SinkLike): number => {
   return MathUtils.clamp(raw, 0, 1);
 };
 
-export const resolveSinkLabel = (sink: SinkLike, index: number): string => {
-  const query = String(sink?.queryText ?? "").trim();
-  if (query) return query.slice(0, 2).toUpperCase();
-  return `${sinkNames().one.charAt(0).toUpperCase()}${index + 1}`;
-};
-
 export const resolveSinkSummary = (sink: SinkLike, index: number): string => {
   const query = String(sink?.queryText ?? "").trim();
   if (query) return query;
@@ -43,8 +31,27 @@ export const resolveSinkSummary = (sink: SinkLike, index: number): string => {
   return `Sink ${index + 1}`;
 };
 
-export const DEFAULT_SEMANTIC_SINK_COLOR = 0x8b5cf6;
-export const SEMANTIC_SINK_VENN_LAYER = 10;
+/**
+ * The colours sinks are given, in this order: twelve calm inks, one for each sink "Group by meaning"
+ * can make. Alike in lightness and muted, like the rest of the Scene; no orange and no teal, and
+ * nothing near the signal, which marks what is selected.
+ */
+export const SEMANTIC_SINK_PALETTE = [
+  0x4273b0, // blue
+  0x977926, // ochre
+  0xb0566e, // rose
+  0x488452, // green
+  0x795ea7, // violet
+  0x5a798f, // slate
+  0x924d7d, // plum
+  0x737f3e, // moss
+  0x555ba1, // indigo
+  0x8a7759, // sand
+  0x936f94, // mauve
+  0x736e67, // stone
+] as const;
+
+export const DEFAULT_SEMANTIC_SINK_COLOR: number = SEMANTIC_SINK_PALETTE[0];
 
 type SemanticSinkColorValue = number | string | null | undefined;
 
@@ -64,62 +71,11 @@ type SemanticSinkColorSource =
   | null
   | undefined;
 
-const resolveExistingColors = (
-  sources?: readonly SemanticSinkColorSource[]
-) => {
-  if (!sources) return [];
-  const colors: number[] = [];
-  for (const source of sources) {
-    if (typeof source === "object" && source) {
-      const parsed = parseSemanticSinkColor(source.color);
-      if (parsed !== null) colors.push(parsed);
-      continue;
-    }
-    const parsed = parseSemanticSinkColor(source);
-    if (parsed !== null) colors.push(parsed);
-  }
-  return Array.from(new Set(colors));
-};
-
-const pickSemanticSinkColor = (
-  sources?: readonly SemanticSinkColorSource[]
-) => {
-  const existing = resolveExistingColors(sources);
-  const targetCount = Math.max(existing.length + 1, 6);
-
-  try {
-    const palette = iwanthue(targetCount, { clustering: "force-vector" });
-    const candidates = palette
-      .map((hex) => parseSemanticSinkColor(hex))
-      .filter((value): value is number => value !== null);
-    if (candidates.length === 0) return DEFAULT_SEMANTIC_SINK_COLOR;
-
-    if (existing.length === 0) {
-      return candidates[0] ?? DEFAULT_SEMANTIC_SINK_COLOR;
-    }
-
-    const existingSet = new Set(existing);
-    let best = candidates[0] ?? DEFAULT_SEMANTIC_SINK_COLOR;
-    let bestDistance = -1;
-
-    for (const candidate of candidates) {
-      if (existingSet.has(candidate)) continue;
-      let minDist = Number.POSITIVE_INFINITY;
-      for (const current of existing) {
-        const dist = colorDistance(candidate, current);
-        if (dist < minDist) minDist = dist;
-      }
-      if (minDist > bestDistance) {
-        bestDistance = minDist;
-        best = candidate;
-      }
-    }
-
-    return best;
-  } catch (error) {
-    console.error("iwanthue failed:", error);
-    return DEFAULT_SEMANTIC_SINK_COLOR;
-  }
+/** The palette colour the fewest of `sources` wear, the earliest on a tie: the same sinks get the same colours every time. */
+const pickSemanticSinkColor = (sources: readonly SemanticSinkColorSource[] = []): number => {
+  const worn = sources.map((source) => parseSemanticSinkColor(typeof source === "object" ? source?.color : source));
+  const uses = SEMANTIC_SINK_PALETTE.map((color) => worn.filter((other) => other === color).length);
+  return SEMANTIC_SINK_PALETTE[uses.indexOf(Math.min(...uses))];
 };
 
 export const createSemanticSink = (

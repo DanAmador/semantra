@@ -4,10 +4,11 @@ import type { NameCandidate, Plan, Selector } from "@semantra/core/api";
 import { compilePlan, type CompiledPlan, type PlanCompileContext } from "./compilePlan";
 import { LOCAL_ASK_EXAMPLES, type LocalAskKind } from "./localAskExamples";
 import type { PlannerOutcome } from "./runPlanner";
-import { nameCandidates } from "./sceneDigest";
+import { nameCandidates, spokenName } from "./sceneDigest";
 
 import { pathCommandForEnds } from "@/entities/query/command/text/pathVerb";
 import type { QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
+import { embedNotice } from "@/entities/query/lib/importedConnector/embedNotice";
 import { loadEmbedRunner } from "@/entities/query/lib/importedConnector/loadEmbedRunner";
 import { setTimeout } from "@/shared/lib/timers";
 
@@ -23,10 +24,10 @@ export type Embed = (text: string) => Promise<Float32Array>;
 
 /** Cosine (vectors are normalised) under which a question is none of the kinds. */
 export const LOCAL_ASK_THRESHOLD = 0.5;
-/** How long the model gets before the word rules decide (a first start downloads it). */
+/** How long the model gets before the word rules decide. */
 const EMBED_BUDGET_MS = 4000;
 
-/** The Similar model, or null where this build has none. Loading it is the runner's own business. */
+/** The Similar model. Only while it is up: a question never starts it, which can be a 135 MB download. */
 const similarEmbed: Embed = async (text) => {
   const runner = await loadEmbedRunner();
   return runner.run("embed", { model: EMBED_MODEL.model, dtype: EMBED_MODEL.dtype, revision: EMBED_MODEL.revision, text });
@@ -78,22 +79,30 @@ const ASKING = new Set(
 );
 
 /**
- * The nodes the question names, in the order it names them, one per word: each word's best name
- * match (`nameCandidates`), none twice.
+ * The nodes the question names, in the order it names them: every name it says in full, the longest
+ * first so "Machine Learning" is not also "Learning Rate", then one per word left over, that word's
+ * best match (`nameCandidates`). None twice.
  */
 const endsOf = (prompt: string, context: PlanCompileContext): NameCandidate[] => {
   const vocabulary = { kinds: context.kinds, fields: context.fields };
-  const ends: NameCandidate[] = [];
-  const seen = new Set<string>();
-  for (const word of prompt.toLowerCase().split(/[^\p{L}\p{N}_.#-]+/u)) {
+  const ends = new Map<string, { at: number; end: NameCandidate }>();
+  let left = ` ${spokenName(prompt.replace(/[^\p{L}\p{N}_.#/-]+/gu, " ")).replace(/\.(?= |$)/g, " ")} `;
+  const names = context.nodes
+    .map((node) => ({ node, name: spokenName(node.label ?? "") }))
+    .filter(({ name }) => name.includes(" ") && left.includes(` ${name} `))
+    .sort((a, b) => b.name.length - a.name.length);
+  for (const { node, name } of names) {
+    const at = left.indexOf(` ${name} `);
+    if (at < 0) continue;
+    ends.set(node.id, { at, end: { id: node.id, label: node.label ?? node.id, ...(node.type ? { kind: node.type } : {}) } });
+    left = left.slice(0, at + 1) + " ".repeat(name.length) + left.slice(at + 1 + name.length);
+  }
+  for (const { 0: word, index: at } of left.matchAll(/[\p{L}\p{N}_.#-]+/gu)) {
     if (word.length < 3 || ASKING.has(word)) continue;
     const [best] = nameCandidates(word, context.nodes, vocabulary);
-    if (best && !seen.has(best.id)) {
-      seen.add(best.id);
-      ends.push(best);
-    }
+    if (best && !ends.has(best.id)) ends.set(best.id, { at, end: best });
   }
-  return ends;
+  return [...ends.values()].sort((a, b) => a.at - b.at).map(({ end }) => end);
 };
 
 const entity = (end: NameCandidate): Selector => ({ op: "entity", id: end.id, label: end.label });
@@ -144,8 +153,8 @@ const aroundOutcome = (ends: NameCandidate[], context: PlanCompileContext): Plan
 export type LocalAsk = { outcome: PlannerOutcome } | { message: string } | null;
 
 /**
- * Plan a question on the device. `embed` undefined is the Similar model; null is none (word rules
- * only). Returns null when the question is neither kind; a message when it is one but names nothing
+ * Plan a question on the device. `embed` undefined is the Similar model if it is up; null is none (word
+ * rules only). Returns null when the question is neither kind; a message when it is one but names nothing
  * this Scene has.
  */
 export const planLocally = async (
@@ -153,7 +162,7 @@ export const planLocally = async (
   context: PlanCompileContext,
   options: { embed?: Embed | null; sceneRoute?: QueryTextContext["sceneRoute"] } = {}
 ): Promise<LocalAsk> => {
-  const embed = options.embed === undefined ? similarEmbed : options.embed;
+  const embed = options.embed === undefined ? (embedNotice.isUp() ? similarEmbed : null) : options.embed;
   let kind: LocalAskKind | null | undefined;
   if (embed) {
     try {

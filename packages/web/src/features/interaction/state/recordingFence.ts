@@ -33,6 +33,13 @@ export const withRecordingFenced = <T>(write: () => T): T => {
   }
 };
 
+/**
+ * How a change writes: kept out of the history when nobody asked for it (`automatic`), as it is when
+ * they did. A fence ends with the call, so each write goes through it, not the work around an `await`.
+ */
+export const writeAs = (automatic: boolean | undefined): (<T>(write: () => T) => T) =>
+  automatic ? withRecordingFenced : (write) => write();
+
 /** Test-only: close any fence a failed test left open. */
 export const __resetRecordingFenceForTest = (): void => {
   depth = 0;

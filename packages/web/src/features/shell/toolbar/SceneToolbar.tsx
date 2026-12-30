@@ -43,11 +43,11 @@ const SHARE_TITLE = "Share a link to this scene (makes a new copy that never cha
  * The command palette's button (ticket 073, the query bar's replacement): it opens the centred pop-up
  * that Cmd-K and `/` open, and never closes it (Cmd-K toggles; the pop-up closes itself).
  */
-const PALETTE_LABEL = "Command palette";
+const PALETTE_LABEL = "Search";
 const PALETTE_KEYS = [shortcutKeysOf("toggle-command-palette"), shortcutKeysOf("open-command-palette")]
   .filter(Boolean)
   .join(" or ");
-const PALETTE_TITLE = `Find, path, group by or ask (${PALETTE_KEYS})`;
+const PALETTE_TITLE = `Search (${PALETTE_KEYS})`;
 const openPalette = () => {
   const palette = useCommandPaletteStore.getState();
   if (!palette.isOpen) palette.open();
@@ -170,9 +170,6 @@ export const SceneToolbar = () => {
   /** One overflow item as a row of the More actions menu. */
   const renderRow = (id: ToolbarItemId): ReactNode => {
     switch (id) {
-      // Closes the menu: the pop-up opens over the Scene, where the menu would sit on it.
-      case "palette":
-        return <CompactAction icon={Search} label={PALETTE_LABEL} title={PALETTE_TITLE} onClick={openPalette} closesMenu />;
       case "share":
         if (isLocalOnly) return null;
         return <CompactAction icon={Share2} label="Share" title={SHARE_TITLE} onClick={() => setShareOpen(true)} />;

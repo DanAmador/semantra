@@ -370,9 +370,9 @@ export const ConfirmTray = ({
   return (
     <div className="flex flex-col gap-0">
       {/* Header */}
-      <div className="flex items-center gap-2 border-b border-slate-900/60 px-4 py-3">
-        <Search className="h-4 w-4 shrink-0 text-slate-500" />
-        <span className="font-mono text-[10px] text-slate-400 uppercase tracking-wider">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+        <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">
           Confirm path search
         </span>
       </div>
@@ -381,7 +381,7 @@ export const ConfirmTray = ({
       <div className="flex flex-col gap-3 px-4 py-4">
         {/* From pills */}
         <div className="flex items-start gap-2">
-          <span className="w-10 shrink-0 font-mono text-[10px] text-slate-400 pt-1">
+          <span className="w-10 shrink-0 font-mono text-[10px] text-muted-foreground pt-1">
             FROM
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -395,7 +395,7 @@ export const ConfirmTray = ({
               />
             ))}
             {fromPills.length === 0 && (
-              <span className="text-[11px] text-red-400/70">
+              <span className="text-[11px] text-destructive">
                 No starts. Cancel and add at least one
               </span>
             )}
@@ -404,12 +404,12 @@ export const ConfirmTray = ({
 
         {/* Arrow separator */}
         <div className="flex items-center gap-2 pl-12">
-          <ArrowRight className="h-3.5 w-3.5 text-slate-600" />
+          <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
         </div>
 
         {/* To pills */}
         <div className="flex items-start gap-2">
-          <span className="w-10 shrink-0 font-mono text-[10px] text-slate-400 pt-1">
+          <span className="w-10 shrink-0 font-mono text-[10px] text-muted-foreground pt-1">
             TO
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -423,7 +423,7 @@ export const ConfirmTray = ({
               />
             ))}
             {toPills.length === 0 && (
-              <span className="text-[11px] text-red-400/70">
+              <span className="text-[11px] text-destructive">
                 No targets. Cancel and add at least one
               </span>
             )}
@@ -435,11 +435,11 @@ export const ConfirmTray = ({
       <SlotFooter
         right={
           <div className="flex items-center gap-3">
-            <span className="font-mono text-[10px] text-slate-400">{summary}</span>
+            <span className="font-mono text-[10px] text-muted-foreground">{summary}</span>
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-md border border-slate-700/60 bg-slate-800/60 px-2.5 py-1 font-mono text-[10px] text-slate-400 transition hover:bg-slate-700/60"
+              className="rounded-md border border-border bg-muted px-2.5 py-1 font-mono text-[10px] text-muted-foreground transition hover:bg-accent"
             >
               Esc Cancel
             </button>
@@ -447,7 +447,7 @@ export const ConfirmTray = ({
               type="button"
               onClick={onConfirm}
               disabled={confirming || fromPills.length === 0 || toPills.length === 0}
-              className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] text-emerald-200 transition hover:bg-emerald-500/20 disabled:pointer-events-none disabled:opacity-40"
+              className="rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-[10px] text-foreground transition hover:bg-primary/20 disabled:pointer-events-none disabled:opacity-40"
             >
               {confirming ? "Searching…" : "↵ Confirm"}
             </button>

@@ -1,11 +1,18 @@
 import type { KeyboardEvent } from "react";
 
+import { isActionRow } from "./actionRows";
+import { isLocalAnswerRow } from "./localAnswer";
 import { entityPinOf, isOneEnterRow, isPendingEntityRow } from "./oneEnterLookup";
-import { TEMPLATE_INSERT_TEXT } from "./paletteTemplates";
+import { isPrefillRow, TEMPLATE_INSERT_TEXT } from "./paletteTemplates";
+import { isSceneNodeRow } from "./sceneNodeRows";
+import { isVaultNoteRow } from "./startRows";
+import { isTourRow } from "./tourRow";
 import { isWebRow } from "./webSearch";
 
 import { actsUnpicked, type CommandCandidate } from "@/entities/query/command/text";
 import type { CaretTripleSlot } from "@/entities/query/command/text/tripleSlots";
+import { isSimilarRow } from "@/features/host-vault/similarNotesPalette";
+import { isAskRow } from "@/features/query-planner/askRow";
 import type { useComposerState } from "@/features/scene/query-explorer/composer/useComposerState";
 
 export interface PaletteKeyDownDeps {
@@ -94,6 +101,8 @@ export const handlePaletteKeyDown = (
   // once the user has picked it. Unpicked, Enter is consumed and does nothing.
   if (event.key === "Enter" && activeSuggestion) {
     event.preventDefault();
+    // Enter never writes over what was typed: a starter or an example is Tab's (or a click's) to put in.
+    if (isPrefillRow(activeSuggestion) && composerState.value.trim()) return;
     if (isRunnable(activeSuggestion) && (activePicked || actsUnpicked(activeSuggestion))) {
       handleSuggestionRun(activeSuggestion);
     }
@@ -105,8 +114,8 @@ export const handlePaletteKeyDown = (
       event.preventDefault();
       if (applySharedTemplateBranch(active)) {
         // consumed (descriptor / path / select-neighbors)
-      } else if (isWebRow(active)) {
-        // Nothing to complete: its label is not something to type.
+      } else if (isWebRow(active) || isAskRow(active) || isActionRow(active) || isSimilarRow(active) || isSceneNodeRow(active) || isVaultNoteRow(active) || isLocalAnswerRow(active) || isTourRow(active)) {
+        // Nothing to complete: its label says what it does, it is not something to type.
       } else if (isPendingEntityRow(active)) {
         // #60 review I1: the row answers an older term; pinning it would insert the previous
         // term's entity. Consumed and inert until the newer search lands.

@@ -31,6 +31,7 @@ import {
   type NamedQuery,
   type NamedQueryStatus,
 } from "@/entities/query/model/namedQuery";
+import { isNoteGroupsQuery } from "@/entities/query/model/noteGroups";
 import { isSystemQuery } from "@/entities/query/model/queryOrigin";
 import type { RemoteQueryPlan } from "@/entities/query/model/remoteQuery";
 import type { ActionBinding } from "@/entities/query/model/unifiedQuery";
@@ -286,7 +287,8 @@ const buildAppearanceRow = (
   b: ActionBinding,
   q: NamedQuery,
   brain: Parameters<typeof resolveProducerTargets>[0],
-  parentsFor: ParentsFor
+  parentsFor: ParentsFor,
+  parent: NamedQuery | undefined
 ): QueryListItem => {
   // Goes through the same seam derivation uses, so a row's count matches
   // exactly what evaluateTraversal resolves.
@@ -323,7 +325,9 @@ const buildAppearanceRow = (
     edgeCount,
     nodeIds,
     enabled: b.enabled !== false,
-    canToggleEnabled: true,
+    // A sink of a "Group by meaning" that is off comes back with it: alone, it would pull notes out of
+    // the grouping that took its place.
+    canToggleEnabled: !(parent && isNoteGroupsQuery(parent) && parent.enabled === false),
     system: b.origin === "system" || isSystemQuery(q),
     parentIds: parentsFor(
       q.id,
@@ -486,7 +490,7 @@ export const useQueryRegistry = (): QueryListItem[] => {
     for (const b of bindings) {
       const q = queryMap.get(b.queryId);
       if (!q) continue;
-      items.push(buildAppearanceRow(b, q, brain, parentsFor));
+      items.push(buildAppearanceRow(b, q, brain, parentsFor, queryMap.get(q.parentId ?? "")));
     }
 
     for (const nq of namedQueries) {

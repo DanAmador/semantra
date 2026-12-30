@@ -20,6 +20,7 @@ import {
   MIN_DISTANCE_OPACITY,
   OPACITY_FALLOFF_FAR,
   OPACITY_FALLOFF_NEAR,
+  LINK_NAME_OPACITY,
   TEXT_BASE_OPACITY,
   labelZoomScale,
 } from "./labelStyle";
@@ -33,6 +34,7 @@ import {
 import { bindSceneThemeColors, currentSceneTheme } from "@/features/scene/canvas/useSceneTheme";
 import type { SimulationNode } from "@/features/scene/graph/simulation/state";
 import { clamp } from "@/shared/lib/math";
+import { useHostShownStore } from "@/shared/store/hostShownStore";
 import type { LabelEntry } from "@/shared/store/labelStore";
 
 interface DraggableLabelProps {
@@ -137,6 +139,10 @@ export const DraggableLabel = ({ label, node }: DraggableLabelProps) => {
     return m;
   }, []);
 
+  // One note and its links in the plugin's pane: its name in full ink and its links' a step lighter,
+  // however far the camera stands in a narrow pane.
+  const shownAs = useHostShownStore(({ subject }) => (subject === null ? null : subject === node.id ? "subject" : "link"));
+
   // Light or dark (#131): the pill, its border and its text follow the scene theme in place.
   useEffect(
     () =>
@@ -144,11 +150,11 @@ export const DraggableLabel = ({ label, node }: DraggableLabelProps) => {
         [
           [backgroundMaterial, (theme) => theme.label.background],
           [borderMaterial, (theme) => theme.label.border],
-          [textMaterial, (theme) => theme.label.text],
+          [textMaterial, (theme) => (shownAs === "subject" ? theme.ink : theme.label.text)],
         ],
         "scene-theme-labels",
       ),
-    [backgroundMaterial, borderMaterial, textMaterial],
+    [backgroundMaterial, borderMaterial, textMaterial, shownAs],
   );
 
   // Materials the spawn fade drives, exposed to LabelInjector via the inner group's userData.
@@ -177,7 +183,9 @@ export const DraggableLabel = ({ label, node }: DraggableLabelProps) => {
     group.scale.setScalar(labelZoomScale(worldUnitsPerPixel));
 
     const distanceOpacity =
-      distance <= OPACITY_FALLOFF_NEAR
+      shownAs === "link"
+        ? LINK_NAME_OPACITY
+        : shownAs === "subject" || distance <= OPACITY_FALLOFF_NEAR
         ? 1
         : distance >= OPACITY_FALLOFF_FAR
           ? MIN_DISTANCE_OPACITY

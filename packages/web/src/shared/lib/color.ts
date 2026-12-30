@@ -1,7 +1,6 @@
 import { Color } from "three";
 
 const scratch = new Color();
-const scratchB = new Color();
 
 export const parseColorHex = (value: unknown): number | null => {
   try {
@@ -30,8 +29,3 @@ export const toCssString = (value: number) =>
 
 export const toHexString = (value: number) =>
   `0x${scratch.setHex(value).getHexString()}`;
-
-export const colorDistance = (a: number, b: number) => {
-  scratch.setHex(a).sub(scratchB.setHex(b));
-  return scratch.r * scratch.r + scratch.g * scratch.g + scratch.b * scratch.b;
-};

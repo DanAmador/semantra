@@ -100,7 +100,7 @@ vi.mock("@/shared/config/devMode", () => ({
   // The scene crash fallback reads dev mode to decide whether to show the stack.
   useDevModeStore: (selector: (s: { devMode: boolean }) => unknown) => selector({ devMode: false }),
 }));
-vi.mock("@/shared/ui", () => ({ Toaster: () => null }));
+vi.mock("@/shared/ui", async (original) => ({ ...(await original<object>()), Toaster: () => null }));
 
 const { useUpgradeStoredDemoTour } = vi.hoisted(() => ({ useUpgradeStoredDemoTour: vi.fn() }));
 vi.mock("@/features/tour/useUpgradeStoredDemoTour", () => ({ useUpgradeStoredDemoTour }));
@@ -192,7 +192,9 @@ describe("SceneSurface chrome wiring", () => {
   it("opens on a bare canvas inside Obsidian, with no empty Scene card", () => {
     const undoHost = setHost({ ...browserHost, kind: "obsidian" });
     try {
-      render(<SceneSurface sourceId="source-1" />);
+      const { container } = render(<SceneSurface sourceId="source-1" />);
+      expect(container.innerHTML).not.toBe("");
+      expect(screen.queryByText(/went wrong/i)).toBeNull();
       expect(screen.queryByTestId("scene-empty-state")).toBeNull();
     } finally {
       undoHost();

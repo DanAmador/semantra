@@ -47,6 +47,7 @@ import { useStoreSubscriptions } from "@/shared/hooks/useStoreSubscriptions";
 import { stringSetsEqual } from "@/shared/lib/stringSets";
 import { foldPlanOf } from "@/features/scene/derivation/fold/foldPlanStore";
 import { getHost } from "@/shared/host/currentHost";
+import { useHostShownStore } from "@/shared/store/hostShownStore";
 import { useLabelStore, type LabelEntry } from "@/shared/store/labelStore";
 
 /** Target on-screen glyph height band (CSS px) for labels, regardless of camera distance. */
@@ -57,6 +58,12 @@ const LABEL_SCREEN_PX_TARGET = (LABEL_SCREEN_PX_MIN + LABEL_SCREEN_PX_MAX) / 2;
 /** Spawn-in animation: fade + gentle scale pop when a label first appears. */
 const SPAWN_DURATION_S = 0.25;
 const SPAWN_SCALE_FROM = 0.8;
+/**
+ * How far, in its own heights, the name of a note beside the plugin's one shown note may sit from its
+ * place over the dot, and how far once drawn, so it does not blink as the graph turns.
+ */
+const LINK_NAME_REACH = 1.2;
+const LINK_NAME_KEEP = 1.6;
 /** A wake-up timer fires this long after the ranking is due, so the frame it asks for finds it due. */
 const WAKE_SLACK_MS = 20;
 /** A drawn label this frame: its box at rest on screen, and what the placement step needs to move it. */
@@ -381,6 +388,7 @@ export const LabelInjector = () => {
     inputs.length = 0;
     const hovered = useHoverStore.getState().hoveredNodeIds;
     const selected = useSelectionStore.getState().nodes;
+    const { subject } = useHostShownStore.getState();
     shownLabelsRef.current.forEach((item) => {
       const nodeId = item.nodeId;
       const index = pool.getSlot(nodeId);
@@ -460,7 +468,10 @@ export const LabelInjector = () => {
         pinned,
         // A hovered node's label stays under the pointer; the selection's goes first.
         stayPut: pinned && hovered.has(nodeId) && !selected.has(nodeId),
-        first: selected.has(nodeId),
+        first: selected.has(nodeId) || nodeId === subject,
+        ...(subject !== null && nodeId !== subject && !hovered.has(nodeId) && !selected.has(nodeId)
+          ? { reach: (box.y1 - box.y0) * ((easedRef.current.get(nodeId)?.alpha ?? 0) > 0.5 ? LINK_NAME_KEEP : LINK_NAME_REACH) }
+          : {}),
       });
     });
 

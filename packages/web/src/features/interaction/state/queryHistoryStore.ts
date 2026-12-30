@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { groupingSpecKey, paintsNodes, sameFold, sameGroupColors } from "@/entities/query/model/grouping";
 import { isLiveGrouping } from "@/entities/query/model/groupingIds";
 import type { NamedQuery, NamedQueryStatus } from "@/entities/query/model/namedQuery";
+import { sameNoteGroups } from "@/entities/query/model/noteGroups";
 import { isSerializableQuery, isUserQuery, queryRole } from "@/entities/query/model/queryOrigin";
 import { timelineOfHide, type QuerySequence } from "@/entities/query/model/querySequence";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
@@ -106,11 +107,11 @@ interface QueryListState {
   status: Readonly<Record<string, NamedQueryStatus>>;
 }
 
-/** Whether a "Group by meaning" has another number, so other sinks. */
+/** Whether a "Group by meaning" has another number or other groups, so other sinks. */
 const recounted = (before: NamedQuery, after: NamedQuery): boolean =>
   before.producer.kind === "noteGroups" &&
   after.producer.kind === "noteGroups" &&
-  before.producer.count !== after.producer.count;
+  !sameNoteGroups(before.producer, after.producer);
 
 /**
  * Whether a Grouping line now sorts by something else: its keys or its scope changed (#211: any
@@ -144,7 +145,7 @@ const refolded = (before: NamedQuery, after: NamedQuery): boolean =>
  * What the user can see changed between two states of the list: undoable queries
  * that appeared, disappeared, or were switched on or off, and Grouping lines that
  * now sort by other keys, colour their nodes the other way, give Groups other colours
- * or fold their Groups differently, and a "Group by meaning" with another number.
+ * or fold their Groups differently, and a "Group by meaning" with another number or other groups.
  * Everything else (labels, `active`, selection stamps, statuses) is not a step.
  */
 const diffUndoable = (start: QueryListState, end: QueryListState, isTimelineHide: (id: string) => boolean): QueryChange[] => {
@@ -324,10 +325,27 @@ const titleOf = (change: QueryChange): string => {
   return foldWords(change) ?? query?.label ?? query?.handle ?? "query";
 };
 
+/**
+ * What a step is called by: not the sinks of a "Group by meaning" it has too, nor the grouping
+ * that only made way for another ("group by folder", not "Group by meaning, plus 7 more").
+ */
+const namedChanges = (changes: readonly QueryChange[]): readonly QueryChange[] => {
+  const kindOf = (change: QueryChange) => (change.after ?? change.before)?.query.producer.kind;
+  const isOnAfter = (change: QueryChange) => change.after !== undefined && isEnabled(change.after.query);
+  const groupings = changes.filter((change) => kindOf(change) === "noteGroups" || kindOf(change) === "grouping");
+  const meaningIds = new Set(groupings.filter((change) => kindOf(change) === "noteGroups").map(({ id }) => id));
+  if (meaningIds.size === 0) return changes;
+  const chosen = groupings.find(isOnAfter);
+  return changes.filter((change) => {
+    if (groupings.includes(change)) return !chosen || change === chosen;
+    return !meaningIds.has((change.after ?? change.before)?.query.parentId ?? "");
+  });
+};
+
 const describeStep = (entry: QueryHistoryEntry): string => {
   const timeline = entry.sequences?.[0];
   if (timeline) return `Timeline ${(timeline.before ?? timeline.after)?.title ?? ""}`.trim();
-  const [first, ...rest] = entry.changes;
+  const [first, ...rest] = namedChanges(entry.changes);
   const title = first ? titleOf(first) : "query";
   return rest.length === 0 ? title : `${title}, plus ${rest.length} more`;
 };

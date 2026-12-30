@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  applyHandleFirstTiebreak,
-  applyPowerGatedEmptySceneBoost,
-} from "./powerDial";
+import { applyHandleFirstTiebreak } from "./powerDial";
 
 import type { CommandCandidate, QueryTextStatement } from "@/entities/query/command/text";
 
@@ -51,41 +48,6 @@ const handleCandidate = (id: string, handle: string): CommandCandidate =>
       ],
     },
   });
-
-describe("applyPowerGatedEmptySceneBoost (§3.3 part a)", () => {
-  const candidates = [candidate("a"), candidate("b"), candidate("c")];
-
-  it("power off: delegates to boostEmptySceneSuggestions unchanged", () => {
-    // All rows are Traversal, so the split degenerates to "all advanced"; still proves delegation via identical output on a non-empty scene.
-    const result = applyPowerGatedEmptySceneBoost(candidates, false, false);
-    expect(result.map((c) => c.id)).toEqual(["a", "b", "c"]);
-  });
-
-  it("power on: skips the Advanced demotion entirely, even when the scene is empty", () => {
-    const mixed = [
-      candidate("template-find", { group: "Structural" }),
-      candidate("grammar-1", { group: "Traversal" }),
-      candidate("grammar-2", { group: "Traversal" }),
-    ];
-    const result = applyPowerGatedEmptySceneBoost(mixed, true, true);
-    // Untouched, identity order preserved, no primary/advanced reshuffle.
-    expect(result.map((c) => c.id)).toEqual([
-      "template-find",
-      "grammar-1",
-      "grammar-2",
-    ]);
-  });
-
-  it("power off + empty scene: still applies the existing demotion (streamline default)", () => {
-    const mixed = [
-      candidate("grammar-1", { group: "Traversal" }),
-      candidate("template-find", { group: "Structural" }),
-    ];
-    const result = applyPowerGatedEmptySceneBoost(mixed, true, false);
-    expect(result[0].id).toBe("template-find");
-    expect(result[1].id).toBe("grammar-1");
-  });
-});
 
 describe("applyHandleFirstTiebreak (§3.3 part b)", () => {
   const rows = [

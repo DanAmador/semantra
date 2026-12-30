@@ -9,11 +9,13 @@ import {
 } from "@/features/scene/camera/framingScale";
 import {
   clampToControlsDistance,
+  fillShare,
   frameExtentIntoFreeArea,
   readFramingCanvasSize,
   readFramingInsets,
   type ViewPoint,
 } from "@/features/scene/camera/freeAreaFraming";
+import { groupSinkDiscs } from "@/features/scene/camera/groupSinkDiscs";
 import { maxDistanceForRadius } from "@/features/scene/camera/maxDistanceForRadius";
 import { cancelActiveFrameRequest } from "@/features/scene/camera/resultFraming";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state/simulationStore";
@@ -46,6 +48,19 @@ export const FIT_FILL = 0.88;
  */
 const FIT_MIN_MARGIN_PX = 44;
 const COMPACT_CANVAS_PX = 640;
+const minMarginPx = (canvasPx: { width: number } | undefined): number =>
+  canvasPx && canvasPx.width < COMPACT_CANVAS_PX ? FIT_MIN_MARGIN_PX : 0;
+
+/** The box a Fit would fit the graph in now, in CSS px, or null before the Scene is measured. */
+export const readFitBox = (): { width: number; height: number } | null => {
+  const canvasPx = readFramingCanvasSize();
+  if (!canvasPx) return null;
+  const insets = readFramingInsets();
+  const margin = minMarginPx(canvasPx);
+  const width = canvasPx.width * (1 - insets.left - insets.right);
+  const height = canvasPx.height * (1 - insets.top - insets.bottom);
+  return { width: width * fillShare(FIT_FILL, margin, width), height: height * fillShare(FIT_FILL, margin, height) };
+};
 const MIN_DIST = 200;
 /**
  * A last ceiling, half the Scene camera's far plane (`Viewport.tsx`, 500,000), so a frame never
@@ -153,10 +168,21 @@ const bodyInView = ({ sphere, body }: FitSubject, controls: FitCameraControls): 
   const up = new Vector3(0, 1, 0).applyQuaternion(rotation);
   const toward = new Vector3(0, 0, 1).applyQuaternion(rotation);
   const offset = new Vector3();
-  return body.map((point) => {
+  const seen = (point: Vector3): ViewPoint => {
     offset.subVectors(point, sphere.center);
     return { right: offset.dot(right), up: offset.dot(up), toward: offset.dot(toward) };
+  };
+  // The sinks of "Group by meaning" are the picture, not only the notes in them: whole, rims included.
+  const rims = groupSinkDiscs().flatMap(({ center, radius }) => {
+    const { right: across, up: high, toward: depth } = seen(center);
+    return [
+      { right: across - radius, up: high, toward: depth },
+      { right: across + radius, up: high, toward: depth },
+      { right: across, up: high - radius, toward: depth },
+      { right: across, up: high + radius, toward: depth },
+    ];
   });
+  return [...body.map(seen), ...rims];
 };
 
 /**
@@ -234,7 +260,7 @@ const graphFrameFor = (controls: FitCameraControls): GraphFrame | null => {
     aspect: perspectiveCamera.aspect,
     insets: readFramingInsets(),
     fill: FIT_FILL,
-    minMarginPx: canvasPx && canvasPx.width < COMPACT_CANVAS_PX ? FIT_MIN_MARGIN_PX : 0,
+    minMarginPx: minMarginPx(canvasPx),
     canvasPx,
     perspective: useSimulationConfigStore.getState().cameraProjection === "perspective",
     minHalfExtent: subject.floorRadius,

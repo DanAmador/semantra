@@ -121,9 +121,9 @@ describe("CommandPalette autocomplete debouncing", () => {
     fireEvent.change(ta, { target: { value: "" } });
     expect(ta.value).toBe("");
 
-    // Templates appear immediately
+    // The untyped list appears immediately
     await waitFor(() => {
-      const templateItem = document.querySelector('[cmdk-item][data-value^="template-"]');
+      const templateItem = document.querySelector('[cmdk-item][data-value^="action:"]');
       expect(templateItem).not.toBeNull();
     });
   });

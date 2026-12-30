@@ -5,6 +5,8 @@ import { pickGroupingKey, toggleGrouping } from "./groupToggle";
 import { groupingQueries } from "@/entities/query/command/groupingCommands";
 import type { GroupingKeyVocabulary } from "@/entities/query/model/grouping";
 import { LIVE_GROUPING_ID } from "@/entities/query/model/groupingIds";
+import { noteGroupsQueryId } from "@/entities/query/model/noteGroups";
+import { groupSinkDescriptorId } from "@/entities/query/model/semanticQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 
 /** A vocabulary whose first `groupingKeyOptions` entry is deterministic: folder, then fields. */
@@ -32,6 +34,38 @@ beforeEach(() => {
 });
 
 describe("toggleGrouping", () => {
+  it("while the notes are grouped by meaning, takes that off and back on, and folder's pick ends it", () => {
+    const id = noteGroupsQueryId("vault");
+    useNamedQueryStore.getState().upsert({
+      id,
+      handle: "bymeaning",
+      origin: "user",
+      enabled: true,
+      producer: { kind: "noteGroups", datasetId: "vault", count: 6, groups: [] },
+    });
+    // Its sinks stand, so it comes back as it was, with nothing to sort again.
+    useNamedQueryStore.getState().upsert({
+      id: groupSinkDescriptorId(6, "imported-vault:a.md"),
+      handle: "a",
+      origin: "user",
+      enabled: true,
+      action: "attract",
+      parentId: id,
+      producer: { kind: "sink", text: "a", threshold01: 0, limit: 5, scope: "attached-scene" },
+    });
+    const on = () => useNamedQueryStore.getState().queries.find((query) => query.id === id)!.enabled !== false;
+
+    toggleGrouping(vocabulary);
+    expect([on(), lines().length]).toEqual([false, 0]);
+    toggleGrouping(vocabulary);
+    expect([on(), lines().length]).toEqual([true, 0]);
+
+    pickGroupingKey({ kind: "folder" });
+    expect(on()).toBe(false);
+    toggleGrouping(vocabulary);
+    expect([on(), lines()[0]!.enabled]).toEqual([false, false]);
+  });
+
   it("with no live Group by, sets it on the first key option, enabled", () => {
     toggleGrouping(vocabulary);
 

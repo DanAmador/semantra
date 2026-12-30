@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  boostEmptySceneSuggestions,
   hasLeadingCommandVerb,
   orderSuggestions,
 } from "./orderSuggestions";
@@ -117,38 +116,6 @@ describe("orderSuggestions", () => {
       const result = orderSuggestions("load kind:Person", entitySuggestions, disabledBase);
       expect(result.map((c) => c.id)).toEqual(["dim-kind-human", "entity-1", "entity-2"]);
     });
-  });
-});
-
-describe("boostEmptySceneSuggestions (EL4 / EL-R4 empty-scene context boost)", () => {
-  // Deliberately places the verb rows (Structural) last and the grammar-token rows
-  // (Traversal group) first, to exercise the boost's reordering regardless of
-  // GRAMMAR_TEMPLATES' own declaration order.
-  const templates = [
-    candidate("template-highlight-kind", "Traversal"),
-    candidate("template-select-neighbors", "Traversal"),
-    candidate("template-filter-properties", "Traversal"),
-    candidate("template-edge-traversal", "Traversal"),
-    candidate("template-path", "Structural"),
-    candidate("template-graph-rag", "Structural"),
-    candidate("template-find", "Structural"),
-  ];
-
-  // #76: no `seed` row to hoist any more; the verb rows lead in their own order.
-  it("ranks the verb rows first and sinks grammar-token (Traversal) rows last when the scene is empty", () => {
-    const result = boostEmptySceneSuggestions(templates, true);
-    expect(result.slice(0, 3).map((c) => c.id)).toEqual([
-      "template-path",
-      "template-graph-rag",
-      "template-find",
-    ]);
-    // …then the grammar-token rows, all after the primaries.
-    expect(result.slice(3).every((c) => c.group === "Traversal")).toBe(true);
-  });
-
-  it("leaves ordering untouched once the scene has content", () => {
-    const result = boostEmptySceneSuggestions(templates, false);
-    expect(result.map((c) => c.id)).toEqual(templates.map((c) => c.id));
   });
 });
 

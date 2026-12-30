@@ -134,7 +134,7 @@ export interface HostLinkPassage {
   property?: string;
 }
 
-/** What the host offers about its vault beyond the index it always gives: dropped items, link passages, a shared vector index. */
+/** What the host offers about its vault beyond the index it always gives: dropped items, renames, link passages, a shared vector index. */
 export interface HostVaultSource {
   drops?: HostDrops;
   /**
@@ -142,6 +142,8 @@ export interface HostVaultSource {
    * saved to it, and a pass holds off while another writer's marker is fresh. Absent: the app's IndexedDB cache.
    */
   vectorIndex?: HostVectorIndex;
+  /** Hears a note or folder take another path, before the vault is read again under it. */
+  onRename?: (listener: (from: string, to: string) => void) => Unsubscribe;
   /** Where the note `source` links to the note `target` (vault paths); null when it does not. */
   linkPassage?: (source: string, target: string) => Promise<HostLinkPassage | null>;
 }
@@ -207,6 +209,8 @@ export interface HostPort extends HostVaultSource, HostAuth, HostAssets {
   vault: HostValue<VaultIndexSnapshot | null>;
   /** The note open in the host's editor, by vault path. */
   activeNote: HostValue<string | null>;
+  /** Vault paths of the notes last open in the host, newest first; for the search's empty field. */
+  recentNotes?: () => string[];
   theme: HostValue<HostTheme>;
   /** Where the app keeps its Layouts and settings: this browser's, or this vault's own. */
   storage: HostStorage;

@@ -126,6 +126,28 @@ describe("LoginPage", () => {
     expect(screen.getByRole("button", { name: "Continue with Google" }).hasAttribute("disabled")).toBe(true);
   });
 
+  // Ask opens this page in a tab of its own, so the graph in the first one stays: it never becomes a second Scene.
+  it("in a tab opened by Ask, closes itself when signed in, and says where the graph is if it cannot", () => {
+    const close = vi.spyOn(window, "close").mockImplementation(() => {});
+    const { unmount } = renderLogin("/login?tab=ask");
+    expect(screen.getByText(/free every month/)).toBeTruthy();
+    unmount();
+    // The provider's return, without the mark in its address.
+    renderLogin("/login?code=one-time");
+    act(() => auth.set({ session: JANA }));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { level: 1, name: "You are signed in" })).toBeTruthy();
+    expect(screen.queryByTestId("landed")).toBeNull();
+    close.mockRestore();
+  });
+
+  it("forgets that mark on an ordinary visit in the same tab", () => {
+    renderLogin("/login?tab=ask").unmount();
+    renderLogin(fromShare);
+    act(() => auth.set({ session: JANA }));
+    expect(screen.getByTestId("landed").textContent).toBe("/shared/abc");
+  });
+
   // F5: inside Obsidian the sign-in goes to the system browser and this window stays; no pageshow
   // ever comes, so the buttons are offered again as soon as the browser is on its way.
   it("inside another app, offers the buttons again once the system browser has the sign-in", async () => {

@@ -27,7 +27,8 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         data-state={checked ? "checked" : "unchecked"}
         disabled={disabled}
         className={cn(
-          "peer inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+          // justify-start p-0: a host app that centres and pads its buttons would push the knob out of the track.
+          "peer inline-flex h-5 w-9 shrink-0 items-center justify-start rounded-full border border-transparent p-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
           checked ? "bg-primary" : "bg-slate-700",
           className
         )}

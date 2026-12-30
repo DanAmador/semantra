@@ -1,25 +1,17 @@
 import { isProEnabled } from "@/shared/config/pro";
 
 /**
- * The one answer to "may this person use this" (#183). Every Pro feature is listed here and asks
+ * The one answer to "may this person use this" (#183). Every feature only Pro has is listed here and asks
  * {@link canUse}; nothing else decides what Pro unlocks. This is only what the screen shows: the
- * server stays the truth.
+ * server stays the truth. Saving and sharing a Workspace are free with an Account, so they are not here,
+ * and how much an Account may ask is the server's to count (`askAllowance`).
  */
 export type Plan = "free" | "pro";
 
-export type EntitlementFeature = "savedWorkspaces" | "shareLinks" | "proConnectors";
-
-/** What Pro adds for each feature, said once; the Upgrade prompt reads it. */
-export const ENTITLEMENT_FEATURES: Record<EntitlementFeature, { adds: string }> = {
-  savedWorkspaces: { adds: "keeps your Workspaces so they open on any device" },
-  shareLinks: { adds: "lets you share a Workspace with a link" },
-  proConnectors: { adds: "includes every Pro connector" },
-};
+export type EntitlementFeature = "proConnectors";
 
 /** The plans that may use each feature. */
 const ALLOWED: Record<EntitlementFeature, readonly Plan[]> = {
-  savedWorkspaces: ["pro"],
-  shareLinks: ["pro"],
   proConnectors: ["pro"],
 };
 

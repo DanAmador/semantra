@@ -1,6 +1,6 @@
 import type { HostGlue } from "./hostGlue";
 import { onHostVaultReady, presentHostVaultDatasetId } from "./hostVaultSync";
-import { noteName, showOnlyVaultItems } from "./vaultDrop";
+import { noteName, showOnlyVaultItems, vaultDropQueryId } from "./vaultDrop";
 import { showWholeVault } from "./wholeVault";
 
 import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
@@ -62,6 +62,30 @@ export const vaultShown = (queries: readonly NamedQuery[], datasetId: string): V
 
 const isFile = (path: string): boolean => /\.(md|canvas)$/i.test(path);
 
+/** The one note shown with its links, and how far out; null for anything else. */
+export const shownNote = (shown: VaultShown | null): { path: string; hops: 1 | 2 } | null => {
+  if (shown?.kind !== "items") return null;
+  const depths = [...shown.roots.map(() => shown.hops), ...shown.picks.map((pick) => pick.depth)];
+  const [path, ...others] = new Set([...shown.roots, ...shown.picks].map((item) => item.path));
+  const hops = Math.max(...depths);
+  return others.length === 0 && /\.md$/i.test(path) && hops > 0 ? { path, hops: hops as 1 | 2 } : null;
+};
+
+/**
+ * The note whose neighbourhood the pane may swap for the open note's: the drop's, and all that was
+ * brought into the Scene. A query of the person's own (a pick, an expanded node, another source) would
+ * be switched off by a swap, so with one there the pane stays.
+ */
+export const followedNote = (queries: readonly NamedQuery[], datasetId: string): { path: string; hops: 1 | 2 } | null => {
+  const only = queries.every((query) => {
+    if (query.enabled === false) return true;
+    if (query.producer.kind === "compound") return false;
+    if (query.producer.kind !== "remote") return true;
+    return query.id === vaultDropQueryId(datasetId);
+  });
+  return only ? shownNote(vaultShown(queries, datasetId)) : null;
+};
+
 /** What Obsidian calls it: a note or a Canvas by its file name, a tag with its `#`. */
 const nameOf = (path: string, label: string): string => {
   if (isFile(path)) return noteName(path).replace(/\.canvas$/i, "");
@@ -103,7 +127,17 @@ export const isVaultFolder = (host: HostPort) => (path: string): boolean => {
 /** What is kept across a reload, by the vault's own ids (a Dataset's id does not outlive the window). */
 export type RememberedView =
   | { kind: "whole" }
-  | { kind: "items"; notes: string[]; folders: string[]; hops: 1 | 2; picks: Pick[] };
+  | {
+      kind: "items";
+      notes: string[];
+      folders: string[];
+      hops: 1 | 2;
+      picks: Pick[];
+      /** The one note shown was kept with the pin. */
+      pinned?: true;
+      /** The open note the pane had answered, so a restart swaps only for another one. */
+      open?: string;
+    };
 
 export const toRemembered = (shown: VaultShown | null, isFolder: (path: string) => boolean): RememberedView | null => {
   if (!shown || shown.kind === "part") return null;
@@ -129,7 +163,15 @@ export const readRemembered = (value: unknown): RememberedView | null => {
   if (view.kind === "whole") return { kind: "whole" };
   if (view.kind !== "items" || !isStrings(view.notes) || !isStrings(view.folders)) return null;
   const picks = Array.isArray(view.picks) ? view.picks.filter(isPick) : [];
-  return { kind: "items", notes: view.notes, folders: view.folders, hops: view.hops === 2 ? 2 : 1, picks };
+  return {
+    kind: "items",
+    notes: view.notes,
+    folders: view.folders,
+    hops: view.hops === 2 ? 2 : 1,
+    picks,
+    ...(view.pinned === true ? { pinned: true } : {}),
+    ...(typeof view.open === "string" ? { open: view.open } : {}),
+  };
 };
 
 /** A command (Show in Semantra on a closed pane, say) says what to see: the remembered view stays away. */
@@ -151,18 +193,19 @@ const pickAgain = async (datasetId: string, { path, label, depth }: Pick): Promi
     operation: { kind: "lookup", entity, depth, direction: "both", limit: LOOKUP_LIMIT_DEFAULT },
   };
   const proposal = proposalForPlan(plan, lookupExplanation(label, depth, source.sourceName));
-  await runQueryCommand({ family: "remote", proposal });
+  await runQueryCommand({ family: "remote", proposal }, { automatic: true });
 };
 
 const restore = async (host: HostPort, datasetId: string, view: RememberedView): Promise<void> => {
-  if (view.kind === "whole") return showWholeVault();
+  // Nobody asked for it: Undo has nothing of it to take back.
+  if (view.kind === "whole") return showWholeVault({ automatic: true });
   // Whatever was deleted or renamed since is left out; with nothing left, the start card stands.
   const vault = host.vault.get();
   const files = new Set([...(vault?.notes ?? []), ...(vault?.canvases ?? [])].map((file) => file.path));
   const notes = view.notes.filter((path) => files.has(path));
   const folders = view.folders.filter(isVaultFolder(host));
   // A drop switches the other queries off, so it goes before the picks.
-  if (notes.length + folders.length > 0) await showOnlyVaultItems(datasetId, { notes, folders }, { hops: view.hops });
+  if (notes.length + folders.length > 0) await showOnlyVaultItems(datasetId, { notes, folders }, { hops: view.hops, automatic: true });
   // Asked of the vault's own nodes by id: a lookup by name alone could bring another note of that name.
   const nodes = getImportedDataset(datasetId)?.index.nodes;
   for (const pick of view.picks) {
@@ -171,26 +214,68 @@ const restore = async (host: HostPort, datasetId: string, view: RememberedView):
 };
 
 /**
+ * A note or folder of the vault took another path: what was asked for by the old one is asked for by
+ * the new one, so the read that follows draws it again and the pill says its new name.
+ */
+const renameShown = (datasetId: string, from: string, to: string): void => {
+  if (!isImportedDatasetId(datasetId)) return;
+  const label = (text: string) => text.replace(noteName(from), () => noteName(to));
+  const renamed = useNamedQueryStore.getState().queries.flatMap((query): NamedQuery[] => {
+    if (query.producer.kind !== "remote" || query.producer.plan.sourceId !== datasetId) return [];
+    const { plan } = query.producer;
+    const { operation } = plan;
+    const under = (next: RemoteQueryPlan["operation"]): NamedQuery[] => [
+      { ...query, ...(query.label ? { label: label(query.label) } : {}), producer: { ...query.producer, kind: "remote", plan: { ...plan, operation: next } } },
+    ];
+    if (operation.kind === "load" && operation.within?.roots.includes(from)) {
+      return under({ ...operation, within: { ...operation.within, roots: operation.within.roots.map((root) => (root === from ? to : root)) } });
+    }
+    if (operation.kind === "lookup" && operation.entity.id === importedSceneId(datasetId, from)) {
+      return under({ ...operation, entity: { ...operation.entity, id: importedSceneId(datasetId, to), label: label(operation.entity.label) } });
+    }
+    return [];
+  });
+  // The same view under another name: a pin on it stays.
+  const { pinned } = useHostShownStore.getState();
+  if (renamed.length > 0) useNamedQueryStore.getState().upsertMany(renamed);
+  useHostShownStore.setState({ pinned });
+};
+
+/**
  * A reopened and a reloaded pane show the same (ticket 318): what was shown last, else the start
  * card. A reopen in the same session still has its queries, which the Scene's own restore draws; a
  * reload has none, so the view the host kept is asked for again. Also keeps the names of what was
- * asked for on the canvas.
+ * asked for on the canvas, and the pin with the note it was put on.
  */
 export const startShownMemory: HostGlue = (host) => {
   cancelled = false;
   let stopped = false;
   let stopQueries: (() => void) | null = null;
+  let stopShown: (() => void) | null = null;
   let kept: string | null = null;
+  let note: string | null = null;
 
   const name = (): VaultShown | null => {
     const datasetId = presentHostVaultDatasetId();
-    const shown = datasetId ? vaultShown(useNamedQueryStore.getState().queries, datasetId) : null;
+    const { queries } = useNamedQueryStore.getState();
+    const shown = datasetId ? vaultShown(queries, datasetId) : null;
     const nodeIds = datasetId && isImportedDatasetId(datasetId) && shown?.kind === "items" ? [...new Set([...shown.roots, ...shown.picks].map((item) => importedSceneId(datasetId, item.path)))] : [];
-    if (nodeIds.join("\n") !== useHostShownStore.getState().nodeIds.join("\n")) useHostShownStore.setState({ nodeIds });
+    const now = shownNote(shown)?.path ?? null;
+    // The one note the whole Scene is about: beside anything else its dots are not all links of it.
+    const subject = datasetId && followedNote(queries, datasetId) ? nodeIds[0] : null;
+    const before = useHostShownStore.getState();
+    // A pin holds the note it was put on, not whatever is asked for next.
+    const pinned = before.pinned && now !== null && now === note;
+    note = now;
+    if (nodeIds.join("\n") !== before.nodeIds.join("\n") || subject !== before.subject || pinned !== before.pinned) {
+      useHostShownStore.setState({ nodeIds, subject, pinned });
+    }
     return shown;
   };
   const keep = () => {
-    const view = toRemembered(name(), isVaultFolder(host));
+    let view = toRemembered(name(), isVaultFolder(host));
+    const { pinned, answered } = useHostShownStore.getState();
+    if (view?.kind === "items" && note !== null) view = { ...view, ...(pinned ? { pinned } : {}), ...(answered !== null ? { open: answered } : {}) };
     const text = JSON.stringify(view);
     if (text === kept) return;
     kept = text;
@@ -198,7 +283,10 @@ export const startShownMemory: HostGlue = (host) => {
   };
   const record = () => {
     if (stopped || stopQueries) return;
+    const datasetId = presentHostVaultDatasetId();
+    note = datasetId ? (shownNote(vaultShown(useNamedQueryStore.getState().queries, datasetId))?.path ?? null) : null;
     stopQueries = useNamedQueryStore.subscribe(keep);
+    stopShown = useHostShownStore.subscribe(keep);
     name();
   };
 
@@ -214,17 +302,27 @@ export const startShownMemory: HostGlue = (host) => {
     restore(host, datasetId, view)
       .catch((error: unknown) => console.warn("Semantra: the last view could not be shown again.", error))
       .finally(() => {
-        useHostShownStore.setState({ restoring: false });
+        // A view kept with no open note beside it (an older build's) stands until another note is opened.
+        // One a command replaced while it came back says nothing of what stands now.
+        const items = view.kind === "items" && !cancelled ? view : null;
+        useHostShownStore.setState({ restoring: false, pinned: items?.pinned === true, answered: items?.open ?? host.activeNote.get() });
         record();
         // What came back may be less than was kept (a note deleted since).
         if (!stopped) keep();
       });
   });
 
+  const stopRenames = host.onRename?.((from, to) => {
+    const datasetId = presentHostVaultDatasetId();
+    if (datasetId) renameShown(datasetId, from, to);
+  });
+
   return () => {
     stopped = true;
     stopReady();
     stopQueries?.();
-    useHostShownStore.setState({ nodeIds: [], restoring: false });
+    stopShown?.();
+    stopRenames?.();
+    useHostShownStore.setState({ nodeIds: [], subject: null, restoring: false });
   };
 };

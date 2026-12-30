@@ -7,24 +7,17 @@ import { useCommandPaletteStore } from "./commandPaletteStore";
 
 import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
-import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
 import { byId } from "@/entities/query/model/derivedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
-import { useSessionQueryActivityStore } from "@/shared/store/sessionQueryActivityStore";
 import { installCommandPaletteDom } from "@/shared/test/commandPaletteDom";
 
 installCommandPaletteDom();
 
-/** PG1: the quick-start rail's gate is an OR of `sceneIsEmpty` and "this session
- * hasn't run a query yet" — the second trigger is what makes it show up in the
- * bootstrapped demo (3 seeds + 3 paths already attached), where `sceneIsEmpty`
- * is never true. Seeds a non-empty scene so `sceneIsEmpty` is provably false
- * throughout, then verifies the session flag alone drives the rail. */
+/** The first things to try belong to a Scene with nothing in it. */
 describe("Quick-start rail gate (PG1)", () => {
   beforeEach(() => {
     useGraphStore.setState({ brain: createGraphologyBrain() });
     useCommandPaletteStore.getState().close();
-    useSessionQueryActivityStore.setState({ hasRunQuery: false });
     useNamedQueryStore.getState().clear();
     useNamedQueryStore.getState().upsert({
       id: "bootstrap-1",
@@ -53,29 +46,13 @@ describe("Quick-start rail gate (PG1)", () => {
       />
     );
 
-  it("shows the rail in a non-empty scene for a session that hasn't run a query yet", () => {
-    expect(useNamedQueryStore.getState().queries).toHaveLength(1); // sceneIsEmpty is false
-    renderPalette();
-
-    expect(screen.getByText("Add data")).toBeTruthy();
-  });
-
-  it("stops showing the rail once this session has run one query, scene still non-empty", () => {
-    const { rerender } = renderPalette();
-    expect(screen.getByText("Add data")).toBeTruthy();
-
-    runQueryCommand({ family: "traversal", kind: "hideKind", nodeKind: "Person" });
-
-    rerender(
-      <CommandPaletteContent
-        sourceId="test-source"
-        query=""
-        setQuery={() => {}}
-        // eslint-disable-next-line jsx-a11y/no-autofocus
-        autoFocus
-      />
-    );
-
+  it("is there while the Scene is empty, and gone once it holds something", () => {
+    const { unmount } = renderPalette();
     expect(screen.queryByText("Add data")).toBeNull();
+    unmount();
+
+    useNamedQueryStore.getState().clear();
+    renderPalette();
+    expect(screen.getByText("Add data")).toBeTruthy();
   });
 });

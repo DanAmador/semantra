@@ -3,6 +3,7 @@ import { type CommandCandidate } from "@/entities/query/command/text";
 import { printEntityRef, splitEntityRef } from "@/entities/query/command/text/entityRef";
 import { lookupExplanation } from "@/entities/query/command/text/lookupExplanation";
 import { isCommandShaped } from "@/entities/query/command/text/structuralVerbs";
+import { isImportedDatasetId } from "@/entities/query/lib/importedConnector/identity";
 import { proposalForPlan } from "@/entities/query/lib/remoteHost";
 import type { RemoteQueryPlan, ResolvedEntity } from "@/entities/query/model/remoteQuery";
 
@@ -17,7 +18,8 @@ import type { RemoteQueryPlan, ResolvedEntity } from "@/entities/query/model/rem
  * The decision travels ON THE ROW. The palette decides once per render which state the
  * connector's entity rows are in ({@link prepareEntityRows}), and brands them:
  *   - `run`: a plain search whose results answer the current text. Enter or click runs the
- *     row's neighbourhood lookup ({@link isOneEnterRow}).
+ *     row's neighbourhood lookup ({@link isOneEnterRow}); a row from outside the person's own
+ *     Datasets has to be picked first (it is `fuzzy`).
  *   - `pending`: a plain search whose rows still answer an OLDER text (the newer search is
  *     out). Enter and click do nothing, so a fast Enter can never run the previous term's hit
  *     ({@link isPendingEntityRow}).
@@ -108,6 +110,19 @@ export const isOneEnterRow = (candidate: CommandCandidate | undefined): boolean 
 export const isPendingEntityRow = (candidate: CommandCandidate | undefined): boolean =>
   candidate !== undefined && pendingRows.has(candidate);
 
+/** A source's search hit, in any of the states the palette brands it with. */
+export const isBrandedEntityRow = (row: CommandCandidate): boolean => runRows.has(row) || pendingRows.has(row) || pinFor.has(row);
+
+/** The one entity a row brings into the Scene, and the source it is from; undefined for any other row. */
+export const lookedUpBy = (row: CommandCandidate): { sourceId: string; id: string; label: string; depth: number } | undefined => {
+  for (const command of row.commands) {
+    if (command.family !== "remote") continue;
+    const { sourceId, operation } = command.proposal.plan;
+    return operation.kind === "lookup" ? { sourceId, id: operation.entity.id, label: operation.entity.label, depth: operation.depth } : undefined;
+  }
+  return undefined;
+};
+
 /** What pinning this row inserts, or undefined when it cannot be pinned here. */
 export const entityPinOf = (candidate: CommandCandidate | undefined): EntityPin | undefined =>
   candidate === undefined ? undefined : pinFor.get(candidate);
@@ -122,7 +137,9 @@ const runCopy = (row: CommandCandidate): CommandCandidate | undefined => {
     return next;
   });
   if (!widened) return undefined;
-  const copy: CommandCandidate = { ...row, commands };
+  // From outside, it runs only when picked: a bare Enter on a word never brings strangers in.
+  const outside = !isImportedDatasetId(depth0LookupOf(row)?.plan.sourceId);
+  const copy: CommandCandidate = { ...row, commands, ...(outside ? { resolution: "fuzzy" as const } : {}) };
   runRows.add(copy);
   runCopyFor.set(row, copy);
   return copy;

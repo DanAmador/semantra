@@ -32,6 +32,8 @@ export const labelZoomScale = (worldUnitsPerPixel: number): number =>
 export const OPACITY_FALLOFF_NEAR = 900;
 export const OPACITY_FALLOFF_FAR = 3600;
 export const MIN_DISTANCE_OPACITY = 0.32;
+/** The names around the plugin's one shown note, at any distance: under its own, still easy to read. */
+export const LINK_NAME_OPACITY = 0.75;
 
 /** Design-intended opacity before distance falloff and LabelInjector's spawn-fade multiplier are applied. */
 export const TEXT_BASE_OPACITY = 1;

@@ -44,16 +44,16 @@ const seedToDraft = (seed: PathSeedEndpoint | undefined): string =>
 
 const originIcon = (origin: EntityPick["origin"]) =>
   origin === "graph" ? (
-    <GitBranch className="h-3 w-3 text-emerald-400/70" />
+    <GitBranch className="h-3 w-3 text-muted-foreground" />
   ) : (
-    <Globe className="h-3 w-3 text-emerald-400/70" />
+    <Globe className="h-3 w-3 text-muted-foreground" />
   );
 
 const candidateOriginIcon = (origin: EntityPick["origin"]) =>
   origin === "graph" ? (
-    <GitBranch className="h-3.5 w-3.5 text-emerald-500" />
+    <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />
   ) : (
-    <Globe className="h-3.5 w-3.5 text-sky-400" />
+    <Globe className="h-3.5 w-3.5 text-foreground" />
   );
 
 interface PathDraft {
@@ -402,7 +402,7 @@ export const PathComposer = ({
           onPicked={handleFromPicked}
         />
 
-        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-600" />
+        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
 
         <EntityPillRow
           set={toSet}
@@ -426,12 +426,12 @@ export const PathComposer = ({
             placeholder="Optional focus phrase"
             className={`${
               activeSide === "intent" ? "" : "opacity-50"
-            } min-w-[140px] flex-1 bg-transparent font-mono text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none`}
+            } min-w-[140px] flex-1 bg-transparent font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none`}
           />
         )}
       </SlotShell>
 
-      <CommandList className="border-t border-slate-900/50 pr-1 [&::-webkit-scrollbar]:hidden">
+      <CommandList className="border-t border-border pr-1 [&::-webkit-scrollbar]:hidden">
         {groupPathCandidates(candidates, boundName).map((group) => (
           <div key={group.heading} role="presentation">
             <div className="px-3 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -476,14 +476,14 @@ export const PathComposer = ({
           activeSet !== null &&
           activeSet.draft.trim().length > 0 &&
           !loading && (
-            <div className="px-4 py-6 text-center text-xs text-slate-500">
+            <div className="px-4 py-6 text-center text-xs text-muted-foreground">
               No entities match &quot;{activeSet.draft.trim()}&quot;.
             </div>
           )}
         {candidates.length === 0 &&
           activeSet !== null &&
           activeSet.draft.trim().length === 0 && (
-            <div className="px-4 py-6 text-center text-xs text-slate-500">
+            <div className="px-4 py-6 text-center text-xs text-muted-foreground">
               Type a name for the {activeSide === "from" ? "start" : "target"}
               {keys && activeSet.picks.length > 0 ? ", or press Enter to continue" : ""}.
             </div>
@@ -508,7 +508,7 @@ export const PathComposer = ({
             <button
               type="button"
               onClick={tryCommit}
-              className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] text-emerald-200 transition hover:bg-emerald-500/20"
+              className="rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-[10px] text-foreground transition hover:bg-primary/20"
             >
               {keys && "↵ "}
               {isSinglePath(currentDraft)
@@ -520,7 +520,7 @@ export const PathComposer = ({
                   : "Review path"}
             </button>
           ) : (
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] text-muted-foreground">
               {pathHint(activeSide === "to" && fromSet.picks.length > 0, keys)}
             </span>
           )

@@ -80,6 +80,8 @@ interface PlannerStore {
   propose: (prompt: string) => void;
   takeDraft: () => string | null;
   ask: (prompt: string, context: QueryTextContext) => Promise<void>;
+  /** Ask a turn's question afresh. A turn that drew nothing gives way to the new one. */
+  askAgain: (id: string, context: QueryTextContext) => Promise<void>;
   /** Light an older turn's answer again, and only it. */
   light: (id: string) => Promise<void>;
   /** Switch off the earlier hides that cover a turn's answer. */
@@ -331,6 +333,13 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
       } finally {
         if (inFlight === controller) inFlight = null;
       }
+    },
+
+    askAgain: async (id, context) => {
+      const turn = get().turns.find((entry) => entry.id === id);
+      if (!turn) return;
+      if (turn.lightIds.length === 0) set((state) => ({ turns: state.turns.filter((entry) => entry !== turn) }));
+      await get().ask(turn.prompt, context);
     },
 
     light: async (id) => {

@@ -24,7 +24,7 @@ import { useSelectionToolStore } from "@/features/interaction/state/selectionToo
 import { removeLine } from "@/features/scene/query-explorer/registry/queryLineCommands";
 import { groupingVocabularyFor } from "@/features/scene/derivation/groupings/activeGroupings";
 import { selectShownPaths } from "@/features/scene/derivation/pathFocus";
-import { isPanelSheetUp, lowerPanels } from "@/features/scene/dock/panelCommands";
+import { backToGraph, isPanelSheetUp, lowerPanels } from "@/features/scene/dock/panelCommands";
 import { openInspector } from "@/features/shell/inspector/openInspector";
 import { toggleGrouping } from "@/features/shell/toolbar/groupToggle";
 import { isEditableTarget, isInsideKeyOwner, isModalDialogOpen } from "@/shared/lib/dom";
@@ -170,6 +170,8 @@ export const SCENE_SHORTCUTS: SceneShortcut[] = [
       event.stopPropagation();
       // Escape steps back through what was added, newest first: a path (and its focus), then the
       // selection, then, on a phone, the sheet. An open menu or dialog keeps its own Escape (the guards above).
+      // A Panel that covers the graph goes first: what lies under it cannot be seen.
+      if (backToGraph()) return;
       if (removeNewestPath()) return;
       // Nothing left to clear or cancel on the Scene: on a phone the step back is the sheet over it,
       // lowered with its tabs kept. Its own Escape only reaches it with focus inside.

@@ -2,23 +2,22 @@
  * How the assembled suggestion list is grouped for rendering. Pure; the list component
  * renders whatever comes back without reordering or re-splitting it.
  *
- * NOT the list component's only splitting rule: `PaletteSuggestionList` still owns the
- * empty-scene primary/Advanced split inline, and only falls through to this module
- * afterwards. The two are mutually exclusive by branch (that one needs an empty query and
- * an empty scene; this one needs a committed entity's default-action row), so they cannot
- * both apply to one list, but this module is not the whole story about grouping.
- *
- * The one grouped case today: a committed entity with no action asked of it yet. Its
+ * Notes, actions and Ask each stand under a line of their own. Within the rest there is one more
+ * grouped case: a committed entity with no action asked of it yet. Its
  * default action (bring it into the scene) leads, and the property rows below it are a
  * DIFFERENT offer, not more of the same list. Unlabelled they read as the whole answer to
  * "I typed a thing and pressed Enter", which is how a first-timer ends up staring at a list
  * of film properties for a volcano.
  */
-import { entityPinOf, isOneEnterRow, isPendingEntityRow } from "./oneEnterLookup";
+import { ACTION_HEADING, isActionRow } from "./actionRows";
+import { isBrandedEntityRow, lookedUpBy } from "./oneEnterLookup";
 import { isSceneNodeRow, SCENE_NODE_HEADING } from "./sceneNodeRows";
+import { isVaultNoteRow } from "./startRows";
 
 import type { CommandCandidate } from "@/entities/query/command/text";
+import { isImportedDatasetId } from "@/entities/query/lib/importedConnector/identity";
 import { isAskRow } from "@/features/query-planner/askRow";
+import { isEmbedded } from "@/shared/host/currentHost";
 
 /** Id prefix of a property-phrase pick (see `tripleSlotSuggestions`). */
 const PROPERTY_ROW_PREFIX = "triple-property-";
@@ -58,54 +57,43 @@ export const paletteRowGroups = (
   suggestions: readonly CommandCandidate[],
   /** The source the palette's entity search runs against, to name over its results (#80). */
   sourceName?: string,
-  sceneHeading = SCENE_NODE_HEADING
+  /** Nothing is typed: the notes at the top are the open one and the recent ones. */
+  untyped = false
 ): PaletteRowGroup[] => {
-  // #80: the Scene's own nodes lead in a section of their own, and the source's results follow
-  // under a line that names it, so a name typed after loading a file is not read as the source's.
-  const scene = suggestions.findIndex((row) => !isSceneNodeRow(row));
-  const sceneEnd = scene === -1 ? suggestions.length : scene;
-  if (sceneEnd > 0) {
-    return [
-      { key: "scene", heading: sceneHeading, rows: suggestions.slice(0, sceneEnd) },
-      ...(sceneEnd < suggestions.length ? sourceRowGroups(suggestions.slice(sceneEnd), sourceName) : []),
-    ];
+  // Runs of the same kind of row, in the order they came: the Scene's own nodes and the app's actions
+  // each get a line that names them, and what is between them is the parser's and the source's (#80).
+  const groups: PaletteRowGroup[] = [];
+  for (let from = 0; from < suggestions.length; ) {
+    const kind = kindOf(suggestions[from]);
+    let to = from + 1;
+    while (to < suggestions.length && kindOf(suggestions[to]) === kind) to += 1;
+    const rows = suggestions.slice(from, to);
+    const again = groups.some(({ key }) => key === kind) ? `:${from}` : "";
+    if (kind === "scene") {
+      groups.push({ key: `scene${again}`, heading: untyped ? (isEmbedded() ? "Notes" : "Recent") : SCENE_NODE_HEADING, rows });
+    } else if (kind === "action") groups.push({ key: `action${again}`, heading: ACTION_HEADING, rows });
+    else if (kind === "ask") groups.push({ key: `ask${again}`, ...(from > 0 ? { heading: ASK_GROUP_HEADING } : {}), rows });
+    else groups.push(...sourceRowGroups(rows, sourceName).map((group) => (groups.some(({ key }) => key === group.key) ? { ...group, key: `${group.key}:${from}` } : group)));
+    from = to;
   }
-  return sourceRowGroups(suggestions, sourceName);
+  return groups;
 };
 
-/** A connector's entity search hit, in any of the states the palette brands it with. */
-const isConnectorEntityRow = (row: CommandCandidate): boolean =>
-  row.id.startsWith("wikidata-search:") ||
-  isOneEnterRow(row) ||
-  isPendingEntityRow(row) ||
-  entityPinOf(row) !== undefined;
+const kindOf = (row: CommandCandidate): "scene" | "action" | "ask" | "rest" =>
+  isSceneNodeRow(row) || isVaultNoteRow(row) ? "scene" : isActionRow(row) ? "action" : isAskRow(row) ? "ask" : "rest";
 
-/** The source's leading search results under the line that names it; the rest as `askRowGroups` has it. */
+/** The source's leading search results under the line that names it; the rest as `rowGroups` has it. */
 const sourceRowGroups = (
   suggestions: readonly CommandCandidate[],
   sourceName: string | undefined
 ): PaletteRowGroup[] => {
-  const hitsEnd = suggestions.findIndex((row) => !isConnectorEntityRow(row));
+  const hitsEnd = suggestions.findIndex((row) => !isBrandedEntityRow(row) && !row.id.startsWith("wikidata-search:"));
   const end = hitsEnd === -1 ? suggestions.length : hitsEnd;
-  if (!sourceName || end === 0) return askRowGroups(suggestions);
+  if (!sourceName || end === 0) return rowGroups(suggestions);
   return [
-    { key: "source", heading: `From ${sourceName}`, rows: suggestions.slice(0, end) },
-    ...(end < suggestions.length ? askRowGroups(suggestions.slice(end)) : []),
+    { key: "source", heading: isEmbedded() && isImportedDatasetId(lookedUpBy(suggestions[0]!)?.sourceId) ? "Notes" : `From ${sourceName}`, rows: suggestions.slice(0, end) },
+    ...(end < suggestions.length ? rowGroups(suggestions.slice(end)) : []),
   ];
-};
-
-const askRowGroups = (suggestions: readonly CommandCandidate[]): PaletteRowGroup[] => {
-  // The planner's Ask row is always last and is a different offer from every row above it, so
-  // it is a group of its own: the groups above form as if it were not there.
-  const last = suggestions[suggestions.length - 1];
-  if (last && isAskRow(last)) {
-    const rest = suggestions.slice(0, -1);
-    // Alone, it needs no heading: there is nothing above it to be "or" about.
-    return rest.length > 0
-      ? [...rowGroups(rest), { key: "ask", heading: ASK_GROUP_HEADING, rows: [last] }]
-      : [{ key: "ask", rows: [last] }];
-  }
-  return rowGroups(suggestions);
 };
 
 /** Heading over the planner's Ask row. */

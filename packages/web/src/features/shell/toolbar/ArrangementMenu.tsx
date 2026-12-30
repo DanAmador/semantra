@@ -41,9 +41,9 @@ export const ArrangementMenu = ({ open, onOpenChange }: { open: boolean; onOpenC
         side="top"
         align="end"
         sideOffset={8}
-        collisionPadding={12}
+        collisionPadding={8}
         aria-label="Arrangement and Panels"
-        className="max-h-[var(--radix-popover-content-available-height)] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto border-white/15 bg-slate-900/95 p-0 text-slate-100 backdrop-blur-sm"
+        className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto border-white/15 bg-slate-900/95 p-0 text-slate-100 backdrop-blur-sm"
       >
         {showArrangement ? (
           <section aria-label={ARRANGEMENT_LABEL} className="border-b border-white/10 p-1.5">

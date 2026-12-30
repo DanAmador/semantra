@@ -113,11 +113,10 @@ describe("SceneEmptyState first screen (ui-audit/325)", () => {
     const card = cardElement();
     expect(card.classList.contains("max-w-[34rem]")).toBe(true);
 
-    // One field with the Wikidata placeholder and signal focus tone.
+    // One field with the plain placeholder.
     const fields = within(card).getAllByRole("textbox");
     expect(fields).toHaveLength(1);
-    expect(card.textContent).toContain("Search Wikidata, or type a command");
-    expect(card.querySelector('[data-focus-tone="signal"]')).not.toBeNull();
+    expect(card.textContent).toContain("Search or type an action");
 
     // Exactly two examples, Import, and the tour link — nothing else to press.
     const buttons = within(card).getAllByRole("button");

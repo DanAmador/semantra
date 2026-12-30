@@ -19,7 +19,7 @@ const renderPalette = (inline: boolean, query = "") =>
 
 const input = () => screen.getByRole("textbox", { name: "Query composer" });
 const list = () => document.querySelector("[cmdk-list]")!;
-const power = () => document.querySelector<HTMLElement>('button[aria-label="Power mode"]')!;
+const power = () => [...document.querySelectorAll("button")].find((button) => button.textContent === "Query syntax")!;
 /** Long enough for a collapse to settle, had one started. */
 const aTick = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 
@@ -36,7 +36,7 @@ describe("the inline palette's suggestion list (#187)", () => {
   it("is out of the accessibility tree and out of reach while collapsed", () => {
     renderPalette(true);
     expect(screen.queryByRole("listbox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Power mode" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Query syntax" })).toBeNull();
     // Still rendered, so it can open with its transition.
     expect(list().closest("[inert]")).not.toBeNull();
     expect(list().closest('[aria-hidden="true"]')).not.toBeNull();
@@ -51,7 +51,7 @@ describe("the inline palette's suggestion list (#187)", () => {
 
     rerender(<CommandPaletteContent sourceId="test-source" query="find" setQuery={() => {}} inline />);
     expect(screen.getByRole("listbox", { name: "Suggestions" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Power mode" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Query syntax" })).toBeTruthy();
     expect(list().closest("[inert]")).toBeNull();
     expect(list().closest("[aria-hidden]")).toBeNull();
 

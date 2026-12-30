@@ -31,12 +31,11 @@ describe("CommandPalette layout", () => {
     expect(dialog.className).toMatch(/(^|\s)top-\[/);
   });
 
-  it("leaves the composer row room for the Close X, so it never covers the Ask pill", () => {
+  it("has its one close button beside the field, so it never covers the Ask pill", () => {
     render(<CommandPalette sourceId="test-source" />);
-    const row = document.querySelector("[data-palette-composer]");
+    const close = screen.getAllByRole("button", { name: "Close" });
 
-    expect(row).not.toBeNull();
-    expect(row?.className).toMatch(/pr-(7|8|9|10)\b/);
-    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(close).toHaveLength(1);
+    expect(document.querySelector("[data-palette-composer]")?.contains(close[0]!)).toBe(true);
   });
 });

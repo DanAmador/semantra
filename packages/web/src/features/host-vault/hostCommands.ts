@@ -40,6 +40,14 @@ const commandName = (command: HostCommand): string => {
 
 export { showWholeVault };
 
+/** Obsidian's local graph: a note and what lies within `hops`, as the exclusive load. */
+export const showNoteAndLinks = (datasetId: string, path: string, hops: 1 | 2, options: { automatic?: boolean } = {}): Promise<void> =>
+  showOnlyVaultItems(
+    datasetId,
+    { notes: [path], folders: [] },
+    { hops, label: `${noteName(path)} and its links${hops === 2 ? ", 2 deep" : ""}`, command: "Show the open note", ...options },
+  );
+
 export const handleHostCommand = async (command: HostCommand): Promise<void> => {
   if (command.kind === "show-vault") return showWholeVault();
   // The public edition's command (ticket 012): the Scene as it is when the host has no vault.
@@ -49,12 +57,7 @@ export const handleHostCommand = async (command: HostCommand): Promise<void> => 
   if (!datasetId) return console.warn(`Semantra: ${commandName(command)} did nothing. ${NO_VAULT}`);
   if (command.kind === "group-by-meaning") return groupNotesByMeaning(datasetId);
   if (command.kind === "show-items") return showOnlyVaultItems(datasetId, command.items);
-  // Obsidian's local graph: the open note and what lies within the depth, as the exclusive load.
-  await showOnlyVaultItems(
-    datasetId,
-    { notes: [command.path], folders: [] },
-    { hops: command.depth, label: `${noteName(command.path)} and its links${command.depth === 2 ? ", 2 deep" : ""}`, command: "Show the open note" },
-  );
+  await showNoteAndLinks(datasetId, command.path, command.depth);
 };
 
 /** The items a command names, when it names some. */

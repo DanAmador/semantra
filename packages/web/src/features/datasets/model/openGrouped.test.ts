@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { importGraphFile, importGraphFiles } from "./importGraph";
+import { importGraphFile, importGraphFiles, openImportedSource } from "./importGraph";
 import { openGrouped } from "./openGrouped";
 import { GRAPHIFY_SAMPLE } from "./sampleGraphs";
 
@@ -21,6 +21,7 @@ import { groupingSpecKey } from "@/entities/query/model/grouping";
 import { LIVE_GROUPING_ID } from "@/entities/query/model/groupingIds";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
+import { __resetQueryHistoryForTest, useQueryHistoryStore } from "@/features/interaction/state/queryHistoryStore";
 import { useSimulationStore } from "@/features/scene/graph/simulation/state/simulationStore";
 import { queryClient } from "@/shared/api/queryClient";
 
@@ -70,6 +71,19 @@ beforeEach(() => {
 });
 
 describe("a Graphify import opens grouped (#122, #124)", () => {
+  it("is one the person can undo, unless nobody asked for it (the plugin's last view coming back)", async () => {
+    const source = await importGraphFile({ name: GRAPHIFY_SAMPLE.fileName, text: SAMPLE_TEXT }, undefined, { load: false });
+    for (const automatic of [true, false]) {
+      useNamedQueryStore.getState().clear();
+      await Promise.resolve();
+      __resetQueryHistoryForTest();
+      await openImportedSource(source, true, true, automatic);
+      await Promise.resolve();
+      expect(groupings()).toHaveLength(1);
+      expect(useQueryHistoryStore.getState().past.length > 0).toBe(!automatic);
+    }
+  });
+
   it("opens with `group by folder`, arranging and outlining", async () => {
     await importGraphFile({ name: GRAPHIFY_SAMPLE.fileName, text: SAMPLE_TEXT });
     expect(groupings()).toHaveLength(1);

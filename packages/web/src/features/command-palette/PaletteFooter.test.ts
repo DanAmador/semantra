@@ -148,7 +148,7 @@ describe("N1 (round 3). paletteFooterText on a guessed row", () => {
   } as CommandCandidate;
 
   it("says Enter won't run it until it is picked", () => {
-    expect(paletteFooterText(guess, false)).toBe("Dim Samuel Beckett. Pick it with ↑↓ to run it.");
+    expect(paletteFooterText(guess, false)).toBe("Dim Samuel Beckett. Press ↓, then ↵.");
   });
 
   it("reads as usual once picked", () => {

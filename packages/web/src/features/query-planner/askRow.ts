@@ -2,10 +2,10 @@ import type { CommandCandidate } from "@/entities/query/command/text";
 import type { SourceResolution } from "@/entities/query/command/text/sourceResolution";
 
 /**
- * The palette's `Ask` row: hand the text to the query planner. Always last. It acts on a bare
- * Enter only when no other row could run; beside rows that could, it is `fuzzy` (it must be
- * picked, N1), so it never takes the highlight from them and a stray Enter never asks a model.
- * ⌘↵ asks from any row.
+ * The palette's `Ask` row: hand the text to the query planner. A question gets it first, and Enter asks
+ * (`orderQuestion` in `paletteOrder.ts`). Any other text gets it last, where it acts on a bare Enter
+ * only when no other row could run; beside rows that could, it is `fuzzy` (it must be picked, N1), so
+ * a stray Enter never asks a model. ⌘↵ asks from any row.
  */
 
 export const ASK_ROW_ID = "ask:plan";

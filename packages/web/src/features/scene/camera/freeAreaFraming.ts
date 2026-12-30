@@ -216,6 +216,13 @@ export interface ViewPoint {
 }
 
 /**
+ * The share of a free span of `freePx` CSS px that a frame may fill: `fill`, or less where each side
+ * would keep under `minMarginPx` (never under half).
+ */
+export const fillShare = (fill: number, minMarginPx: number, freePx: number): number =>
+  minMarginPx > 0 && freePx > 0 ? Math.min(fill, Math.max(0.5, 1 - (2 * minMarginPx) / freePx)) : fill;
+
+/**
  * Frames what the points show, not a sphere around them (#206): a distance,
  * and the focal offset, at which every point lands inside the free area
  * shrunk to `fill` of its width and height. In the orthographic lens it is
@@ -284,12 +291,8 @@ export const frameExtentIntoFreeArea = ({
   const freeWidth = 1 - insets.left - insets.right;
   const freeHeight = 1 - insets.top - insets.bottom;
   const whole = !(freeWidth > 0) || !(freeHeight > 0);
-  // The share of a free span the points may take, so each side keeps `minMarginPx` (never under half).
-  const fillAcross = (free: number, canvasSide: number | undefined): number => {
-    const freePx = free * (canvasSide ?? 0);
-    if (!(minMarginPx > 0) || !(freePx > 0)) return fill;
-    return Math.min(fill, Math.max(0.5, 1 - (2 * minMarginPx) / freePx));
-  };
+  const fillAcross = (free: number, canvasSide: number | undefined): number =>
+    fillShare(fill, minMarginPx, free * (canvasSide ?? 0));
   // In half-canvas units (the canvas runs -1..1 on each axis): where the free
   // area's centre is, and how far from it a point may land.
   const axes = [

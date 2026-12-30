@@ -1,3 +1,5 @@
+import { isActionRow } from "./actionRows";
+import { isLocalAnswerRow } from "./localAnswer";
 import {
   entityPinOf,
   isOneEnterRow,
@@ -8,6 +10,7 @@ import {
 import { REMOTE_PROPOSAL_ID } from "./paletteCandidates";
 import { DESCRIPTOR_MODE_PREFIX } from "./paletteTemplates";
 import { isSceneNodeRow } from "./sceneNodeRows";
+import { isVaultNoteRow } from "./startRows";
 
 import { actsUnpicked, type CommandCandidate } from "@/entities/query/command/text";
 import { useIsPhone } from "@/shared/hooks/useIsPhone";
@@ -55,6 +58,8 @@ const rowFooterText = (activeSuggestion: CommandCandidate): string => {
   if (isPendingEntityRow(activeSuggestion)) return PENDING_ENTITY_FOOTER;
   // #80: the row's hint is the node's kind, which the row shows; the footer says what Enter does.
   if (isSceneNodeRow(activeSuggestion)) return `Select and frame ${activeSuggestion.label}`;
+  // These rows say what they do themselves.
+  if (isActionRow(activeSuggestion) || isVaultNoteRow(activeSuggestion) || isLocalAnswerRow(activeSuggestion) || activeSuggestion.disabled) return "";
   if (isOneEnterRow(activeSuggestion)) {
     const running = oneEnterFooterText(activeSuggestion);
     if (running) return running;
@@ -71,7 +76,7 @@ const rowFooterText = (activeSuggestion: CommandCandidate): string => {
 export const paletteFooterText = (activeSuggestion: CommandCandidate, picked = true, keys = true): string => {
   const text = rowFooterText(activeSuggestion);
   // `keys` off (a phone, ticket 084): there is no ↑↓ to name, and a tap on a row runs it.
-  return keys && !picked && !actsUnpicked(activeSuggestion) ? `${text}. Pick it with ↑↓ to run it.` : text;
+  return keys && !picked && !actsUnpicked(activeSuggestion) ? `${text}. Press ↓, then ↵.` : text;
 };
 
 interface PaletteFooterProps {
@@ -94,29 +99,28 @@ export const PaletteFooter = ({
   // Tab is named only where it does something, and only for a keyboard; a phone's footer keeps the Power button and the row's own line (ticket 084).
   const keys = !useIsPhone();
   return (
-  <div className="flex items-center justify-between border-t border-slate-800/80 bg-slate-950/90 px-4 py-2.5 text-xs">
-    <div className="flex items-center gap-1.5 text-slate-500 font-mono text-[10px]">
+  <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2 text-xs">
+    <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
       {keys && tabIsMeaningful && (
         <>
-      <kbd className="rounded border border-slate-800 bg-slate-900 px-1 py-0.5 shadow-sm text-slate-400">Tab</kbd> Autocomplete
+      <kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px]">Tab</kbd> Complete
         </>
       )}
       {/* Power/streamline dial: a presentation gate, not a mode fork; toggling flips viewportControlsStore.power, which reorders the same list post-rank. */}
       <button
         type="button"
         aria-pressed={power}
-        aria-label="Power mode"
-        title="Power mode: foreground grammar rows and @handle completions"
+        title="Show the words you can type, and @names of queries"
         onClick={() => setPower(!power)}
         className={cn(
-          "rounded border px-1.5 py-0.5 font-mono text-[10px] transition-colors",
+          "rounded border px-1.5 py-0.5 text-[11px] transition-colors max-sm:min-h-11 max-sm:px-3",
           keys && tabIsMeaningful && "ml-1.5",
           power
-            ? "border-violet-500/40 bg-violet-500/10 text-violet-300"
-            : "border-slate-800 bg-slate-900 text-slate-500 hover:text-slate-300"
+            ? "border-primary bg-primary/10 text-foreground"
+            : "border-border text-muted-foreground hover:text-foreground"
         )}
       >
-        Power
+        Query syntax
       </button>
     </div>
     {activeSuggestion && (
@@ -125,7 +129,7 @@ export const PaletteFooter = ({
         // The full line on hover when a long name still clips (#60 review M1).
         title={paletteFooterText(activeSuggestion, activePicked, keys)}
         // #76: prose in the UI sans font; the key legend on the left stays mono.
-        className="text-violet-300 text-[11px] truncate max-w-[360px]"
+        className="min-w-0 max-w-[360px] truncate text-[11px] text-muted-foreground"
       >
         {paletteFooterText(activeSuggestion, activePicked, keys)}
       </div>

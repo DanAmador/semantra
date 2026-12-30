@@ -8,16 +8,20 @@ import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { seedDrawnGrouping } from "@/entities/query/__fixtures__/drawnGrouping";
 import { setLiveGrouping, groupingQueries } from "@/entities/query/command/groupingCommands";
+import { clearMeaningPending, markMeaningPending } from "@/entities/query/lib/importedConnector/meaningPending";
 import { LIVE_GROUPING_ID } from "@/entities/query/model/groupingIds";
+import { noteGroupsQueryId } from "@/entities/query/model/noteGroups";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { __resetQueryHistoryForTest, undo } from "@/features/interaction/state/queryHistoryStore";
 import {
   DEFAULT_TERRITORY_REACH,
   selectTerritoryReach,
 } from "@/features/scene/graph/view/Graph/Territories/territoryQuery";
+import { cancelNoteGroupsRequest, isNoteGroupsRequested } from "@/features/scene/query-explorer/noteGroupsRequest";
 import { NOT_COUNTED_YET } from "@/features/shell/console/consoleCopy";
-import { PHONE_QUERY } from "@/shared/hooks/useIsPhone";
 import { SceneFitProvider, fitForWidth } from "@/features/shell/zones/sceneFit";
+import { PHONE_QUERY } from "@/shared/hooks/useIsPhone";
 
 // Ten nodes split evenly on `assembly` (a category field: 2 distinct values, under the 40%
 // cap) with no path field and no links, so `groupingKeyVocabulary` offers exactly five keys:
@@ -112,6 +116,67 @@ describe("GroupControl (#151)", () => {
     fireEvent.click(toggle);
     expect(groupingQueries(useNamedQueryStore.getState().queries).map((query) => query.id)).toContain(LIVE_GROUPING_ID);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  describe("Meaning", () => {
+    const notes = (...ids: string[]) => {
+      useSceneDataSourceStore.setState({
+        attachedSources: new Map(ids.map((id) => [id, { sourceId: id, sourceName: id }])) as never,
+      });
+      for (const id of ids) markMeaningPending(id);
+    };
+    const groupedBy = (datasetId: string) =>
+      useNamedQueryStore.getState().upsert({
+        id: noteGroupsQueryId(datasetId),
+        handle: "bymeaning",
+        origin: "user",
+        enabled: true,
+        producer: { kind: "noteGroups", datasetId, count: 6, groups: [] },
+      });
+
+    afterEach(() => {
+      cancelNoteGroupsRequest();
+      for (const id of ["vault", "other"]) clearMeaningPending(id);
+      useSceneDataSourceStore.setState({ attachedSources: new Map() });
+    });
+
+    it("is no choice where no notes are open", () => {
+      render(<GroupControl />);
+      expect(within(openMenu()).queryByRole("menuitemradio", { name: /Meaning/ })).toBeNull();
+    });
+
+    it("is a choice among the keys, and picked too early says it waits", async () => {
+      notes("vault");
+      render(<GroupControl />);
+      const row = within(openMenu()).getByRole("menuitemradio", { name: /Meaning/ });
+      expect(row.getAttribute("aria-checked")).toBe("false");
+      expect(screen.queryByRole("group", { name: "Number of groups" })).toBeNull();
+      fireEvent.click(row);
+      await waitFor(() => expect(row.textContent).toContain("waiting"));
+
+      fireEvent.click(screen.getByRole("menuitemradio", { name: /Assembly/ }));
+      expect(isNoteGroupsRequested()).toBe(false);
+    });
+
+    it("while on, names the button, is the one ticked, and has a stepper for the number of groups", () => {
+      groupedBy("vault");
+      notes("vault");
+      render(<GroupControl />);
+      expect(screen.getByRole("button", { name: "Group on or off" }).textContent).toContain("Group · meaning");
+      const dialog = openMenu();
+      const ticked = within(dialog).getAllByRole("menuitemradio").filter((row) => row.getAttribute("aria-checked") === "true");
+      expect(ticked.map(labelOf)).toEqual(["Meaning"]);
+      expect(within(dialog).getByRole("group", { name: "Number of groups" }).textContent).toContain("6");
+      expect(within(dialog).getByRole("button", { name: "More groups" })).toBeTruthy();
+      expect(within(dialog).getByRole("button", { name: "Fewer groups" })).toBeTruthy();
+    });
+
+    it("names each Dataset when several have notes", () => {
+      notes("vault", "other");
+      render(<GroupControl />);
+      const rows = within(openMenu()).getAllByRole("menuitemradio", { name: /Meaning/ });
+      expect(rows.map(labelOf)).toEqual(["Meaning · vault", "Meaning · other"]);
+    });
   });
 
   it("a click flips the current line off, then on again", () => {

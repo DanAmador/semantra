@@ -24,7 +24,7 @@ const VOCABULARY: GroupingKeyVocabulary = {
 describe("the key menu's choices", () => {
   it("lists the engine's vocabulary in its order, in plain words, every algorithm with its own hint", () => {
     expect(groupingKeyChoices(VOCABULARY)).toEqual([
-      { key: { kind: "folder" }, label: "Folder", hint: "the source_file path, by level" },
+      { key: { kind: "folder" }, label: "Folder", hint: "the folder path, by level" },
       { key: { kind: "field", field: "community" }, label: "Community", hint: "the file's own community field" },
       { key: { kind: "field", field: "kind" }, label: "Kind", hint: "the node's kind" },
       {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { EMBED_MODEL, encodeInt8, noteDigest, readVault, toCorpusEmbedding } from "@semantra/core";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasMenu } from "./CanvasMenu";
@@ -398,39 +398,29 @@ describe("CanvasMenu: Group by meaning (ticket auto-sinks/305)", () => {
   };
   const sinksOf = (datasetId: string) => noteGroupSinks(useNamedQueryStore.getState().queries, noteGroupsQueryId(datasetId));
 
-  it("asks for a number, 2 to 12, and groups the notes into that many sinks", async () => {
+  it("groups the notes in one click, and says when that is on", async () => {
     const datasetId = await importVault();
     const onClose = vi.fn();
     expect(renderMenu(onClose)).toContain("Group by meaning");
-
+    expect(row("Group by meaning").hasAttribute("aria-haspopup")).toBe(false);
     fireEvent.click(row("Group by meaning"));
-    const counts = within(screen.getByRole("menu", { name: "Group by meaning" })).getAllByRole("menuitem").map(textOf);
-    expect(counts).toEqual(Array.from({ length: 11 }, (_, index) => `${index + 2} groups`));
-    expect(row("6 groups").textContent).toContain("default");
-    fireEvent.click(row("3 groups"));
 
     expect(onClose).toHaveBeenCalled();
-    await waitFor(() => expect(sinksOf(datasetId)).toHaveLength(3));
+    await waitFor(() => expect(sinksOf(datasetId)).toHaveLength(6));
     cleanup();
     renderMenu();
-    fireEvent.click(row("Group by meaning"));
-    expect(row("3 groups").textContent).toContain("current");
+    expect(row("Group by meaning").textContent).toContain("on");
   });
 
-  it("says it waits for Similar while the notes are being read, and makes no sinks", async () => {
+  it("asked while the notes are being read, makes the groups once they are", async () => {
     const datasetId = await importVault();
     markMeaningPending(datasetId);
     renderMenu();
-
-    const waiting = row("Group by meaning (waits for Similar)");
-    expect(waiting.hasAttribute("aria-haspopup")).toBe(false);
-    await act(async () => void fireEvent.click(waiting));
-
-    expect(useNamedQueryStore.getState().queries.map(({ producer }) => producer.kind)).not.toContain("noteGroups");
+    await act(async () => void fireEvent.click(row("Group by meaning")));
     expect(sinksOf(datasetId)).toEqual([]);
-    // Similar finishes while the menu is open: the row now asks for a number.
+
     act(() => clearMeaningPending(datasetId));
-    expect(row("Group by meaning").getAttribute("aria-haspopup")).toBe("menu");
+    await waitFor(() => expect(sinksOf(datasetId)).toHaveLength(6));
   });
 
   it("leaves the row out for notes with no meaning and none on the way", async () => {

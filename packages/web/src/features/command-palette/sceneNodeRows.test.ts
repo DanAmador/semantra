@@ -22,8 +22,9 @@ describe("sceneNodeRows (#80)", () => {
     expect(rows[0]).toMatchObject({ label: "services", hint: "folder", commands: [] });
   });
 
-  it("lists nothing under the search floor, and nothing that does not match", () => {
-    expect(sceneNodeRows("se", entities)).toEqual([]);
+  it("one or two letters match the start of a word only, and what does not match is not listed", () => {
+    expect(sceneNodeRows("se", entities).length).toBeGreaterThan(0);
+    expect(sceneNodeRows("er", entities)).toEqual([]);
     expect(sceneNodeRows("payroll", entities)).toEqual([]);
   });
 
@@ -54,7 +55,6 @@ const baseInput = {
   entitySuggestions: [],
   entitySearchError: false,
   entitySearchPending: false,
-  sceneIsEmpty: false,
   power: false,
   remoteProposal: { status: "idle" } as Parameters<typeof assembleSuggestions>[0]["remoteProposal"],
   tripleSlot: null,

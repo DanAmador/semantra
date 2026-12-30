@@ -25,9 +25,11 @@ interface AskTurnViewProps {
   onAsk: (text: string) => void;
   onLight: () => void;
   onUncover: () => void;
+  /** Signed in at this turn's gate: ask it again. */
+  onSignedIn: () => void;
 }
 
-export const AskTurnView = ({ turn, lit, newest, onAsk, onLight, onUncover }: AskTurnViewProps) => (
+export const AskTurnView = ({ turn, lit, newest, onAsk, onLight, onUncover, onSignedIn }: AskTurnViewProps) => (
   <article aria-label={turn.prompt} data-testid="ask-turn" className="flex flex-col gap-2.5">
     <h3 className="self-end rounded-md bg-muted px-2.5 py-1.5 text-[13px] font-normal text-foreground">{turn.prompt}</h3>
 
@@ -45,7 +47,7 @@ export const AskTurnView = ({ turn, lit, newest, onAsk, onLight, onUncover }: As
           {turn.message}
         </p>
         {turn.gate ? (
-          <AskGateNotice gate={turn.gate} />
+          newest && <AskGateNotice gate={turn.gate} onSignedIn={onSignedIn} />
         ) : (
           <button type="button" className={actionClass} onClick={() => onAsk(turn.prompt)}>
             Try again
@@ -59,9 +61,9 @@ export const AskTurnView = ({ turn, lit, newest, onAsk, onLight, onUncover }: As
         {turn.local && (
           <p className="text-[12px] text-foreground">{turn.local} This was worked out on this device, so there is no written answer.</p>
         )}
-        {turn.gate && <AskGateNotice gate={turn.gate} />}
+        {newest && turn.gate && <AskGateNotice gate={turn.gate} onSignedIn={onSignedIn} />}
         {turn.answer.status === "none" && turn.plan?.explanation && <p className="text-[13px] text-foreground">{turn.plan.explanation}</p>}
-        <AnswerLine answer={turn.answer} />
+        <AnswerLine answer={turn.answer} {...(newest ? { onSignedIn } : {})} />
         {turn.ranked && (turn.ranked.rows.length > 0 || turn.ranked.chains.length > 0 || turn.ranked.both) && <RankedList ranked={turn.ranked} />}
         {turn.problems.map((problem) => (
           <p key={problem} className="text-[12px] text-foreground">
@@ -186,7 +188,8 @@ const RankedList = ({ ranked }: { ranked: RankedAnswer }) => (
  */
 const MARKER = /\[n:([^\]]+)\]/g;
 
-const AnswerLine = ({ answer }: { answer: PlanAnswer }) => {
+/** `onSignedIn` on the newest turn alone: an older one's gate is history. */
+const AnswerLine = ({ answer, onSignedIn }: { answer: PlanAnswer; onSignedIn?: () => void }) => {
   if (answer.status === "none") return null;
   if (answer.status === "loading") {
     return (
@@ -200,7 +203,7 @@ const AnswerLine = ({ answer }: { answer: PlanAnswer }) => {
     return (
       <div className="flex flex-col gap-2">
         <p className="text-[12px] text-foreground">{answer.message} The graph shows what was found.</p>
-        {answer.gate && <AskGateNotice gate={answer.gate} />}
+        {onSignedIn && answer.gate && <AskGateNotice gate={answer.gate} onSignedIn={onSignedIn} />}
       </div>
     );
   }

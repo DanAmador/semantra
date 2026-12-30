@@ -1,7 +1,7 @@
 import { ChevronDown, Group as GroupIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
-import { pickGroupingKey, toggleGrouping } from "./groupToggle";
+import { meaningOnButton, pickGroupingKey, toggleGrouping } from "./groupToggle";
 import { Row } from "./MenuRow";
 import { TerritoryReachRow } from "./TerritoryReachRow";
 import { useToolbarFit } from "./toolbarFit";
@@ -11,6 +11,7 @@ import { liveGroupingLine } from "@/entities/query/command/groupingCommands";
 import type { GroupingSpec } from "@/entities/query/model/grouping";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useGroupingKeyVocabulary } from "@/features/scene/derivation/groupings/useGroupingKeyVocabulary";
+import { useNoteGroupsRequestStore } from "@/features/scene/query-explorer/noteGroupsRequest";
 import { groupingKeyWord } from "@/features/shell/console/groupingKeyLabels";
 import { GroupingKeyWords } from "@/features/shell/console/GroupingKeyWords";
 import { GroupingSwitches } from "@/features/shell/console/GroupingSwitches";
@@ -34,6 +35,9 @@ const NO_KEYS: GroupingSpec = { keys: [] };
  * `liveGroupingLine`: the one live Group by (`groupToggle.ts`), the same line the palette writes,
  * so they always agree. Never folds into the overflow (spec R3).
  *
+ * Grouped by meaning instead, the button stands for that, and the menu is the key list again with
+ * Meaning ticked and its number of groups: none of the line's properties apply.
+ *
  * Below `splitGroup` (18 rem), or on a phone, it is one button, "Group", pressed while the Group by is on, that
  * opens the same menu; the menu then starts with a "Group" switch, the toggle the split form has as
  * its own button. The word (with the key) shows from `labels`.
@@ -49,9 +53,12 @@ export const GroupControl = () => {
   const queries = useNamedQueryStore((state) => state.queries);
   const vocabulary = useGroupingKeyVocabulary();
   const line = useMemo(() => liveGroupingLine(queries), [queries]);
-  const on = line !== null && line.enabled !== false;
+  const resumeId = useNoteGroupsRequestStore((state) => state.resumeId);
+  const meaning = useMemo(() => meaningOnButton(queries, resumeId), [queries, resumeId]);
+  const shown = meaning ?? line;
+  const on = shown !== null && shown.enabled !== false;
   const currentKey = line?.producer.keys[0];
-  const label = currentKey ? `Group · ${groupingKeyWord(currentKey)}` : "Group";
+  const label = meaning ? "Group · meaning" : currentKey ? `Group · ${groupingKeyWord(currentKey)}` : "Group";
   const switchId = useId();
 
   const menu = (
@@ -59,7 +66,7 @@ export const GroupControl = () => {
       align="start"
       sideOffset={8}
       aria-label="Grouping options"
-      className="w-72 border-white/15 bg-slate-900/95 p-1 text-slate-100 backdrop-blur-sm"
+      className="w-72 border-white/15 bg-slate-900/95 p-1.5 text-slate-100 backdrop-blur-sm"
     >
       {splitGroup ? null : (
         <div className="px-1 pb-1">
@@ -68,14 +75,14 @@ export const GroupControl = () => {
           </Row>
         </div>
       )}
-      {line ? (
+      {line && !meaning ? (
         <div className="px-2 py-1.5">
           <GroupingKeyWords line={line} className="text-caption" variant={phone ? "phone" : "desktop"} />
         </div>
       ) : (
         <GroupKeyPicker spec={NO_KEYS} slot={0} title="Group by" onPick={pickGroupingKey} />
       )}
-      {line ? (
+      {line && !meaning ? (
         <section
           aria-label="Grouping properties"
           className="mt-1 flex flex-col gap-1.5 border-t border-white/10 pb-1 pt-2"

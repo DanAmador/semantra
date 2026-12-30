@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./hostVaultSync", () => ({
   hostVaultDatasetId: () => "imported-vault-abc",
   presentHostVaultDatasetId: () => "imported-vault-abc",
+  onHostVaultReady: () => () => undefined,
+  vaultReadSettled: async () => undefined,
 }));
 const nodes = new Set(["imported-vault-abc:a.md", "imported-vault-abc:b.md"]);
 vi.mock("@/entities/brain/store", () => ({

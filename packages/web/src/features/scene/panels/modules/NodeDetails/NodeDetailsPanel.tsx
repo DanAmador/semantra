@@ -25,7 +25,7 @@ import {
 } from "@/features/scene/panels/shared";
 import { tourAnchorProps } from "@/features/tour/tourAnchors";
 import { useCopiedFlag } from "@/shared/hooks/useCopiedFlag";
-import { getHost } from "@/shared/host/currentHost";
+import { getHost, isEmbedded } from "@/shared/host/currentHost";
 import { LoadingState, ScrollArea } from "@/shared/ui";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/shared/ui/primitives/popover";
 
@@ -99,7 +99,9 @@ export const NodeDetailsPanel = ({ panelId: _panelId }: FloatingPanelProps) => {
     if (!activeNode) {
         return (
             <BasePanel>
-                <div className="h-full w-full" {...tourAnchorProps("inspector-panel")} />
+                <p className="h-full w-full p-1 text-sm text-muted-foreground" {...tourAnchorProps("inspector-panel")}>
+                    Click a {isEmbedded() ? "note" : "node"} to see its links.
+                </p>
             </BasePanel>
         );
     }

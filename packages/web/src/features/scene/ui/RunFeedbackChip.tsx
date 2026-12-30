@@ -8,6 +8,7 @@ import {
   type LookupRunSubject,
 } from "@/entities/query/command/lookupRunFeedback";
 import { queryResultRegistry } from "@/entities/query/lib/queryResultRegistryStore";
+import { resultIdForNamedQuery } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { fitCameraToGraph } from "@/features/scene/camera/fitCameraToGraph";
 import { cn } from "@/shared/lib/utils";
@@ -64,6 +65,14 @@ export const describeRunFeedback = ({
 const FEEDBACK_DEBOUNCE_MS = 200;
 const FEEDBACK_TTL_MS = 4000;
 
+/** The items the plugin's pane was asked for (`load within`). */
+const isVaultItemsResult = (resultId: string): boolean => {
+  const query = useNamedQueryStore.getState().queries.find((candidate) => resultIdForNamedQuery(candidate) === resultId);
+  if (query?.producer.kind !== "remote") return false;
+  const { operation } = query.producer.plan;
+  return operation.kind === "load" && operation.within !== undefined;
+};
+
 const sceneNodeCount = (): number =>
   useGraphStore.getState().brain?.graph?.order ?? 0;
 
@@ -101,8 +110,11 @@ export const useRunFeedback = (): { feedback: RunFeedback | null; dismiss: () =>
         named !== null && [...fetchIdsRef.current].every((id) => id === named.resultId);
       const lookup = named && onlyThatLookup ? named : undefined;
       lookupRef.current = null;
+      const fetched = [...fetchIdsRef.current];
       fetchIdsRef.current = new Set();
-      const next = describeRunFeedback({ prevNodeCount, nextNodeCount, lookup });
+      // What the plugin's pane was asked to show is said by its own line, and swaps with the open note.
+      const vaultOnly = fetched.length > 0 && fetched.every(isVaultItemsResult);
+      const next = vaultOnly ? null : describeRunFeedback({ prevNodeCount, nextNodeCount, lookup });
       if (!next) return;
       setFeedback(next);
       if (ttlRef.current !== null) window.clearTimeout(ttlRef.current);

@@ -1,7 +1,11 @@
 import { liveGroupingLine, setLiveGrouping } from "@/entities/query/command/groupingCommands";
 import { groupingKeyOptions } from "@/entities/query/command/text/groupingGrammar";
 import type { GroupingKey, GroupingKeyVocabulary } from "@/entities/query/model/grouping";
+import type { NamedQuery } from "@/entities/query/model/namedQuery";
+import { isNoteGroupsQuery } from "@/entities/query/model/noteGroups";
+import { activeNoteGroups } from "@/entities/query/model/oneGrouping";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { cancelNoteGroupsRequest, useNoteGroupsRequestStore } from "@/features/scene/query-explorer/noteGroupsRequest";
 import { setLineEnabled } from "@/features/scene/query-explorer/registry/queryLineCommands";
 
 /**
@@ -12,11 +16,33 @@ import { setLineEnabled } from "@/features/scene/query-explorer/registry/queryLi
  */
 
 /**
- * Turns the live Group by on or off. With none yet, sets it on the first key
+ * The "Group by meaning" the Group button stands for: the one that is on, or the one the button
+ * switched off last while nothing else groups the Scene. Null when it stands for the live Group by.
+ */
+export const meaningOnButton = (queries: readonly NamedQuery[], resumeId: string | null): NamedQuery | null => {
+  const active = activeNoteGroups(queries);
+  if (active) return active;
+  const live = liveGroupingLine(queries);
+  if (live && live.enabled !== false) return null;
+  return queries.find((query) => query.id === resumeId && isNoteGroupsQuery(query)) ?? null;
+};
+
+/**
+ * Turns the Scene's grouping off, or the last one back on: the live Group by, or the "Group by
+ * meaning" that stood in its place. With neither yet, sets the live Group by on the first key
  * the vocabulary offers; a no-op when the vocabulary offers no key at all.
  */
 export const toggleGrouping = (vocabulary: GroupingKeyVocabulary | null): void => {
-  const line = liveGroupingLine(useNamedQueryStore.getState().queries);
+  cancelNoteGroupsRequest();
+  const { queries } = useNamedQueryStore.getState();
+  const meaning = meaningOnButton(queries, useNoteGroupsRequestStore.getState().resumeId);
+  if (meaning) {
+    useNoteGroupsRequestStore.setState({ resumeId: meaning.id });
+    setLineEnabled(meaning, meaning.enabled === false);
+    return;
+  }
+  useNoteGroupsRequestStore.setState({ resumeId: null });
+  const line = liveGroupingLine(queries);
   if (line) {
     setLineEnabled(line, line.enabled === false);
     return;

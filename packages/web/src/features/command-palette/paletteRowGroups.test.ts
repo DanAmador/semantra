@@ -44,7 +44,7 @@ describe("paletteRowGroups", () => {
   });
 
   it("is safe on an empty list", () => {
-    expect(paletteRowGroups([])).toEqual([{ key: "all", rows: [] }]);
+    expect(paletteRowGroups([])).toEqual([]);
   });
 });
 
@@ -57,7 +57,7 @@ describe("CONNECT_GROUP_HEADING", () => {
 });
 
 describe("paletteRowGroups with an empty list", () => {
-  it("still returns one unlabelled group for an empty list", () => {
-    expect(paletteRowGroups([])).toEqual([{ key: "all", rows: [] }]);
+  it("has no groups for an empty list", () => {
+    expect(paletteRowGroups([])).toEqual([]);
   });
 });

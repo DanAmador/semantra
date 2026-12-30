@@ -97,7 +97,7 @@ const QUERIES_HINT = "Each query line is a Group";
 const hintFor = (key: GroupingKey, vocabulary: GroupingKeyVocabulary | undefined): string => {
   switch (key.kind) {
     case "folder":
-      return vocabulary?.folder ? `the ${vocabulary.folder.pathField} path, by level` : "the file path, by level";
+      return "the folder path, by level";
     case "field":
       if (key.field === KIND_FIELD) return "the node's kind";
       return isCommunityField(key.field) ? COMMUNITY_FIELD_HINT : `the ${key.field} field`;

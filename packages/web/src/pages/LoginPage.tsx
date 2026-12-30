@@ -1,13 +1,13 @@
 import { CircleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { LOGIN_COPY } from "./loginCopy";
 
 import { Workbench } from "@/features/shell/workbench/Workbench";
 import { useAuth, type SignInProblem, type SignInProvider } from "@/shared/auth/AuthProvider";
 import { SIGN_IN_PROVIDERS } from "@/shared/auth/signInProviders";
-import { peekReturnPath, returnPathFromState, safeReturnPath, takeReturnPath } from "@/shared/auth/signInReturn";
+import { isSignInTab, peekReturnPath, returnPathFromState, safeReturnPath, takeReturnPath } from "@/shared/auth/signInReturn";
 import { ROUTES } from "@/shared/config/routes";
 import { isEmbedded } from "@/shared/host/currentHost";
 import { LoadingState } from "@/shared/ui/LoadingState";
@@ -80,19 +80,24 @@ export const LoginPage = () => {
   const navigate = useNavigate();
   const fromState = returnPathFromState(location.state);
   const [providerReturn] = useState(() => readProviderReturn(location.search, location.hash));
+  const [ownTab] = useState(() => isSignInTab(location.search, !providerReturn.error && !providerReturn.code));
   const [problem, setProblem] = useState<SignInProblem | null>(providerReturn.error ? "did-not-finish" : null);
   const [finishing, setFinishing] = useState(providerReturn.code && !providerReturn.error);
   const [opening, setOpening] = useState<SignInProvider | null>(null);
   const signedIn = session !== null;
   const leaving = useRef(false);
 
-  // Signed in, now or already: back where the visitor was, once.
+  // Signed in, now or already: back where the visitor was, once. A tab opened only for this has done its job.
   useEffect(() => {
     if (!signedIn || leaving.current) return;
     leaving.current = true;
+    if (ownTab) {
+      window.close();
+      return;
+    }
     const kept = takeReturnPath();
     navigate(safeReturnPath(fromState ?? kept), { replace: true });
-  }, [signedIn, fromState, navigate]);
+  }, [signedIn, ownTab, fromState, navigate]);
 
   // The provider's return, read once: wait for the code to become a session, or say it did not.
   const returnRead = useRef(false);
@@ -141,6 +146,17 @@ export const LoginPage = () => {
     }
   };
 
+  // Shown where the browser does not let a page close its own tab.
+  if (ownTab && signedIn) {
+    return (
+      <Workbench title={LOGIN_COPY.ownTab.title} description={LOGIN_COPY.ownTab.done}>
+        <Button asChild variant="outline" className="w-fit">
+          <Link to={ROUTES.scene}>{LOGIN_COPY.ownTab.openHere}</Link>
+        </Button>
+      </Workbench>
+    );
+  }
+
   const busy = loading || finishing || signedIn;
 
   return (
@@ -175,8 +191,8 @@ export const LoginPage = () => {
             </div>
           )}
           <div className="flex flex-col gap-2 text-[13px] text-muted-foreground">
-            <p>{LOGIN_COPY.about}</p>
-            <p>{LOGIN_COPY.withoutOne}</p>
+            <p>{ownTab ? LOGIN_COPY.ownTab.about : LOGIN_COPY.about}</p>
+            {ownTab ? null : <p>{LOGIN_COPY.withoutOne}</p>}
             {mode === "stub" ? <p>{LOGIN_COPY.stubMode}</p> : null}
           </div>
           {/* Plain links: the legal pages are static files, not routes of this app. */}

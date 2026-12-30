@@ -40,7 +40,7 @@ export const matchRank = (label: string, term: string): number => {
  * Up to `limit` nodes whose label contains `query`, case-insensitive, best first (label, prefix,
  * word start, substring; shorter labels first). Reads the entities the palette already holds, no
  * index of its own. `isActive` leaves out a node the Scene is not showing, which selecting could
- * not bring into view. Nothing under the search floor, so one letter does not list the Scene.
+ * not bring into view. Under the search floor only the start of a word counts.
  */
 export const sceneNodeRows = (
   query: string,
@@ -49,26 +49,28 @@ export const sceneNodeRows = (
   limit = SCENE_NODE_LIMIT
 ): CommandCandidate[] => {
   const term = query.trim().toLowerCase();
-  if (term.length < MIN_SEARCH_CHARS) return [];
+  if (!term) return [];
   const hits: { entity: CommandEntity; rank: number }[] = [];
   for (const entity of entities) {
     const rank = matchRank(entity.label.toLowerCase(), term);
-    if (rank !== -1 && isActive(entity.id)) hits.push({ entity, rank });
+    if (rank !== -1 && (rank < 3 || term.length >= MIN_SEARCH_CHARS) && isActive(entity.id)) hits.push({ entity, rank });
   }
   hits.sort((a, b) => a.rank - b.rank || a.entity.label.length - b.entity.label.length);
-  return hits.slice(0, limit).map(({ entity }) => ({
-    id: `${SCENE_NODE_ROW_PREFIX}${entity.id}`,
-    label: entity.label,
-    ...(entity.type ? { hint: entity.type } : {}),
-    group: "Traversal",
-    confidence: 1,
-    program: { sourceText: entity.label, statements: [] },
-    commands: [],
-    diagnostics: [],
-    chips: [],
-    disabled: false,
-  }));
+  return hits.slice(0, limit).map(({ entity }) => sceneNodeRow(entity));
 };
+
+export const sceneNodeRow = (entity: CommandEntity): CommandCandidate => ({
+  id: `${SCENE_NODE_ROW_PREFIX}${entity.id}`,
+  label: entity.label,
+  ...(entity.type ? { hint: entity.type } : {}),
+  group: "Traversal",
+  confidence: 1,
+  program: { sourceText: entity.label, statements: [] },
+  commands: [],
+  diagnostics: [],
+  chips: [],
+  disabled: false,
+});
 
 /** Whether the Scene shows the node right now (a hidden one cannot be brought into view by selecting it). */
 export const isSceneNodeShown = (id: string): boolean => {

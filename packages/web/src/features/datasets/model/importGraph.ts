@@ -16,6 +16,7 @@ import {
 } from "@/entities/query/model/connector";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { useCommandPaletteStore } from "@/features/command-palette/commandPaletteStore";
+import { writeAs } from "@/features/interaction/state/recordingFence";
 import { errorMessage } from "@/shared/lib/errors";
 
 /**
@@ -91,6 +92,8 @@ const importFailure = (fileName: string, reason: string): GraphImportError =>
  *
  * `load: false` attaches the source and draws nothing (the Obsidian plugin's first view): the person
  * asks for what to see, by a drop, a Local view, a search or Show the whole vault.
+ *
+ * `automatic`: nobody asked for it (the plugin's last view coming back), so its writes are no undo step.
  */
 export const openImportedSource = async (
   source: {
@@ -100,6 +103,7 @@ export const openImportedSource = async (
   },
   grouped = true,
   load = true,
+  automatic = false,
 ): Promise<void> => {
   const binding = { sourceId: source.sourceId, sourceName: source.sourceName, connectorId: source.connectorId };
   if (!useSceneDataSourceStore.getState().attachedSources.has(source.sourceId)) {
@@ -116,7 +120,7 @@ export const openImportedSource = async (
           family: "remote",
           proposal: proposalForPlan(planFor(host, { kind: "load", within: entry.within }), `Top of ${source.sourceName}`),
         },
-        { sourceId: source.sourceId },
+        { sourceId: source.sourceId, automatic },
       );
     }
     // The search box: what is not drawn is found from here.
@@ -125,10 +129,10 @@ export const openImportedSource = async (
   }
   await runQueryCommand(
     { family: "remote", proposal: proposalForPlan(planFor(host, { kind: "load" }), `Load ${source.sourceName}`) },
-    { sourceId: source.sourceId },
+    { sourceId: source.sourceId, automatic },
   );
   // Open grouped (#122, #124): a dataset with file paths lands arranged and outlined by folder.
-  if (grouped) openGrouped(source.sourceId);
+  if (grouped) writeAs(automatic)(() => openGrouped(source.sourceId));
 };
 
 /** A registered import's descriptor as its importer has it now: after a re-read, its counts and label. */

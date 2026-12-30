@@ -16,7 +16,7 @@ const OPEN_ARROW = (
 
 /**
  * The Workspace's name on the Scene card (#204, #203 ruling 6): always "Workspace" (a browser's
- * Workspace is never saved here; saved ones come with Pro, #169), with the state line under it, as
+ * Workspace is never saved here; a saved one needs an Account, #219), with the state line under it, as
  * the way to the Workspace overview. A name longer
  * than its room ends in an ellipsis, and its hint has it whole.
  *

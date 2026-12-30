@@ -10,7 +10,7 @@ const Command = React.forwardRef<
   <Cmdk
     ref={ref}
     className={cn(
-      "flex h-full w-full flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-950/95 text-slate-100 shadow-xl",
+      "flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-xl",
       className
     )}
     {...props}
@@ -27,7 +27,7 @@ const CommandInput = React.forwardRef<
   <Cmdk.Input
     ref={ref}
     className={cn(
-      "flex h-9 w-full rounded-md border border-slate-800 bg-slate-900/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      "flex h-9 w-full rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
       className
     )}
     {...props}
@@ -67,7 +67,7 @@ const CommandEmpty = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <Cmdk.Empty
     ref={ref}
-    className={cn("px-3 py-6 text-center text-xs text-slate-500", className)}
+    className={cn("px-3 py-6 text-center text-xs text-muted-foreground", className)}
     {...props}
   />
 ));
@@ -83,7 +83,7 @@ const CommandGroup = React.forwardRef<
     ref={ref}
     heading={heading}
     className={cn(
-      "space-y-1 px-1 py-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.2em] [&_[cmdk-group-heading]]:text-slate-500",
+      "space-y-1 px-1 py-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.2em] [&_[cmdk-group-heading]]:text-muted-foreground",
       className
     )}
     {...props}
@@ -99,7 +99,7 @@ const CommandSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <Cmdk.Separator
     ref={ref}
-    className={cn("mx-2 h-px bg-slate-800/80", className)}
+    className={cn("mx-2 h-px bg-muted", className)}
     {...props}
   />
 ));
@@ -112,7 +112,7 @@ const CommandItem = React.forwardRef<
   <Cmdk.Item
     ref={ref}
     className={cn(
-      "flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition hover:bg-slate-800/80 focus:bg-slate-800/80 focus:outline-none data-[selected=true]:bg-slate-800/80 data-[selected=true]:text-slate-100 data-[disabled=true]:opacity-50 data-[disabled=true]:pointer-events-none",
+      "flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition hover:bg-muted focus:bg-muted focus:outline-none data-[selected=true]:bg-muted data-[selected=true]:text-foreground data-[disabled=true]:opacity-50 data-[disabled=true]:pointer-events-none",
       className
     )}
     {...props}

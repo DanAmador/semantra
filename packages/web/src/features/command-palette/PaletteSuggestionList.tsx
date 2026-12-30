@@ -1,10 +1,8 @@
 import { Loader2 } from "lucide-react";
 
 import { MIN_SEARCH_CHARS } from "./entitySearchTerm";
-import { isAdvancedGrammarSuggestion } from "./orderSuggestions";
 import { REMOTE_PROPOSAL_ID } from "./paletteCandidates";
 import { paletteRowGroups } from "./paletteRowGroups";
-import { RECENT_HEADING } from "./recentNodes";
 import { RemoteQueryProposalCard } from "./RemoteQueryProposalCard";
 import { SuggestionItem } from "./SuggestionItem";
 import type { RemoteProposalState } from "./useRemoteQueryProposal";
@@ -79,14 +77,12 @@ export interface PaletteSuggestionListProps {
   onRun: (candidate: CommandCandidate) => void;
   /** Passed to the ready-proposal card's `onRun` (closes the palette). */
   onProposalRun: (() => void) | undefined;
-  power: boolean;
-  /** Length of the trimmed query; `0` is the empty-query case the empty-scene split keys on, and the too-short hint reads the same number. */
+  /** Length of the trimmed query; `0` is the empty-query case, and the too-short hint reads the same number. */
   trimmedQueryLength: number;
-  sceneIsEmpty: boolean;
 }
 
 /**
- * The palette's results list (banners, empty state, suggestion rows, primary/Advanced split on an empty scene); prop-closed, rendering purely from the parent's enumerable inputs. The first row special-cases `RemoteQueryProposalCard`; cmdk still owns its selection and Enter.
+ * The palette's results list (banners, empty state, suggestion rows in their groups); prop-closed, rendering purely from the parent's enumerable inputs. The first row special-cases `RemoteQueryProposalCard`; cmdk still owns its selection and Enter.
  */
 export const PaletteSuggestionList = ({
   remoteProposal,
@@ -101,9 +97,7 @@ export const PaletteSuggestionList = ({
   followIndex,
   onRun,
   onProposalRun,
-  power,
   trimmedQueryLength,
-  sceneIsEmpty,
 }: PaletteSuggestionListProps) => {
   const emptyMessage = paletteEmptyMessage({ trimmedQueryLength, entitySearchPending });
   const renderItem = (s: CommandCandidate) => {
@@ -150,16 +144,16 @@ export const PaletteSuggestionList = ({
     >
       {/* A ready proposal is the list's first row (cmdk owns selection/Enter); only the no-row states (resolving/error) need a live region here. */}
       {remoteProposal.status === "resolving" ? (
-        <div className="mx-1 mb-1 flex items-center gap-2 px-3 py-2.5 text-sm text-slate-400">
+        <div className="mx-1 mb-1 flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground">
           <Loader2 size={13} className="animate-spin" />
           Resolving terms against {scopeLabel || "the attached sources"}…
         </div>
       ) : remoteProposal.status === "error" ? (
-        <div className="mx-1 mb-1 px-3 py-2.5 text-sm text-red-400">{remoteProposal.message}</div>
+        <div className="mx-1 mb-1 px-3 py-2.5 text-sm text-destructive">{remoteProposal.message}</div>
       ) : null}
       <TooltipProvider>
         {entitySearchError && (
-          <div className="px-3 py-2 text-xs text-red-400">
+          <div className="px-3 py-2 text-xs text-destructive">
             {/* No em dash: standing owner ruling on user-visible copy. */}
             Couldn&apos;t reach entity search. Check connection.
           </div>
@@ -172,29 +166,11 @@ export const PaletteSuggestionList = ({
           emptyMessage !== null && <CommandEmpty>{emptyMessage}</CommandEmpty>}
         {!inReview &&
           suggestions.length > 0 &&
-          (() => {
-            // Empty scene: split plain verbs from grammar tokens under an "Advanced" divider; power mode skips the split since it already foregrounds grammar rows.
-            if (!power && trimmedQueryLength === 0 && sceneIsEmpty) {
-              const primary = suggestions.filter((s) => !isAdvancedGrammarSuggestion(s));
-              const advanced = suggestions.filter(isAdvancedGrammarSuggestion);
-              return (
-                <>
-                  <CommandGroup>{primary.map(renderItem)}</CommandGroup>
-                  {advanced.length > 0 && (
-                    <CommandGroup heading="Advanced">{advanced.map(renderItem)}</CommandGroup>
-                  )}
-                </>
-              );
-            }
-            // PG6: a committed entity's default action leads, and the property rows below
-            // it get a heading saying they are a different offer. Everything else comes
-            // back as one unlabelled group, exactly as before.
-            return paletteRowGroups(suggestions, entitySourceName, trimmedQueryLength === 0 ? RECENT_HEADING : undefined).map((group) => (
+          paletteRowGroups(suggestions, entitySourceName, trimmedQueryLength === 0).map((group) => (
               <CommandGroup key={group.key} heading={group.heading}>
                 {group.rows.map(renderItem)}
               </CommandGroup>
-            ));
-          })()}
+            ))}
       </TooltipProvider>
     </CommandList>
   );

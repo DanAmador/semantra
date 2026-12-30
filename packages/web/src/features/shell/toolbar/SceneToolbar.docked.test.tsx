@@ -77,15 +77,14 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
     useCheatsheetStore.setState({ isOpen: false });
   });
 
-  it("in a Thin Scene (17.25 rem) the bar is the one Group button, View and More actions, and the menu holds the rest", () => {
+  it("in a Thin Scene (17.25 rem) the bar is Search, the one Group button, View and More actions, and the menu holds the rest", () => {
     renderAt(17.25);
-    expect(barNames()).toEqual(["Group", "View", "More actions"]);
+    expect(barNames()).toEqual(["Search", "Group", "View", "More actions"]);
     expect(screen.queryByRole("button", { name: "Group on or off" })).toBeNull();
 
     fireEvent.click(overflowButton());
-    // The overflow's order: the folded bar items (the palette's button first), then Undo, Redo, Fit, the extras.
+    // The overflow's order: the folded bar items, then Undo, Redo, Fit, the extras.
     expect(rowNames()).toEqual([
-      "Command palette",
       "Share",
       "Order by",
       "Blueprint",
@@ -104,7 +103,7 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
   it("at 1440 x 900 (a Scene alone is about 88 rem) the bar is the palette's button, Group, Order by, View and Share, with words", () => {
     renderAt(88);
     expect(barNames()).toEqual([
-      "Command palette",
+      "Search",
       "Blueprint",
       "Group on or off",
       "Grouping options",
@@ -135,7 +134,7 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
   // palette's button is on the bar (20 rem); Share (33), Order by (27.5) and Undo are rows.
   it("at 21.9 rem (a narrow pane) the command palette's button is on the bar, and Share and Order by are rows", () => {
     renderAt(21.9);
-    expect(barNames()).toEqual(["Command palette", "Group on or off", "Grouping options", "View", "More actions"]);
+    expect(barNames()).toEqual(["Search", "Group on or off", "Grouping options", "View", "More actions"]);
     fireEvent.click(overflowButton());
     expect(rowNames().slice(0, 2)).toEqual(["Share", "Order by"]);
   });
@@ -146,7 +145,7 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
   it("on a 375 px phone (27.35 rem at its 13 px root) the bar has the palette's button and Undo", () => {
     asPhone();
     renderAt((375 - 19.5) / 13);
-    expect(barNames()).toEqual(["Command palette", "Undo", "Group", "View", "More actions"]);
+    expect(barNames()).toEqual(["Search", "Undo", "Group", "View", "More actions"]);
     fireEvent.click(overflowButton());
     expect(rowNames().slice(0, 2)).toEqual(["Share", "Order by"]);
     expect(rowNames()).toContain("Frame selection or fit graph");
@@ -157,7 +156,7 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
   it("on a 390 px phone (28.5 rem at its 13 px root) the bar also has Order by, and the menu does not", () => {
     asPhone();
     renderAt((390 - 19.5) / 13);
-    expect(barNames()).toEqual(["Command palette", "Blueprint", "Undo", "Group", "Order by", "View", "More actions"]);
+    expect(barNames()).toEqual(["Search", "Blueprint", "Undo", "Group", "Order by", "View", "More actions"]);
     fireEvent.click(overflowButton());
     expect(rowNames()[0]).toBe("Share");
     expect(rowNames()).not.toContain("Order by");
@@ -166,7 +165,7 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
   // A 1024 px window with Panels docked: about 37.4 rem. Share, Order by and the palette's button are on the bar.
   it("in a 1024 px docked Scene (37.4 rem) has the palette's button, Group, Order by, View and Share", () => {
     renderAt(37.4);
-    expect(barNames()).toEqual(["Command palette", "Blueprint", "Group on or off", "Grouping options", "Order by", "View", "Share", "More actions"]);
+    expect(barNames()).toEqual(["Search", "Blueprint", "Group on or off", "Grouping options", "Order by", "View", "Share", "More actions"]);
   });
 
   it("folds Share into the overflow under 33 rem", () => {
@@ -203,9 +202,9 @@ describe("SceneToolbar fits the Scene, not the window (spec R3, R4)", () => {
   });
 
   describe("the overflow tour anchor (R35)", () => {
-    it("names the command palette and Share while both are folded", () => {
+    it("names Share and Blueprint while they are folded", () => {
       renderAt(17.25);
-      expect(overflowButton().getAttribute("data-tour-folded")).toBe("command-palette share blueprint-toggle");
+      expect(overflowButton().getAttribute("data-tour-folded")).toBe("share blueprint-toggle");
     });
 
     it("names only what is folded: Share at 21.9 (the palette is on the bar), nothing from 33", () => {

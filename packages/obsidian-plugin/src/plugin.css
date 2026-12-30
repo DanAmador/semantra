@@ -36,6 +36,10 @@
     position: relative;
     z-index: 100;
   }
+  /* What covers the graph says its name and leads back to it. */
+  .semantra-root:not(#\#) .dv-view[data-open-side] > .dv-edge-group [data-panel-cover-header] {
+    display: flex;
+  }
 }
 /* `:not(#\#)` below: the app's utility classes are built with it (postcss), and these rules have to outrank them. */
 /* The Inspector's value and its datatype: the badge drops below before the value breaks into single letters. */

@@ -34,7 +34,6 @@ describe("VITE_PRO=off (#182)", () => {
     vi.stubEnv("VITE_PRO", "off");
     const text = await overview();
     expect(text).toContain("Workspace");
-    expect(document.querySelector("[data-upgrade-gate]")).toBeNull();
     expect(screen.getByRole("button", { name: /^Save/ })).toBeTruthy();
     expect(text).not.toMatch(/\bPro\b/);
 
@@ -47,11 +46,8 @@ describe("VITE_PRO=off (#182)", () => {
     expect(groups.map((group) => group.id)).not.toContain("pro");
   });
 
-  it("brings today's behaviour back with it on", async () => {
+  it("lists the Pro pages with it on", async () => {
     vi.stubEnv("VITE_PRO", "on");
-    const text = await overview();
-    expect(document.querySelector('[data-upgrade-gate="savedWorkspaces"]')).toBeTruthy();
-    expect(text).toMatch(/\bPro\b/);
     const { accountMenuPages } = await import("@/features/account/accountMenuPages");
     expect(accountMenuPages().map((page) => page.label)).toContain("Account and billing");
   });

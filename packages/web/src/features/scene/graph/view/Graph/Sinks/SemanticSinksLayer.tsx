@@ -1,17 +1,14 @@
-import { useThree, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useMemo, useEffect, useRef, useState } from "react";
-import { AdditiveBlending, BackSide, SphereGeometry, Group, type Mesh, type Vector3Like } from "three";
+import type { Group, Vector3Like } from "three";
 import { useShallow } from "zustand/react/shallow";
 
+import { deriveSinkResultDisplay, sinkResultEntry, useSemanticQueryResultStore } from "@/entities/query/store/semanticQueryResultStore";
 import { useInteractionBinderFactory } from "@/features/interaction/hooks";
 import type { InteractionTarget } from "@/features/interaction/intents";
+import { useSinkSelectionStore } from "@/features/interaction/state/sinkSelectionStore";
 import type { SemanticShellFieldParams } from "@/features/scene/graph/simulation/domain/forceEngine/forceParams";
-import {
-  resolveSemanticSinkColor,
-  resolveSinkLabel,
-  resolveSinkSummary,
-  SEMANTIC_SINK_VENN_LAYER,
-} from "@/features/scene/graph/simulation/domain/semanticSinks";
+import { resolveSemanticSinkColor } from "@/features/scene/graph/simulation/domain/semanticSinks";
 import {
   planeNormalFromQuaternion,
   projectPointOntoPlane,
@@ -22,16 +19,14 @@ import {
   resolveSemanticShellSinkRadius,
   type SemanticShellSinkDescriptor,
 } from "@/features/scene/graph/simulation/forces/semanticShellFieldForce";
+import { SemanticSinkDisc } from "@/features/scene/graph/view/Graph/Sinks/SemanticSinkDisc";
 import { SemanticSinkLabel } from "@/features/scene/graph/view/Graph/Sinks/SemanticSinkLabel";
 import {
   clearSemanticSinkPreview,
   previewSemanticSink,
 } from "@/features/scene/graph/view/Graph/Sinks/sinkHoverPreview";
+import { sinkNames } from "@/shared/lib/sinkNames";
 import { useSimulationConfigStore } from "@/shared/store";
-
-const hitTargetGeometry = new SphereGeometry(80, 12, 8);
-const handleGeometry = new SphereGeometry(48, 20, 12);
-const shellGeometry = new SphereGeometry(1, 28, 14);
 
 const EMPTY_SINKS: SemanticShellSinkDescriptor<unknown>[] = [];
 const EMPTY_MAPPING: Record<string, unknown> = {};
@@ -65,55 +60,16 @@ const useSemanticSinkTarget = (sinkId: string, planeFrame: SinkPlaneFrame | null
     [sinkId, planeFrame],
   );
 
-
-const SemanticSinkShell = ({
-  radius,
-  color,
-  userData,
-}: {
-  radius: number;
-  color: number;
-  userData: Record<string, unknown>;
-}) => {
-  const vennMeshRef = useRef<Mesh | null>(null);
-
-  useEffect(() => {
-    if (!vennMeshRef.current) return;
-    vennMeshRef.current.layers.set(SEMANTIC_SINK_VENN_LAYER);
-  }, []);
-
-  if (radius <= 0) return null;
-
-  return (
-    <mesh raycast={() => null} ref={vennMeshRef} userData={userData} geometry={shellGeometry} scale={[radius, radius, radius]}>
-      <meshBasicMaterial side={BackSide} color={color} transparent opacity={0.1} blending={AdditiveBlending} depthWrite={false} />
-    </mesh>
-  );
+/** What the sink holds, in the few letters its name has room for, and whether that is nothing. */
+const useSinkHolding = (sinkId: string): { count: string; empty: boolean } => {
+  const holding = useSemanticQueryResultStore((state) => {
+    const display = deriveSinkResultDisplay(sinkResultEntry(state.entries, sinkId), null);
+    if (display?.kind === "scored" || display?.kind === "stale") return display.count;
+    return display?.kind === "waiting" ? "waiting" : null;
+  });
+  return { count: holding === null ? "" : String(holding), empty: typeof holding !== "number" || holding === 0 };
 };
 
-const SemanticSinkHitTarget = ({
-  handlers,
-}: {
-  handlers: Record<string, (e: ThreeEvent<PointerEvent>) => void>;
-}) => (
-  <mesh
-    {...handlers}
-    geometry={hitTargetGeometry}
-  >
-    <meshBasicMaterial transparent opacity={0.05} depthWrite={false} />
-  </mesh>
-);
-
-const SemanticSinkHandle = ({ color }: { color: number }) => (
-  <mesh raycast={() => null} geometry={handleGeometry}>
-    <meshStandardMaterial
-      color={color}
-      emissive={2}
-      transparent
-      opacity={0.92}
-    />
-  </mesh>
-);
 const getSinkTargetFromArgs = (args: unknown[] | undefined) =>
   (args?.[0] as InteractionTarget | null) ?? null;
 
@@ -121,12 +77,10 @@ const SINK_INTERACTION_CAPABILITIES = { dragPointerButtons: 1 };
 
 const SemanticSink = ({
   sink,
-  index,
   mapping,
   planeFrame,
 }: {
   sink: SemanticShellSinkDescriptor<unknown>;
-  index: number;
   mapping: SemanticSinkMapping;
   planeFrame: SinkPlaneFrame | null;
 }) => {
@@ -140,14 +94,24 @@ const SemanticSink = ({
   });
 
   const groupRef = useRef<Group | null>(null);
+  const [hot, setHot] = useState(false);
+  const selected = useSinkSelectionStore(({ selectedSink }) => selectedSink?.type === "semanticSink" && selectedSink.id === sink.id);
+  const { count, empty } = useSinkHolding(sink.id);
 
-  // Hovering the sink previews its query's result set (1:1 with its NamedQuery).
-  const hoverHandlers = useMemo(
+  // Hovering the sink's name previews its query's result set (1:1 with its NamedQuery).
+  const labelHandlers = useMemo(
     () => ({
-      onPointerOver: () => previewSemanticSink(sink.id),
-      onPointerOut: () => clearSemanticSinkPreview(sink.id),
+      ...handlers,
+      onPointerOver: () => {
+        setHot(true);
+        previewSemanticSink(sink.id);
+      },
+      onPointerOut: () => {
+        setHot(false);
+        clearSemanticSinkPreview(sink.id);
+      },
     }),
-    [sink.id],
+    [handlers, sink.id],
   );
 
   // Release the preview on unmount (deleted, force toggled off); ownership-checked.
@@ -189,47 +153,19 @@ const SemanticSink = ({
 
   const { radius } = resolveSemanticShellSinkRadius(sink, mapping);
   const sinkColor = resolveSemanticSinkColor(sink?.color);
-  const queryText = String(sink?.queryText ?? "").trim();
-  const labelText =
-    queryText.length > 0
-      ? resolveSinkSummary(sink, index)
-      : resolveSinkLabel(sink, index);
-
-  const vennUserData = useMemo(
-    () => ({
-      semanticSinkVenn: true,
-      semanticSinkId: target.id,
-      semanticSinkColor: sinkColor,
-    }),
-    [sinkColor, target.id],
-  );
+  const name = String(sink?.queryText ?? "").trim() || sinkNames().unnamed;
 
   if (!target.id) return null;
 
   return (
     <group ref={groupRef} position={[initialPos.x, initialPos.y, initialPos.z]}>
-      <SemanticSinkShell
-        radius={radius}
-        color={sinkColor}
-        userData={vennUserData}
-      />
-      <SemanticSinkHitTarget
-        handlers={
-          {
-            ...handlers,
-            ...hoverHandlers,
-          }
-        }
-      />
-      <SemanticSinkHandle color={sinkColor} />
-      <SemanticSinkLabel label={labelText} color={sinkColor} />
+      <SemanticSinkDisc radius={radius} color={sinkColor} hot={hot} selected={selected} empty={empty} />
+      <SemanticSinkLabel name={name} count={count} color={sinkColor} radius={radius} hot={hot} selected={selected} handlers={labelHandlers} />
     </group>
   );
 };
 
 export const SemanticSinksLayer = () => {
-  const camera = useThree((state) => state.camera);
-
   const enabled = useSimulationConfigStore(
     (state) => state.forceSpecs.find((s) => s.id === "semanticSinks")?.enabled === true,
   );
@@ -290,20 +226,15 @@ export const SemanticSinksLayer = () => {
     [mapping],
   );
 
-  useEffect(() => {
-    camera.layers.enable(SEMANTIC_SINK_VENN_LAYER);
-  }, [camera]);
-
   if (!enabled) return null;
   if (sinks.length === 0) return null;
 
   return (
     <>
-      {sinks.map((sink, index) => (
+      {sinks.map((sink) => (
         <SemanticSink
           key={sink.id}
           sink={sink}
-          index={index}
           mapping={resolvedMapping}
           planeFrame={planeFrame}
         />

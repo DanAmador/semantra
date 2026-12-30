@@ -1,15 +1,5 @@
-/** Power/streamline presentation dial: a single `power: boolean` gates two post-ranking reorderings over an already-ranked list, without ever re-ranking or reparsing. */
-import { boostEmptySceneSuggestions } from "./orderSuggestions";
-
+/** Power/streamline presentation dial: a single `power: boolean` gates one post-ranking reordering over an already-ranked list, without ever re-ranking or reparsing; the grammar starter rows are gated by it too (`assembleSuggestions.ts`). */
 import type { CommandCandidate } from "@/entities/query/command/text";
-
-/** Power OFF: demote the empty-scene "Advanced" divider as before. Power ON: skip the demotion, leaving candidates untouched. */
-export const applyPowerGatedEmptySceneBoost = (
-  candidates: CommandCandidate[],
-  sceneIsEmpty: boolean,
-  power: boolean
-): CommandCandidate[] =>
-  power ? candidates : boostEmptySceneSuggestions(candidates, sceneIsEmpty);
 
 // A `@handle` completion row resolves to source kind `byQueryResult`, produced only by `resolveRef` when parsing `@handle` references.
 const isHandleCandidate = (candidate: CommandCandidate): boolean =>

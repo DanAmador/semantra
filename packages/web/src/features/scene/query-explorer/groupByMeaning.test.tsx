@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { clusterNotes, cosine, EMBED_MODEL, encodeInt8, noteDigest, readVault, toCorpusEmbedding } from "@semantra/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { groupByMeaning, setNoteGroupCount } from "./groupByMeaning";
@@ -13,9 +14,11 @@ import { setStructuralEnabled } from "./structuralQueryControls";
 import { useSemanticQueryRuntime } from "./useSemanticQueryRuntime";
 
 import { useGraphStore } from "@/entities/brain/store";
+import { setLiveGrouping } from "@/entities/query/command/groupingCommands";
 import "@/entities/query/lib/connectors";
 import { getImportedDataset, useImportedDatasetStore } from "@/entities/query/lib/importedConnector/datasetStore";
 import { datasetMeaning } from "@/entities/query/lib/importedConnector/meaning";
+import { LIVE_GROUPING_ID } from "@/entities/query/model/groupingIds";
 import { noteGroupsQueryId, noteGroupSinks, type NoteGroupsQuery } from "@/entities/query/model/noteGroups";
 import { readDatasetAnchorSinkId } from "@/entities/query/model/semanticQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
@@ -24,6 +27,7 @@ import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore"
 import { hydrateWorkspace, serializeWorkspace } from "@/entities/workspace/workspaceDoc";
 import { __resetQueryHistoryForTest, redo, undo, useQueryHistoryStore } from "@/features/interaction/state/queryHistoryStore";
 import { importVaultBundle } from "@/features/obsidian-connector/obsidianDataset";
+import { useQuerySinkForces } from "@/features/scene/derivation/useQuerySinkForces";
 import {
   resolveSemanticShellRadiusMapping,
   resolveSemanticShellSinkRadius,
@@ -207,16 +211,79 @@ describe("Group by meaning", () => {
     expect(titleOf(sourceId, pulls().get(stray)![0]!)).toMatch(/^Clump 0/);
   });
 
-  it("keeps the groups of a second vault apart from the first", async () => {
+  it("makes way for the groups of a second vault: the Scene has one grouping", async () => {
     const first = await importVault("First Vault");
     const second = await importVault("Second Vault");
     const pulls = mountScene();
     await groupByMeaning(first, 3);
     await groupByMeaning(second, 5);
-    await waitFor(() =>
-      expect(pulls()).toEqual(new Map([...expectedPulls(first, 3), ...expectedPulls(second, 5)])),
-    );
-    expect([sinksOf(first).length, sinksOf(second).length]).toEqual([3, 5]);
+    await waitFor(() => expect(pulls()).toEqual(expectedPulls(second, 5)));
+    expect(groupQuery(first)?.enabled).toBe(false);
+  });
+
+  const folder = { keys: [{ kind: "folder" as const }] };
+  const isOn = (id: string) => queries().find((query) => query.id === id)?.enabled !== false;
+
+  it("takes the place of the ordinary Grouping, and gives it back, in one undo step each", async () => {
+    const sourceId = await importVault("Test Vault");
+    const id = noteGroupsQueryId(sourceId);
+    const byHand = { id: "sink:mine", handle: "mine", origin: "user" as const, enabled: true, action: "attract" as const, producer: { kind: "sink" as const, text: "mine", threshold01: 0, limit: 5, scope: "attached-scene" as const } };
+    useNamedQueryStore.getState().upsert(byHand);
+    setLiveGrouping(folder);
+    await settle();
+    const steps = () => useQueryHistoryStore.getState().past.length;
+    const start = steps();
+
+    await groupByMeaning(sourceId, 6);
+    await settle();
+    expect([isOn(id), isOn(LIVE_GROUPING_ID), steps()]).toEqual([true, false, start + 1]);
+    setLiveGrouping(folder);
+    await settle();
+    expect([isOn(id), isOn(LIVE_GROUPING_ID), steps()]).toEqual([false, true, start + 2]);
+    expect(sinksOf(sourceId).some(({ enabled }) => enabled)).toBe(false);
+    expect(isOn(byHand.id)).toBe(true);
+
+    await undo();
+    // Named by the grouping it took back, not by the seven queries that made way.
+    expect(toast.getHistory().at(-1)).toMatchObject({ title: "Undid: group by folder" });
+    expect([isOn(id), isOn(LIVE_GROUPING_ID)]).toEqual([true, false]);
+    expect(sinksOf(sourceId).every(({ enabled }) => enabled)).toBe(true);
+    await undo();
+    expect(groupQuery(sourceId)).toBeUndefined();
+    expect(isOn(LIVE_GROUPING_ID)).toBe(true);
+    await redo();
+    expect([isOn(id), isOn(LIVE_GROUPING_ID), sinksOf(sourceId).length]).toEqual([true, false, 6]);
+  });
+
+  it("takes its sinks off the Scene while it is off, and leaves one placed by hand", async () => {
+    const sourceId = await importVault("Test Vault");
+    await groupByMeaning(sourceId, 6);
+    renderHook(() => useQuerySinkForces());
+    const drawn = () => useSimulationConfigStore.getState().getForceSpecById("semanticSinks")?.params?.sinks as unknown[] | undefined;
+    await waitFor(() => expect(drawn()).toHaveLength(6));
+    act(() => void setLiveGrouping(folder));
+    await waitFor(() => expect(drawn()).toEqual([]));
+  });
+
+  it("switched back on from its row, takes the ordinary Grouping's place; switched off, brings nothing back", async () => {
+    const sourceId = await importVault("Test Vault");
+    const id = noteGroupsQueryId(sourceId);
+    await groupByMeaning(sourceId, 6);
+    setLiveGrouping(folder);
+    await setStructuralEnabled(id, true);
+    expect([isOn(id), isOn(LIVE_GROUPING_ID)]).toEqual([true, false]);
+    await setStructuralEnabled(id, false);
+    expect([isOn(id), isOn(LIVE_GROUPING_ID)]).toEqual([false, false]);
+  });
+
+  it("wins over an ordinary Grouping in a Workspace saved with both on", async () => {
+    const sourceId = await importVault("Test Vault");
+    await groupByMeaning(sourceId, 6);
+    setLiveGrouping(folder);
+    const both = queries().map((query) => ({ ...query, enabled: true }));
+    useNamedQueryStore.getState().setAll(both);
+    expect([isOn(noteGroupsQueryId(sourceId)), isOn(LIVE_GROUPING_ID)]).toEqual([true, false]);
+    expect(sinksOf(sourceId).every(({ enabled }) => enabled)).toBe(true);
   });
 
   it("keeps a sink's place and colour when the same number is asked again", async () => {
@@ -285,13 +352,96 @@ describe("Group by meaning", () => {
     await waitFor(() => expect(pulls()).toEqual(expectedPulls(sourceId, 3)));
   });
 
-  it("says why and makes no sink when the notes have no meaning stored", async () => {
-    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-    const sourceId = await importVault("Test Vault", false);
+  const vectorsOf = (sourceId: string) => datasetMeaning(getImportedDataset(sourceId)!)!.vectors as Map<string, Float32Array>;
+  /** A central note that is no longer among the notes: its group gets another one, so another sink. */
+  const dropCentralNote = (sourceId: string, index: number) => {
+    const sink = sinksOf(sourceId)[index]!;
+    vectorsOf(sourceId).delete(anchorOf(sink));
+    return sink;
+  };
+  const radiusOfSinks = resolveSemanticShellSinkRadius({ shell: { radius01: 0.08 } }, resolveSemanticShellRadiusMapping(undefined)).radius;
+
+  it("gives back the groups it had, not only the sinks, when a central note changed in between", async () => {
+    const sourceId = await importVault("Test Vault");
     await groupByMeaning(sourceId, 6);
-    expect(sinksOf(sourceId)).toEqual([]);
+    await settle();
+    const byId = () => new Map(sinksOf(sourceId).map((sink) => [sink.id, sink]));
+    const now = () => ({ groups: groupQuery(sourceId)!.producer.groups, sinks: byId() });
+    const before = now();
+    setLiveGrouping(folder);
+    await settle();
+    dropCentralNote(sourceId, 0);
+    await groupByMeaning(sourceId, 6);
+    await settle();
+    const after = now();
+    expect(after.groups).not.toEqual(before.groups);
+
+    await undo();
+    await undo();
+    expect(now()).toEqual(before);
+    await redo();
+    await redo();
+    expect(now()).toEqual(after);
+  });
+
+  it("gives a new sink the place of the one it replaces, or one clear of what stands there, and moves no other", async () => {
+    const sourceId = await importVault("Test Vault");
+    await groupByMeaning(sourceId, 6);
+    const gone = dropCentralNote(sourceId, 0);
+    const clump = gone.label!.slice(0, "Clump 0".length);
+    const staying = () => sinksOf(sourceId).filter(({ label }) => !label!.startsWith(clump));
+    const made = () => sinksOf(sourceId).find(({ label }) => label!.startsWith(clump))!;
+    const others = staying();
+    await groupByMeaning(sourceId, 6);
+    expect(made().id).not.toBe(gone.id);
+    expect(made().params?.position).toEqual(gone.params?.position);
+    expect(staying()).toEqual(others);
+
+    // Deleted by hand, and another dragged over where it was: grouped again, it has to go beside.
+    const { x, y, z } = made().params!.position!;
+    useNamedQueryStore.getState().removeByHandle(made().handle);
+    const at = { x: x + radiusOfSinks / 2, y, z };
+    useNamedQueryStore.getState().updateParams(others[0]!.id, { position: at });
+    await groupByMeaning(sourceId, 6);
+    expect(sinksOf(sourceId)).toHaveLength(6);
+    expect(staying()[0]!.params?.position).toEqual(at);
+    const place = made().params!.position!;
+    for (const { params } of staying()) {
+      const other = params!.position!;
+      expect(Math.hypot(place.x - other.x, place.y - other.y, place.z - other.z)).toBeGreaterThan(2 * radiusOfSinks);
+    }
+  });
+
+  it("offers no switch on a sink of its own while it is off, so none pulls notes out of the folders", async () => {
+    const sourceId = await importVault("Test Vault");
+    await groupByMeaning(sourceId, 6);
+    const { result } = renderHook(() => useQueryRegistry());
+    const row = () => result.current.find(({ id }) => id === sinksOf(sourceId)[0]!.id)!;
+    expect(row()).toMatchObject({ enabled: true, canToggleEnabled: true });
+    act(() => void setLiveGrouping(folder));
+    expect(row()).toMatchObject({ enabled: false, canToggleEnabled: false });
+  });
+
+  it("leaves the folders on when there is no meaning to group by, asked for or switched on again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const sourceId = await importVault("Test Vault");
+    setLiveGrouping(folder);
+    const vectors = vectorsOf(sourceId);
+    const kept = [...vectors];
+    vectors.clear();
+    await expect(groupByMeaning(sourceId, 6)).rejects.toThrow(/no meaning stored yet/);
+    expect([groupQuery(sourceId), isOn(LIVE_GROUPING_ID)]).toEqual([undefined, true]);
+
+    for (const [id, vector] of kept) vectors.set(id, vector);
+    await groupByMeaning(sourceId, 6);
+    setLiveGrouping(folder);
+    await setNoteGroupCount(groupQuery(sourceId)!, 3);
+    vectors.clear();
+    await expect(groupByMeaning(sourceId, 4)).rejects.toThrow(/no meaning stored yet/);
+    await setStructuralEnabled(noteGroupsQueryId(sourceId), true);
+    expect([isOn(noteGroupsQueryId(sourceId)), isOn(LIVE_GROUPING_ID)]).toEqual([false, true]);
+    expect(groupQuery(sourceId)!.producer.count).toBe(3);
     expect(useNamedQueryStore.getState().status[groupQuery(sourceId)!.handle]?.error).toMatch(/no meaning stored yet/);
-    quiet.mockRestore();
   });
 
   it("goes when every sink is cleared", async () => {

@@ -29,3 +29,7 @@ export const hasSinksForCount = (query: NoteGroupsQuery, queries: readonly Named
   const sinks = noteGroupSinks(queries, query.id);
   return sinks.length > 0 && sinks.every((sink) => readDatasetAnchorSinkId(sink.id)?.groupCount === query.producer.count);
 };
+
+/** Whether both have the same number, notes and centers: a sink pulls by the groups its query holds. */
+export const sameNoteGroups = (a: NoteGroupsProducer, b: NoteGroupsProducer): boolean =>
+  a.count === b.count && JSON.stringify(a.groups) === JSON.stringify(b.groups);

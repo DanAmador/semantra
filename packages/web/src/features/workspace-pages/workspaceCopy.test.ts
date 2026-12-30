@@ -32,8 +32,4 @@ describe("WORKSPACE_COPY words (#221)", () => {
   it("the empty page does not speak of a Workspace it cannot show", () => {
     expect(WORKSPACE_COPY.empty.body).not.toMatch(/Workspace/);
   });
-
-  it("the kept note names only what Pro adds, not keeping copies of files", () => {
-    expect(WORKSPACE_COPY.kept.body).not.toMatch(/copies of your files/);
-  });
 });

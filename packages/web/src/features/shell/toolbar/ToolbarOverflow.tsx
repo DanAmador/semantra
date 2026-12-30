@@ -84,9 +84,9 @@ export const ToolbarOverflow = ({
       <PopoverContent
         align="end"
         sideOffset={8}
-        collisionPadding={12}
+        collisionPadding={8}
         aria-label="More actions"
-        className="max-h-[var(--radix-popover-content-available-height)] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto border-white/15 bg-slate-900/95 p-1.5 text-slate-100 backdrop-blur-sm"
+        className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto border-white/15 bg-slate-900/95 p-1.5 text-slate-100 backdrop-blur-sm"
       >
         <div className="flex flex-col gap-0.5">
           {items.map((id) => (

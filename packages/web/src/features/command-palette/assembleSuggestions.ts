@@ -13,9 +13,8 @@ import {
   GRAMMAR_TEMPLATES,
   noMatchFallback,
 } from "./paletteTemplates";
-import { applyHandleFirstTiebreak, applyPowerGatedEmptySceneBoost } from "./powerDial";
+import { applyHandleFirstTiebreak } from "./powerDial";
 import { committedSubjectKindTerm, predicateAffinityTerms } from "./predicateAffinity";
-import { recentRows } from "./recentNodes";
 import { sceneNodeRows } from "./sceneNodeRows";
 import { tripleSlotSuggestions } from "./tripleSlotSuggestions";
 import { type useConnectorBindings } from "./useConnectorBindings";
@@ -39,7 +38,6 @@ interface AssembleSuggestionsInput {
    * means "not back yet", not "came back empty". Suppresses the teaching-row substitution
    * for the duration; see the fallback gate below. */
   entitySearchPending: boolean;
-  sceneIsEmpty: boolean;
   power: boolean;
   remoteProposal: ReturnType<typeof useRemoteQueryProposal>;
   tripleSlot: ReturnType<typeof tripleSlotAtCaret> | null;
@@ -71,8 +69,8 @@ interface AssembleSuggestionsInput {
   entityDescriptions: ReadonlyMap<string, string>;
   /** #80: whether the Scene shows a node, so the scene-node rows leave out one it hides. Absent means every node is shown. */
   isNodeActive?: (id: string) => boolean;
-  /** Recent node ids, newest first (#151), listed on the empty query. */
-  recentIds?: readonly string[];
+  /** What the empty query lists first: the open note and the recent ones (`startRows.ts`). */
+  startRows?: CommandCandidate[];
 }
 
 /** The palette's suggestion-assembly pipeline as a pure function of its inputs: empty-query branch -> bare-`path` branch -> triple-slot branch -> parse+rank+tiebreak+path-disambiguate -> lead row (the resolved proposal, or the same row synthesised from a committed `Label (Id)` ref while that resolve is still out). No refs, no state writes, and no reactive-store reads: everything the ranking needs (including the scene's kinds, as `queryContext.knownKinds`) arrives through the parameter list, so `CommandPalette`'s memo dep list is the whole truth about when this has to re-run. */
@@ -83,7 +81,6 @@ export const assembleSuggestions = ({
   entitySuggestions,
   entitySearchError,
   entitySearchPending,
-  sceneIsEmpty,
   power,
   remoteProposal,
   tripleSlot,
@@ -98,25 +95,18 @@ export const assembleSuggestions = ({
   lookupHostSourceId,
   entityDescriptions,
   isNodeActive,
-  recentIds = [],
+  startRows = [],
 }: AssembleSuggestionsInput): CommandCandidate[] => {
   if (query.trim().length === 0) {
-    // PG1: goal verbs (find, path) lead, then highlight/traversal templates, then
-    // descriptor rows: the order a first-timer sees before the empty-scene
-    // Structural/Traversal boost and the power-gated `@handle`-first tiebreak apply.
+    // The grammar's starters are for a person who turned Query syntax on; the plain actions
+    // (`actionRows.ts`) follow for everyone.
+    // PG1: goal verbs (find, path) lead, then highlight/traversal templates, then descriptor rows.
     // #76: there is no `seed` row any more. It did what `find` does under a second name,
     // and a first-timer read the two as the same verb; typing `seed …` from muscle memory
     // still works (`entitySearchTerm.ts` strips it).
     return [
-      ...recentRows(recentIds, queryContext.entities ?? [], isNodeActive ?? (() => true)),
-      ...applyHandleFirstTiebreak(
-        applyPowerGatedEmptySceneBoost(
-          [...GRAMMAR_TEMPLATES, ...DESCRIPTOR_TEMPLATES],
-          sceneIsEmpty,
-          power
-        ),
-        power
-      ),
+      ...startRows,
+      ...(power ? [...GRAMMAR_TEMPLATES, ...DESCRIPTOR_TEMPLATES] : []),
     ];
   }
   // Typing the bare `path` verb surfaces the piecewise builder as the top pick
@@ -184,8 +174,9 @@ export const assembleSuggestions = ({
     const pathTerms = parsePathTerms(query);
     listBody = pathTerms ? [pathDisambiguateCandidate(pathTerms), ...result] : result;
     // #80: a plain name also finds the nodes the Scene already holds, ahead of the attached
-    // source's own search (which may be another source entirely). Not under a command or a path.
-    if (!pathTerms && !hasLeadingCommandVerb(query, base)) {
+    // source's own search (which may be another source entirely). Not under a command, nor a path
+    // asked for by its verb: "Trip to Lisbon" is a name as much as it is two ends.
+    if (!(pathTerms && /^path\b/i.test(query.trim())) && !hasLeadingCommandVerb(query, base)) {
       listBody = [...sceneNodeRows(query, queryContext.entities ?? [], isNodeActive), ...listBody];
     }
   }
@@ -232,7 +223,7 @@ export const assembleSuggestions = ({
     // `searchFailed`: the examples are still worth offering during an outage, but the
     // "No matches for …" note is not — it asserts a result for a search that never
     // finished, right under the banner saying so.
-    listBody = noMatchFallback(query, queryContext, { searchFailed: entitySearchError });
+    listBody = noMatchFallback(query, queryContext, { searchFailed: entitySearchError, examples: power });
   }
   // A phrase that COMPILES leads the list; everything below is refinement, so the described thing belongs at the top where Enter already points.
   if (remoteProposal.status === "ready") {

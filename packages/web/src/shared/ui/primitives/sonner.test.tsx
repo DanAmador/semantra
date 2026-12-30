@@ -50,7 +50,7 @@ describe("Toaster (#110 M6)", () => {
   });
 
   it("sits on the toast layer, above a dialog (#245)", async () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
+     
     const config = require("../../../../tailwind.config.cjs");
     const layers = config.semantraLayers as Record<string, number>;
     expect(Object.keys(layers)).toEqual(["content", "chrome", "panel", "modal", "popover", "toast"]);

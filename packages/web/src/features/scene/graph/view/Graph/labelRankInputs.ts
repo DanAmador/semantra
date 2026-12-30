@@ -17,7 +17,7 @@ import type { Query } from "@/entities/query/model/unifiedQuery";
 import { graphFactsFor } from "@/features/graph-facts/graphFacts";
 import { ROLE_FACT, ROLES, type Role } from "@/features/graph-facts/role";
 import { resolveProducerTargets } from "@/features/scene/derivation/resolveProducerTargets";
-import { getTransientQueries, SYSTEM_FOLD_HUB_LABEL_QUERY_ID } from "@/features/scene/derivation/systemQueries";
+import { getTransientQueries, SYSTEM_FOLD_HUB_LABEL_QUERY_ID, SYSTEM_HOST_LINKS_LABEL_QUERY_ID } from "@/features/scene/derivation/systemQueries";
 import { getCurrentTreeFrameLayout } from "@/features/scene/graph/simulation/hooks/collectForceFrameInputs";
 import {
   currentArrangeLayout,
@@ -29,6 +29,7 @@ import {
   type HierarchyLinkInput,
 } from "@/features/scene/graph/simulation/lib/hierarchy/deriveHierarchy";
 import type { TreeFrameLayout } from "@/features/scene/graph/simulation/lib/hierarchy/treeFrameLayout";
+import { useHostShownStore } from "@/shared/store/hostShownStore";
 import type { GraphProjection } from "@/shared/types/graphData";
 
 type SceneProjection = GraphProjection<BrainNodeAttributes, BrainLinkAttributes>;
@@ -51,11 +52,15 @@ type SceneProjection = GraphProjection<BrainNodeAttributes, BrainLinkAttributes>
  */
 export const MAX_PINNED_PER_SOURCE = 12;
 
+/** In the plugin's pane, one note and its links up to this many notes in all names every one. */
+const NAME_ALL_UP_TO = 15;
+
 export const pinnedLabelNodeIds = (brain: GraphologyBrain, queries: readonly NamedQuery[]): Set<string> => {
   const pinned = new Set<string>();
   const pin = (query: Query) => {
     const targets = resolveProducerTargets(brain, query);
-    if (!targets || targets.nodes.size > MAX_PINNED_PER_SOURCE) return;
+    const most = query.id === SYSTEM_HOST_LINKS_LABEL_QUERY_ID ? NAME_ALL_UP_TO - 1 : MAX_PINNED_PER_SOURCE;
+    if (!targets || targets.nodes.size > most) return;
     for (const id of targets.nodes) pinned.add(id);
   };
   for (const { query, binding } of getTransientQueries(brain)) {
@@ -88,9 +93,11 @@ export const nodeDegree = (brain: GraphologyBrain, nodeId: string): number => {
 /**
  * A node's role as a level, Hub 5 down to Unlinked 1 (semantra/obsidian-demo/149), read from the
  * Graph facts, which work roles out once per topology version. Null for a node with no role and
- * for a folded Group's hub: its label names the Group, so no zoom holds it back.
+ * for a folded Group's hub: its label names the Group, so no zoom holds it back. Null for
+ * every node beside one note and its links in the plugin's pane: the most linked are named at any zoom.
  */
 export const nodeRoleLevel = (brain: GraphologyBrain, nodeId: string): number | null => {
+  if (useHostShownStore.getState().subject !== null) return null;
   if (brain.graph.hasNode(nodeId) && typeof brain.graph.getNodeAttribute(nodeId, "foldMemberCount") === "number") return null;
   const index = ROLES.indexOf(graphFactsFor(brain).valuesOf(ROLE_FACT.name).get(nodeId) as Role);
   return index < 0 ? null : ROLES.length - index;

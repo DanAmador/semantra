@@ -87,11 +87,11 @@ export const SlotShell = ({
   children: ReactNode;
   loading?: boolean;
 }) => (
-  <div className="flex items-center gap-2 border-b border-slate-900/60 px-3 py-3">
-    <Search className="h-4 w-4 shrink-0 text-slate-500" />
+  <div className="flex items-center gap-2 border-b border-border px-3 py-3">
+    <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
     {children}
     {loading && (
-      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-slate-500" />
+      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
     )}
   </div>
 );
@@ -108,8 +108,8 @@ export const KeywordChip = ({
     className={cn(
       "rounded border px-1.5 py-0.5 font-mono text-[9px] uppercase",
       tone === "violet"
-        ? "border-violet-500/30 bg-violet-950/30 text-violet-300"
-        : "border-amber-500/30 bg-amber-950/30 text-amber-300"
+        ? "border-primary/40 bg-primary/10 text-foreground"
+        : "border-border bg-muted text-foreground"
     )}
   >
     {label}
@@ -132,7 +132,7 @@ export const LockedChip = ({
     type="button"
     onClick={onClick}
     title={title}
-    className="group inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-950/40 px-2 py-1 font-mono text-xs text-emerald-200 transition hover:border-emerald-400/60"
+    className="group inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 font-mono text-xs text-foreground transition hover:border-primary"
   >
     {icon}
     {label}
@@ -141,7 +141,7 @@ export const LockedChip = ({
 );
 
 export const slotInputClass =
-  "min-w-[120px] flex-1 bg-transparent font-mono text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none";
+  "min-w-[120px] flex-1 bg-transparent font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none";
 
 /** One candidate row in a slot's suggestion list. */
 export const CandidateRow = ({
@@ -170,8 +170,8 @@ export const CandidateRow = ({
     className={cn(
       "flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm",
       selected
-        ? "border-emerald-500/30 bg-emerald-500/10 text-slate-100"
-        : "border-transparent text-slate-400"
+        ? "border-primary/40 bg-primary/10 text-foreground"
+        : "border-transparent text-muted-foreground"
     )}
   >
     {icon && <span className="shrink-0">{icon}</span>}
@@ -180,12 +180,12 @@ export const CandidateRow = ({
       // Capped so a long description can never squeeze the entity's label
       // out of the row (it was collapsing titles to "S…" or nothing).
       // #76: a description is prose (sans); the trailing id below stays mono.
-      <span className="min-w-0 max-w-[55%] truncate text-[11px] text-slate-400">
+      <span className="min-w-0 max-w-[55%] truncate text-[11px] text-muted-foreground">
         {detail}
       </span>
     )}
     {trailing && (
-      <span className="shrink-0 font-mono text-[9px] text-slate-600">{trailing}</span>
+      <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{trailing}</span>
     )}
   </CommandItem>
 );
@@ -218,12 +218,12 @@ export const useListNav = (count: number, onCommit: (index: number) => void) => 
 export const SlotFooter = ({ right }: { right: ReactNode }) => {
   const keys = !useIsPhone();
   return (
-    <div className={cn("flex items-center border-t border-slate-800/80 bg-slate-950/90 px-4 py-2.5 text-xs", keys ? "justify-between" : "justify-end")}>
+    <div className={cn("flex items-center border-t border-border bg-popover px-4 py-2.5 text-xs", keys ? "justify-between" : "justify-end")}>
       {keys && (
-        <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400">
-          <kbd className="rounded border border-slate-800 bg-slate-900 px-1 py-0.5 text-slate-400">↑↓</kbd> Navigate
-          <kbd className="ml-1.5 rounded border border-slate-800 bg-slate-900 px-1 py-0.5 text-slate-400">↵</kbd> Select
-          <kbd className="ml-1.5 rounded border border-slate-800 bg-slate-900 px-1 py-0.5 text-slate-400">⌫</kbd> Back
+        <div className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
+          <kbd className="rounded border border-border bg-muted px-1 py-0.5 text-muted-foreground">↑↓</kbd> Navigate
+          <kbd className="ml-1.5 rounded border border-border bg-muted px-1 py-0.5 text-muted-foreground">↵</kbd> Select
+          <kbd className="ml-1.5 rounded border border-border bg-muted px-1 py-0.5 text-muted-foreground">⌫</kbd> Back
         </div>
       )}
       {right}

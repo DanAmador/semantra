@@ -15,24 +15,20 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shar
 
 
 
+const PLAIN_TOKEN = "bg-muted text-foreground ring-1 ring-inset ring-border";
 const TOKEN_STYLE: Record<ComposerTokenType, string> = {
-  action: "bg-violet-500/25 text-violet-100 ring-1 ring-inset ring-violet-400/40",
-  source: "bg-sky-500/25 text-sky-100 ring-1 ring-inset ring-sky-400/40",
-  effector: "bg-emerald-500/25 text-emerald-100 ring-1 ring-inset ring-emerald-400/40",
-  edge: "bg-emerald-500/25 text-emerald-100 ring-1 ring-inset ring-emerald-400/40",
-  "set-op": "bg-amber-400/30 text-amber-50 ring-1 ring-inset ring-amber-300/60",
-  text: "bg-slate-600/30 text-slate-200 ring-1 ring-inset ring-slate-500/40",
-  // Triple grammar (opt-in): property reads distinctly from source (rose, not
-  // sky); an open `?` slot is a dashed outline, not a fill.
-  property: "bg-rose-500/25 text-rose-100 ring-1 ring-inset ring-rose-400/40",
-  open: "bg-transparent text-slate-400 border border-dashed border-slate-500/50",
+  action: "bg-primary/15 text-foreground ring-1 ring-inset ring-primary/40",
+  source: PLAIN_TOKEN,
+  effector: PLAIN_TOKEN,
+  edge: PLAIN_TOKEN,
+  "set-op": "bg-accent text-accent-foreground ring-1 ring-inset ring-border",
+  text: PLAIN_TOKEN,
+  property: PLAIN_TOKEN,
+  // An open `?` slot is a dashed outline, not a fill.
+  open: "bg-transparent text-muted-foreground border border-dashed border-border",
 };
 
-const GROUP_STYLE = [
-  "bg-violet-300/[0.06] ring-violet-400/25",
-  "bg-sky-300/[0.06] ring-sky-400/25",
-  "bg-emerald-300/[0.06] ring-emerald-400/25",
-];
+const GROUP_STYLE = "bg-foreground/5 ring-border";
 
 const SET_OP_LEGEND = [
   { glyph: "¬", label: "not", note: "exclude" },
@@ -135,8 +131,6 @@ export interface QueryInputProps {
   ghost?: string;
   /** Hand the text to the query planner; with it, an Ask button sits at the input's end. */
   onAsk?: () => void;
-  /** Signal focus ring for the empty Scene's card; the pop-up palette keeps its default look. */
-  focusTone?: "default" | "signal";
 }
 
 export const QueryInput = ({
@@ -147,17 +141,15 @@ export const QueryInput = ({
   selectorOnly = false,
   ghost,
   onAsk,
-  focusTone = "default",
 }: QueryInputProps) => {
   const renderNode = (node: RenderNode): ReactNode => {
     if (node.kind === "group") {
-      const tone = GROUP_STYLE[node.depth % GROUP_STYLE.length];
       return (
         <span
           key={`grp-${node.range[0]}`}
           className={cn(
             "rounded-[4px] ring-1 ring-inset [box-decoration-break:clone]",
-            tone
+            GROUP_STYLE
           )}
         >
           {node.children.map(renderNode)}
@@ -167,7 +159,7 @@ export const QueryInput = ({
     if (node.kind === "pill") {
       if (node.token.category === "text" && isParenSource(node.token.source)) {
         return (
-          <span key={`paren-${node.range[0]}`} className="text-violet-300/70">
+          <span key={`paren-${node.range[0]}`} className="text-muted-foreground">
             {node.token.source}
           </span>
         );
@@ -214,7 +206,7 @@ export const QueryInput = ({
               <TooltipTrigger asChild>
                 {pillContent}
               </TooltipTrigger>
-              <TooltipContent className="bg-slate-900 border border-slate-800 text-xs px-2 py-1.5 rounded text-slate-200 max-w-xs shadow-md">
+              <TooltipContent className="max-w-xs text-xs">
                 {desc}
               </TooltipContent>
             </Tooltip>
@@ -229,22 +221,9 @@ export const QueryInput = ({
 
   return (
     <div
-      data-focus-tone={focusTone}
       className={cn(
-        "rounded-xl border transition-colors",
-        focusTone === "signal"
-          ? cn(
-              "bg-background/60",
-              state.focused
-                ? "border-ring ring-2 ring-ring/20"
-                : "border-border"
-            )
-          : cn(
-              "bg-slate-900/60",
-              state.focused
-                ? "border-violet-500/60 shadow-[0_0_0_1px_rgba(139,92,246,0.25)]"
-                : "border-slate-800"
-            )
+        "rounded-xl border bg-background/60 transition-colors",
+        state.focused ? "border-ring ring-2 ring-ring/20" : "border-border"
       )}
     >
       <div
@@ -255,34 +234,24 @@ export const QueryInput = ({
         }}
         className="flex items-start gap-1.5 px-2.5 py-2 max-sm:min-h-[40px] max-sm:py-[10px]"
       >
-        <Search
-          className={cn(
-            "mt-1 h-3.5 w-3.5 shrink-0 transition-colors",
-            focusTone === "signal"
-              ? "text-muted-foreground"
-              : state.focused
-                ? "text-violet-300"
-                : "text-slate-500"
-          )}
-        />
+        <Search className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <div className="relative min-w-0 flex-1">
           <div
             aria-hidden
             className={cn(
-              "pointer-events-none absolute inset-0 overflow-hidden",
-              focusTone === "signal" ? "text-foreground" : "text-slate-200",
+              "pointer-events-none absolute inset-0 overflow-hidden text-foreground",
               FLOW
             )}
           >
             {state.value === "" ? (
-              <span className={focusTone === "signal" ? "text-muted-foreground" : "text-slate-600"}>
+              <span className="text-muted-foreground">
                 {placeholder ??
                   "Build a query: type or pick parts (kind:Person, +1 neighbor, not (selected))"}
               </span>
             ) : (
               state.renderTree.map(renderNode)
             )}
-            {ghost && <span className={focusTone === "signal" ? "text-muted-foreground" : "text-slate-600"}>{ghost}</span>}
+            {ghost && <span className="text-muted-foreground">{ghost}</span>}
             {"\u200B"}
           </div>
           <textarea
@@ -297,8 +266,7 @@ export const QueryInput = ({
             onFocus={() => state.setFocused(true)}
             onBlur={() => state.setFocused(false)}
             className={cn(
-              "relative block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-transparent focus:outline-none focus:ring-0",
-              focusTone === "signal" ? "caret-foreground" : "caret-violet-300",
+              "relative block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-transparent focus:outline-none focus:ring-0 caret-foreground",
               FLOW
             )}
           />
@@ -311,7 +279,7 @@ export const QueryInput = ({
               state.run();
             }}
             className={cn(
-              "mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-violet-500/60 bg-violet-500/15 px-2 py-0.5 text-[10px] font-medium text-violet-200 transition hover:bg-violet-500/25",
+              "mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-foreground transition hover:bg-primary/20",
               PHONE_HIT_AREA
             )}
           >
@@ -322,7 +290,7 @@ export const QueryInput = ({
           !selectorOnly &&
           state.slots.hasAction === false &&
           state.value.trim() !== "" && (
-            <span className="mt-1 shrink-0 text-[9px] text-slate-600">
+            <span className="mt-1 shrink-0 text-[9px] text-muted-foreground">
               add an action to run
             </span>
           )
@@ -340,7 +308,7 @@ export const QueryInput = ({
                     onAsk();
                   }}
                   className={cn(
-                    "mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-sky-500/50 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-200 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-transparent disabled:text-slate-500",
+                    "mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-foreground transition hover:bg-primary/20 disabled:cursor-not-allowed disabled:border-border disabled:bg-transparent disabled:text-muted-foreground",
                     PHONE_HIT_AREA
                   )}
                 >
@@ -357,18 +325,18 @@ export const QueryInput = ({
       </div>
 
       {state.hasSetAlgebra && state.value.trim() !== "" && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-white/5 px-2.5 py-1 text-[9px] text-slate-500">
-          <span className="uppercase tracking-wide text-slate-600">scope</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-border px-2.5 py-1 text-[9px] text-muted-foreground">
+          <span className="uppercase tracking-wide text-muted-foreground">scope</span>
           {SET_OP_LEGEND.map((op) => (
             <span key={op.label} className="inline-flex items-center gap-1">
-              <span className="font-mono text-amber-300/90">{op.glyph}</span>
-              <span className="text-amber-200/80">{op.label}</span>
-              <span className="text-slate-600">{op.note}</span>
+              <span className="font-mono text-foreground">{op.glyph}</span>
+              <span className="text-foreground">{op.label}</span>
+              <span className="text-muted-foreground">{op.note}</span>
             </span>
           ))}
           <span className="inline-flex items-center gap-1">
-            <span className="font-mono text-violet-300/80">( )</span>
-            <span className="text-slate-600">group</span>
+            <span className="font-mono text-foreground">( )</span>
+            <span className="text-muted-foreground">group</span>
           </span>
         </div>
       )}

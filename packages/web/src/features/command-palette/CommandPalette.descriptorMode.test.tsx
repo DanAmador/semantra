@@ -7,6 +7,7 @@ import { useCommandPaletteStore } from "./commandPaletteStore";
 
 import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store/graphStore";
+import { useViewportControlsStore } from "@/shared/store/viewportControlsStore";
 import { installCommandPaletteDom } from "@/shared/test/commandPaletteDom";
 
 installCommandPaletteDom();
@@ -19,12 +20,14 @@ describe("CommandPalette descriptor mode entry (UX5-M1)", () => {
   });
 
   afterEach(() => {
+    useViewportControlsStore.getState().setPower(false);
     cleanup();
     useCommandPaletteStore.getState().close();
     vi.restoreAllMocks();
   });
 
   const renderPalette = () => {
+    useViewportControlsStore.getState().setPower(true);
     let query = "";
     const setQuery = vi.fn((next: string) => {
       query = next;

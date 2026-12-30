@@ -11,6 +11,8 @@ import {
   SYSTEM_FOLD_HUB_LABEL_QUERY_ID,
   SYSTEM_HOVER_LABEL_QUERY_ID,
   SYSTEM_HOST_ACTIVE_NOTE_QUERY_ID,
+  SYSTEM_HOST_LINKS_LABEL_QUERY_ID,
+  SYSTEM_HOST_SUBJECT_QUERY_ID,
   SYSTEM_HOVER_QUERY_ID,
   SYSTEM_NEW_RESULT_QUERY_ID,
   SYSTEM_PREVIEW_QUERY_ID,
@@ -28,6 +30,7 @@ import {
 import { browserHost } from "@/shared/host/browserHost";
 import { setHost } from "@/shared/host/currentHost";
 import { useHostActiveNoteStore } from "@/shared/store/hostActiveNoteStore";
+import { useHostShownStore } from "@/shared/store/hostShownStore";
 import { useLabelStore } from "@/shared/store/labelStore";
 
 const brain = createGraphologyBrain();
@@ -47,6 +50,22 @@ describe("transient system-query registry", () => {
 
   it("returns no entries while every source store is empty", () => {
     expect(getTransientQueries(brain)).toEqual([]);
+  });
+
+  it("rings the one note the plugin's pane shows, and asks for its links' names while labels are on", () => {
+    const vault = createGraphologyBrain();
+    for (const id of ["lisbon", "kyoto"]) vault.mutate.addNode(id, { id, label: id, type: "Note", active: true });
+    const ids = () => getTransientQueries(vault).map((entry) => entry.query.id);
+    useHostShownStore.setState({ nodeIds: ["lisbon"], subject: "lisbon" });
+    expect(ids()).toEqual(["system:host-shown-label", SYSTEM_HOST_SUBJECT_QUERY_ID, SYSTEM_HOST_LINKS_LABEL_QUERY_ID]);
+    expect(getTransientQueries(vault)[2].query.producer).toMatchObject({ source: { ids: ["kyoto"] } });
+    const entries = getTransientQueries(vault);
+    const painted = evaluateTraversal(vault, entries.map((entry) => entry.binding), entries.map((entry) => entry.query));
+    expect([...painted.pathStopNodeIds]).toEqual(["lisbon"]);
+    expect(painted.pathEdgeKeys.size).toBe(0);
+    useLabelStore.getState().setShowLabels(false);
+    expect(ids()).toEqual(["system:host-shown-label", SYSTEM_HOST_SUBJECT_QUERY_ID]);
+    useHostShownStore.setState({ nodeIds: [], subject: null });
   });
 
   it("returns the hover STYLE and hover LABEL entries on hover, style first", () => {

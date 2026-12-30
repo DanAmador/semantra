@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 
-import { portalContainer } from "@/shared/host/appScope";
+import { appScopeRoots, portalContainer } from "@/shared/host/appScope";
 
 /**
  * Where Radix portals mount: inside a Panel, that Panel's own document body, so a popped-out Panel's
@@ -24,4 +24,15 @@ export const usePortalContainer = (): HTMLElement | null => {
   // different document, so its own body still wins.
   if (panel && scoped && panel.ownerDocument === scoped.ownerDocument) return scoped;
   return panel ?? scoped ?? null;
+};
+
+/**
+ * What an open menu keeps inside: the host's pane (Obsidian), not its whole window, so a menu in a narrow
+ * side pane never spills over the note beside it. Undefined in a browser tab and in a popped-out Panel,
+ * where the window is the edge.
+ */
+export const useMenuBoundary = (): Element | undefined => {
+  const container = usePortalContainer();
+  const pane = appScopeRoots()[0];
+  return pane && container?.ownerDocument === pane.ownerDocument ? pane : undefined;
 };

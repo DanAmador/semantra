@@ -132,7 +132,7 @@ export const LIBRARY_COPY = {
 
   metaOfficial: "Official. Made and kept up by Semantra.",
   metaPrivate: "Private. It is here because it was made available here.",
-  metaPro: "A Pro connector. Included in Pro, along with saved Workspaces.",
+  metaPro: "A Pro connector. Included in Pro.",
   metaMine: "One of your mappings. Kept in this browser.",
 
   /** An entry's own drop zone: it reads the files with that entry, whatever else fits. */
@@ -202,7 +202,7 @@ export const LIBRARY_COPY = {
   /** A Pro connector without Pro: what it is stays visible, using it does not. */
   proTitle: "{name} is a Pro connector",
   proSays:
-    "Pro includes every Pro connector, and keeps your Workspaces so they open on any device. Nothing is sold one by one.",
+    "Pro includes every Pro connector. Nothing is sold one by one.",
 } as const satisfies Record<string, string | PluralMessage>;
 
 /**

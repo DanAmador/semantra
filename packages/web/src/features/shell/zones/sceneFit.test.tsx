@@ -17,7 +17,8 @@ describe("fitForWidth", () => {
       stepTitle: false,
       shareWord: false,
       labels: false,
-      paletteOnBar: false,
+      chipRow: false,
+      noteChipRow: false,
       chipInDock: false,
       hint: false,
       cornerPreset: false,
@@ -32,7 +33,6 @@ describe("fitForWidth", () => {
   it("is the spec's table, to the number and in its order (R2)", () => {
     expect(Object.entries(FIT_FROM_REM)).toEqual([
       ["splitGroup", 18],
-      ["paletteOnBar", 20],
       ["undoOnBar", 25],
       ["orderOnBar", 27.5],
       ["shareOnBar", 33],
@@ -40,6 +40,8 @@ describe("fitForWidth", () => {
       ["stepTitle", 37],
       ["shareWord", 48.5],
       ["labels", 80],
+      ["chipRow", 24.75],
+      ["noteChipRow", 33],
       ["chipInDock", 48],
       ["hint", 48],
       ["cornerPreset", 20],
@@ -53,7 +55,6 @@ describe("fitForWidth", () => {
   it("keeps the palette's button and Undo on a 375 px and a 390 px phone", () => {
     for (const rem of [355.5 / 13, 370.5 / 13]) {
       expect(fitForWidth(rem), `at ${rem} rem`).toMatchObject({
-        paletteOnBar: true,
         undoOnBar: true,
         shareOnBar: false,
         name: false,
@@ -67,7 +68,6 @@ describe("fitForWidth", () => {
   // Order by on the bar, the name on the strip.
   it("keeps a 1024 px docked Scene's top row with the palette's button, Order by, Share and the name", () => {
     expect(fitForWidth(37.4)).toMatchObject({
-      paletteOnBar: true,
       undoOnBar: true,
       orderOnBar: true,
       shareOnBar: true,
@@ -105,10 +105,9 @@ describe("fitForSize (scene-ux §2.1)", () => {
   it("folds the name and the docked chip in that order", () => {
     // A 21.9 rem top row (a 374 px Scene at a 16 px root, such as a narrow desktop pane; a phone has a 13 px
     // root, see above) keeps the palette's button; Share is in the overflow there.
-    expect(fitForSize(21.9, 50)).toMatchObject({ paletteOnBar: true, shareOnBar: false, name: false });
+    expect(fitForSize(21.9, 50)).toMatchObject({ shareOnBar: false, name: false });
     expect(fitForSize(47.9, 50)).toMatchObject({ chipInDock: false, hint: false });
     expect(fitForSize(48, 50)).toMatchObject({ chipInDock: true, hint: true });
-    expect(FIT_FROM_REM.paletteOnBar).toBeLessThan(FIT_FROM_REM.shareOnBar);
     expect(FIT_FROM_REM.shareOnBar).toBeLessThan(FIT_FROM_REM.name);
   });
 

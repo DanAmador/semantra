@@ -154,11 +154,11 @@ describe("WorkspaceOverview (#204)", () => {
     expect(document.title).toBe("Workspace · Semantra");
   });
 
-  it("shows the Upgrade prompt once, not Save, on the free plan", () => {
+  it("offers Save on the free plan, with no word of Pro", () => {
     vi.stubEnv("VITE_PLAN", "");
     renderPage();
-    expect(screen.queryByRole("button", { name: "Save Workspace" })).toBeNull();
-    expect(document.querySelectorAll("[data-upgrade-gate]")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Save Workspace" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/\bPro\b/);
   });
 
   // Same Save as the Workspace menu's: signed out it is the dialog that offers Sign in.
@@ -561,7 +561,7 @@ describe("WorkspaceOverview (#204)", () => {
     renderPage();
     const note = screen.getByRole("region", { name: "Kept in this browser, until you reload" });
     expect(note.textContent).toContain(
-      "Nothing here is saved. Reload the tab and the files you dropped are gone, with their Datasets. Only the bundled sample comes back on its own. With Pro, a saved Workspace opens on any device.",
+      "Nothing here is saved. Reload the tab and the files you dropped are gone, with their Datasets. Only the bundled sample comes back on its own. Save it to open it on any device.",
     );
     expect(within(note).queryAllByRole("link")).toHaveLength(0);
   });

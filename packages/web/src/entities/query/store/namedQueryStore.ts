@@ -18,6 +18,7 @@ import {
   type NamedQueryStatusPatch,
 } from "@/entities/query/model/namedQuery";
 import { noteGroupSinks } from "@/entities/query/model/noteGroups";
+import { withOneGrouping } from "@/entities/query/model/oneGrouping";
 import { useQueryRunStore } from "@/entities/query/store/queryRunStore";
 
 interface NamedQueryStoreState {
@@ -190,7 +191,7 @@ const insertQuery = (queries: NamedQuery[], query: NamedQuery): NamedQuery[] => 
  */
 const writeQuery = (queries: NamedQuery[], incoming: NamedQuery): NamedQuery[] => {
   const { query, copy } = freezeLiveReferences(queries, incoming, newGroupingId);
-  return insertQuery(copy ? insertQuery(queries, copy) : queries, query);
+  return withOneGrouping(queries, insertQuery(copy ? insertQuery(queries, copy) : queries, query));
 };
 
 /**
@@ -298,12 +299,13 @@ export const useNamedQueryStore = create<NamedQueryStoreState>((set, get) => ({
     // Saved stamps are kept; a Grouping saved without one is stamped in list order, above them.
     queries.forEach(noteGroupingSeq);
     return set({
-      queries: queries.map((q) => {
+      // A Workspace saved while both kinds of grouping could be on loads with one.
+      queries: withOneGrouping([], queries.map((q) => {
         const normalized = { ...q, handle: normalizeHandle(q.handle) };
         return normalized.producer.kind === "grouping" && normalized.producer.enabledSeq === undefined
           ? stampGrouping(normalized, ++lastGroupingEnableSeq)
           : normalized;
-      }),
+      })),
     });
   },
   clear: () => {
@@ -328,7 +330,7 @@ export const useNamedQueryStore = create<NamedQueryStoreState>((set, get) => ({
         if (status) syncRemoteQueryResult(query, status);
       }
 
-      return { queries: next };
+      return { queries: enabled ? withOneGrouping(state.queries, next) : next };
     }),
   setAction: (id, action) =>
     set((state) => {

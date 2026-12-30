@@ -21,6 +21,7 @@ import { useSelectionStore } from "@/features/interaction/state/selectionStore";
 import { EMPTY_FOLD_PLAN, type FoldPlan } from "@/features/scene/derivation/fold/foldPlan";
 import { publishFoldPlan } from "@/features/scene/derivation/fold/foldPlanStore";
 import type { TreeFrameLayout } from "@/features/scene/graph/simulation/lib/hierarchy/treeFrameLayout";
+import { useHostShownStore } from "@/shared/store/hostShownStore";
 import { useLabelStore } from "@/shared/store/labelStore";
 import type { GraphProjection } from "@/shared/types/graphData";
 
@@ -111,6 +112,20 @@ describe("pinnedLabelNodeIds", () => {
     // Two hubs ask for labels, well under the pin limit, and neither is pinned; the hover still is.
     expect(sorted(pinnedLabelNodeIds(brain, []))).toEqual(["x"]);
     publishFoldPlan(brain, EMPTY_FOLD_PLAN);
+  });
+
+  it("pins the names of one note's links while the pane shows 15 notes or fewer, and ranks them above that", () => {
+    const pinnedWith = (links: number) => {
+      const brain = createGraphologyBrain();
+      const ids = Array.from({ length: links }, (_, i) => `link${i}`);
+      for (const id of ["subject", ...ids]) brain.mutate.addNode(id, { id, label: id, type: "Note", active: true });
+      useHostShownStore.setState({ nodeIds: ["subject"], subject: "subject" });
+      const pinned = pinnedLabelNodeIds(brain, []);
+      useHostShownStore.setState({ nodeIds: [], subject: null });
+      return pinned.size;
+    };
+    expect(pinnedWith(14)).toBe(15);
+    expect(pinnedWith(15)).toBe(1);
   });
 
   it("never pins what a content query labels", () => {

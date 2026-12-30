@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDockStore } from "./dockStore";
 import {
+  backToGraph,
   closePanelById,
   isPanelOpenNow,
   isPanelSheetUp,
@@ -13,6 +14,7 @@ import {
 import { usePhoneSheetStore } from "./phone/phoneSheetStore";
 
 import { useDevModeStore } from "@/shared/config/devMode";
+import * as host from "@/shared/host/currentHost";
 
 /** Just enough of DockviewApi for the seam. */
 const fakeApi = ({ thin = false }: { thin?: boolean } = {}) => {
@@ -223,5 +225,25 @@ describe("panelCommands", () => {
     openPanel("graph-changes");
     expect(useDockStore.getState().pending).toEqual(["graph-changes"]);
     expect(isPanelOpenNow("physics")).toBe(false);
+  });
+});
+
+describe("backToGraph: a Panel that covers a narrow pane folds away", () => {
+  const dock = (width: number, collapsed: boolean) => {
+    vi.spyOn(host, "getHost").mockReturnValue({ ...host.getHost(), preferredLayout: "thin" });
+    const collapse = vi.fn();
+    useDockStore.setState({ api: { width, getEdgeGroup: () => ({ id: "thin-side", width: 280, isCollapsed: () => collapsed, collapse }) } as never });
+    return collapse;
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it("only while one is open, and only where it covers the graph", () => {
+    const narrow = dock(0, false);
+    expect(backToGraph()).toBe(true);
+    expect(narrow).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+    expect((dock(35, true), backToGraph())).toBe(false);
+    vi.restoreAllMocks();
+    expect((dock(1000, false), backToGraph())).toBe(false);
   });
 });

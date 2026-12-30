@@ -1,7 +1,7 @@
 import { AlertTriangle, Play } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { getChipStyles } from "./commandChips";
+import { CHIP_CLASS } from "./commandChips";
 
 import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
 import type { QueryProposal, RemoteOperation } from "@/entities/query/model/remoteQuery";
@@ -9,29 +9,29 @@ import { cn } from "@/shared/lib/utils";
 import { Badge, Button } from "@/shared/ui";
 
 /** Chips here are the palette's chips, same vocabulary and sizing as a row's. */
-const cnChip = (kind: string) => `shrink-0 px-1.5 py-0.5 ${getChipStyles(kind)}`;
+const CARD_CHIP = `shrink-0 px-1.5 py-0.5 ${CHIP_CLASS}`;
 
 /** A resolved term shown with its id, the only place a user can confirm e.g. "Berlin" bound to `Q64` (the city) not `Q183` (the country) before it runs. */
 const ResolvedChip = ({ label, id }: { label: string; id?: string }) => (
-  <Badge variant="outline" className={cnChip("query")}>
+  <Badge variant="outline" className={CARD_CHIP}>
     {label}
-    {id ? <span className="ml-1.5 text-emerald-500/70">{id}</span> : null}
+    {id ? <span className="ml-1.5 opacity-70">{id}</span> : null}
   </Badge>
 );
 
 /** A term the connector could not resolve. Blocks Run. */
 const UnresolvedChip = ({ role, text }: { role: string; text: string }) => (
-  <Badge variant="outline" className={cnChip("effector")}>
+  <Badge variant="outline" className={CARD_CHIP}>
     <AlertTriangle size={9} className="mr-1" />
     {text}
-    <span className="ml-1.5 text-amber-500/70">{role}?</span>
+    <span className="ml-1.5 opacity-70">{role}?</span>
   </Badge>
 );
 
 /** A bound, non-interactive value (a depth, a limit), quiet, not a reference. Plain words in
  * the UI sans font (#76); the canonical text below is the one monospace receipt. */
 const Meta = ({ children }: { children: ReactNode }) => (
-  <span className="self-center text-[11px] tabular-nums text-slate-500">{children}</span>
+  <span className="self-center text-[11px] tabular-nums text-muted-foreground">{children}</span>
 );
 
 /** How far a lookup reaches, in words (#76: no "hop" jargon). */
@@ -63,7 +63,7 @@ const operationChips = (operation: RemoteOperation): ReactNode => {
             <ResolvedChip key={`t:${entity.id}`} label={entity.label} id={entity.id} />
           ))}
           {operation.semantic?.intent ? (
-            <Badge variant="outline" className={cnChip("effector")}>
+            <Badge variant="outline" className={CARD_CHIP}>
               intent: {operation.semantic.intent}
             </Badge>
           ) : null}
@@ -140,12 +140,12 @@ export const RemoteQueryProposalCard = ({
       className={cn(
         "w-full rounded-lg border px-3 py-2.5 transition-all duration-150",
         selected
-          ? "border-violet-500/30 bg-violet-500/10 shadow-[inset_0_1px_0_0_rgba(139,92,246,0.1)]"
+          ? "border-primary/40 bg-primary/10"
           : "border-transparent"
       )}
     >
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-sm text-slate-100">
+        <span className="min-w-0 flex-1 truncate text-sm text-foreground">
           {proposal.explanation}
         </span>
         <Button
@@ -164,10 +164,10 @@ export const RemoteQueryProposalCard = ({
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <Badge variant="outline" className={cnChip("source")}>
+        <Badge variant="outline" className={CARD_CHIP}>
           {proposal.plan.sourceName}
         </Badge>
-        <Badge variant="outline" className={cnChip("action")}>
+        <Badge variant="outline" className={CARD_CHIP}>
           {proposal.plan.operation.kind}
         </Badge>
         {operationChips(proposal.plan.operation)}
@@ -177,12 +177,12 @@ export const RemoteQueryProposalCard = ({
       </div>
 
       {/* Canonical text is the durable artifact (same string Scene Queries will print), shown quietly as a receipt, matching the rows' hint treatment. */}
-      <p className="mt-2 truncate font-mono text-[10px] text-slate-500">
+      <p className="mt-2 truncate font-mono text-[10px] text-muted-foreground">
         {proposal.canonicalText}
       </p>
 
       {proposal.warnings.map((warning) => (
-        <p key={warning} className="mt-1 text-[11px] text-amber-400/80">
+        <p key={warning} className="mt-1 text-[11px] text-foreground">
           {warning}
         </p>
       ))}

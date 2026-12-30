@@ -44,7 +44,7 @@ export const PanelRow = ({
         title={description}
         onClick={onToggle}
         className={cn(
-          "flex w-full touch-manipulation items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent",
+          "flex w-full touch-manipulation items-center justify-start gap-2 rounded-md px-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent",
           DENSITY[density],
           checked ? "text-foreground" : "text-muted-foreground",
         )}

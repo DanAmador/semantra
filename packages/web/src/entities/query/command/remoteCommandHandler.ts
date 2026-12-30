@@ -8,6 +8,7 @@ import { runNamedQuery } from "@/entities/query/lib/runNamedQuery";
 import { userQueryLabelsDefault, type NamedQuery } from "@/entities/query/model/namedQuery";
 import type { QueryProposal } from "@/entities/query/model/remoteQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { writeAs } from "@/features/interaction/state/recordingFence";
 import { fetchedPathQuery } from "@/features/scene/derivation/fetchedPath";
 
 const hash = (input: string): string => {
@@ -24,7 +25,7 @@ const hash = (input: string): string => {
 export const remoteQueryIdFor = (proposal: QueryProposal): string =>
   `remote:${proposal.plan.sourceId}:${hash(proposal.canonicalText)}`;
 
-export const handleRemoteCommand = async (command: RemoteCommand, _context: QueryCommandContext = {}): Promise<void> => {
+export const handleRemoteCommand = async (command: RemoteCommand, context: QueryCommandContext = {}): Promise<void> => {
   const { proposal } = command;
   if (proposal.unresolved.length > 0) throw new Error("Remote query has unresolved terms.");
   const id = remoteQueryIdFor(proposal);
@@ -42,7 +43,7 @@ export const handleRemoteCommand = async (command: RemoteCommand, _context: Quer
     producer,
     ...(labelsEnabled === undefined ? {} : { labelsEnabled }),
   };
-  store.upsert(query);
+  writeAs(context.automatic)(() => store.upsert(query));
   if (command.rerun) evictRemoteQueryCache(proposal.plan);
   const run = await runNamedQuery(query, { brain: useGraphStore.getState().brain, sourceId: proposal.plan.sourceId });
   if (proposal.plan.operation.kind === "path") await holdFetchedRoute(id, run.payload);

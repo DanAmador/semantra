@@ -1,4 +1,4 @@
-import { ROUTES } from "@/shared/config/routes";
+import { absoluteAppUrl, ROUTES } from "@/shared/config/routes";
 
 /**
  * Where a sign-in returns to (#218): the Scene the visitor had open, or the page that sent them.
@@ -80,5 +80,28 @@ export const takeReturnPath = (): string | null => {
     return path;
   } catch {
     return null;
+  }
+};
+
+/**
+ * A sign-in in a tab of its own, for a page whose graph must stay open (Ask). The provider's round
+ * trip drops the address, so the tab keeps in its session storage that it has nowhere to go back to.
+ */
+const OWN_TAB_KEY = "semantra.signIn.ownTab";
+const OWN_TAB_PARAM = "tab";
+
+export const signInTabUrl = (): string => `${absoluteAppUrl(ROUTES.login)}?${OWN_TAB_PARAM}=ask`;
+
+/**
+ * Is this tab one opened only to sign in? `fresh` on a visit that is no provider's return: it goes by
+ * its own address, and a mark left by an abandoned attempt is dropped.
+ */
+export const isSignInTab = (search: string, fresh: boolean): boolean => {
+  try {
+    if (new URLSearchParams(search).has(OWN_TAB_PARAM)) sessionStorage.setItem(OWN_TAB_KEY, "1");
+    else if (fresh) sessionStorage.removeItem(OWN_TAB_KEY);
+    return sessionStorage.getItem(OWN_TAB_KEY) !== null;
+  } catch {
+    return false;
   }
 };

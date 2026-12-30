@@ -16,9 +16,10 @@ import { similarMode } from "@/shared/host/similarAccess";
  */
 
 const ID = "semantra-similar";
-/** A message that something waits for Similar (`noteGroupsDoor.ts`): a no takes it away too. */
-export const SIMILAR_WAITS_ID = "semantra-similar-waits";
 const COPY = {
+  // "Group by meaning" was asked for before Similar was ready (`noteGroupsDoor.ts`).
+  waiting: "Reading your notes. Groups appear when it is done.",
+  cancel: "Cancel",
   starting: "Similar is starting.",
   ready: "Similar is ready.",
   reading: (done: number, total: number) => `Similar is reading your notes · ${done} of ${total}`,
@@ -91,10 +92,44 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
   let reading = false;
   // The whole percent last shown: a pass over thousands of cached notes is not thousands of toast writes.
   let shownPercent = -1;
+  // What the notice says is going on, and what cancels the grouping that waits for it, if one does.
+  let stage: { text: string; detail: string } | null = null;
+  let cancelWaiting: (() => void) | null = null;
+  // Told when Similar gives up: a failure, a no, or the view closing.
+  const endListeners = new Set<() => void>();
   // Work that is going on, heard by whoever keeps a marker for the vault's index (ticket 031).
   const workListeners = new Set<() => void>();
   const worked = () => {
     for (const listener of [...workListeners]) listener();
+  };
+
+  /** What goes on, on the one notice. While a grouping waits for it, it says that first, with a way out. */
+  const show = (text: string, detail = text) => {
+    stage = { text, detail };
+    const cancel = cancelWaiting;
+    // Both fields always: the toast keeps from its last write what a new one leaves out.
+    if (cancel) {
+      const onClick = (event: { preventDefault: () => void }) => {
+        // The notice stays: the notes are still being read.
+        event.preventDefault();
+        cancel();
+      };
+      toasts.loading(COPY.waiting, { id: ID, description: detail || undefined, action: { label: COPY.cancel, onClick } });
+    }
+    else toasts.loading(text, { id: ID, description: undefined, action: undefined });
+  };
+  const hide = () => {
+    stage = null;
+    cancelWaiting = null;
+    toasts.dismiss(ID);
+  };
+  const say = (kind: "success" | "error", text: string, options: { duration: number; closeButton?: boolean }) => {
+    stage = null;
+    cancelWaiting = null;
+    toasts[kind](text, { id: ID, description: undefined, action: undefined, ...options });
+  };
+  const ended = () => {
+    for (const listener of [...endListeners]) listener();
   };
 
   /** The person said no to Similar: nothing is shown, and nothing that follows is worded as a failure. */
@@ -102,8 +137,8 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
     phase = "declined";
     reading = false;
     shownPercent = -1;
-    toasts.dismiss(SIMILAR_WAITS_ID);
-    toasts.dismiss(ID);
+    hide();
+    ended();
   };
 
   const fail = (error: unknown) => {
@@ -113,10 +148,13 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
     shownPercent = -1;
     lastFailure = messageOf(error);
     console.warn("Semantra: Similar could not start.", error);
-    toasts.error(`${sentence(lastFailure)} ${COPY.details}`, { id: ID, duration: Infinity, closeButton: true });
+    say("error", `${sentence(lastFailure)} ${COPY.details}`, { duration: Infinity, closeButton: true });
+    ended();
   };
 
   return {
+    /** The model is loaded and answers: using it starts and downloads nothing. */
+    isUp: () => phase === "ok",
     /** A task is about to run: the first of a start (or of a try after a failure) shows "starting". */
     begin(): void {
       if (phase === "starting" || phase === "ok") return;
@@ -127,7 +165,7 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
       largest = 0;
       fetchedPercent = -1;
       // Not before the person has said yes: the question, or the answer "no", is all there is to see.
-      if (similarMode() === "on") toasts.loading(COPY.starting, { id: ID });
+      if (similarMode() === "on") show(COPY.starting);
     },
     /**
      * The host is fetching Similar's own files (the public edition, ticket 037): its size and a whole
@@ -140,7 +178,7 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
       if (whole <= fetchedPercent) return;
       fetchedPercent = whole;
       downloaded = true;
-      toasts.loading(COPY.fetching(megabytes(total), whole), { id: ID });
+      show(COPY.fetching(megabytes(total), whole));
     },
     /** What the Worker said of the model load: logged, and shown while the start is on. */
     progress(progress: EmbedProgress): void {
@@ -158,15 +196,17 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
         if (phase !== "starting") return;
         downloaded = true;
         percent = Math.max(percent, Math.min(99, Math.floor((progress.loaded / progress.total) * 100)));
-        toasts.loading(COPY.downloading(megabytes(largest), percent), { id: ID });
+        show(COPY.downloading(megabytes(largest), percent));
       }
     },
     /** A task answered: the model is loaded. "Ready" only when this start had to download it. */
     succeeded(): void {
       if (phase !== "starting") return;
       phase = "ok";
-      if (downloaded) toasts.success(COPY.ready, { id: ID, duration: READY_MS });
-      else toasts.dismiss(ID);
+      // A grouping waits for the notes, not for the model.
+      if (cancelWaiting) show(COPY.starting, "");
+      else if (downloaded) say("success", COPY.ready, { duration: READY_MS });
+      else hide();
     },
     /** A task failed while the start was on: said once per start, however many tasks waited on it. */
     failed(error: unknown): void {
@@ -188,7 +228,7 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
       if (reading && whole === shownPercent && done !== 0 && done < total) return;
       reading = true;
       shownPercent = whole;
-      toasts.loading(COPY.reading(done, total), { id: ID });
+      show(COPY.reading(done, total), `${done} of ${total}`);
     },
     /**
      * The vault's meaning is published: the pass shown by {@link reading} is over. `missing` notes with
@@ -200,17 +240,19 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
       shownPercent = -1;
       if (missing > 0) {
         console.warn(`Semantra: Similar is ready for the vault, but ${missing} of its notes have no vector.`);
-        toasts.success(COPY.partial(missing), { id: ID, duration: READY_MS * 2 });
+        say("success", COPY.partial(missing), { duration: READY_MS * 2 });
         return;
       }
-      toasts.success(COPY.ready, { id: ID, duration: READY_MS });
+      // The groups say it.
+      if (cancelWaiting) hide();
+      else say("success", COPY.ready, { duration: READY_MS });
     },
     /** The pass ended with nothing to publish: its progress goes. */
     readingStopped(): void {
       if (!reading) return;
       reading = false;
       shownPercent = -1;
-      toasts.dismiss(ID);
+      hide();
     },
     /**
      * A pass over the vault's notes failed, whatever phase the model's start is in (the model loaded, so
@@ -223,7 +265,8 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
       shownPercent = -1;
       const message = messageOf(reason).replace(/[.!?\s]+$/, "");
       console.warn("Semantra: Similar stopped reading the vault's notes.", reason);
-      toasts.error(COPY.readingFailed(message), { id: ID, duration: Infinity, closeButton: true });
+      say("error", COPY.readingFailed(message), { duration: Infinity, closeButton: true });
+      ended();
     },
     /**
      * Another writer is embedding this vault (its marker is fresh, ticket 031), `done` of `total` texts in: this pass
@@ -233,7 +276,7 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
       if (phase === "failed" || phase === "declined") return;
       reading = true;
       shownPercent = -1;
-      toasts.loading(who.startsWith("cli") ? COPY.elsewhereCli(done, total) : COPY.elsewhereOther(done, total), { id: ID });
+      show(who.startsWith("cli") ? COPY.elsewhereCli(done, total) : COPY.elsewhereOther(done, total));
     },
     /**
      * Embedding work went on: a passage embedded, a download step of the model or of the public edition's files. A host
@@ -243,13 +286,31 @@ export const createEmbedNotice = (shown: ToastApi = toast) => {
       workListeners.add(listener);
       return () => workListeners.delete(listener);
     },
+    /**
+     * "Group by meaning" waits for the notes to be read, or (with `null`) no longer does: the notice says so in
+     * place and offers `cancel`. Not before the person has said yes to Similar, whose question is all there is to see.
+     */
+    waitForGroups(cancel: (() => void) | null): void {
+      if (cancel === cancelWaiting) return;
+      cancelWaiting = cancel;
+      // Nothing goes on any more: the wait was all that kept the notice up.
+      if (stage && (cancel || reading || phase === "starting")) show(stage.text, stage.detail);
+      else if (!cancel) hide();
+      else if (similarMode() === "on") show(COPY.starting, "");
+    },
+    /** Hears when Similar gives up: a failure (worded here already), a no, or the view closing. Returns how to stop. */
+    onEnd(listener: () => void): () => void {
+      endListeners.add(listener);
+      return () => endListeners.delete(listener);
+    },
     /** The host stopped Similar (the view closed): no notice outlives it, and none is made for it. */
     reset(): void {
-      if (phase === "idle" && !reading) return;
+      if (phase === "idle" && !reading && !cancelWaiting) return;
       phase = "idle";
       reading = false;
       shownPercent = -1;
-      toasts.dismiss(ID);
+      hide();
+      ended();
     },
   };
 };

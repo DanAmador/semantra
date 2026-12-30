@@ -30,6 +30,8 @@ export interface LabelPlacementInput {
   stayPut: boolean;
   /** A pinned label placed before the other pinned ones (the selection's). */
   first: boolean;
+  /** The furthest (CSS px) this pinned label may slide: past it, it would name another dot, so it is left out. */
+  reach?: number;
 }
 
 export interface LabelPlacement {
@@ -38,7 +40,7 @@ export interface LabelPlacement {
   dy: number;
   /** The way it slid, for the next frame (`Nudge.way`). */
   way: number;
-  /** A budget label a pinned one covers: not drawn this frame. */
+  /** A budget label a pinned one covers, or a pinned one with no room within its reach: not drawn this frame. */
   hidden: boolean;
 }
 
@@ -81,6 +83,10 @@ export const placeLabels = (
     if (!item.stayPut) {
       nudgeLabelBox(box, width, height, taken, scratchNudge, lastWays.get(item.id) ?? 0);
       ({ dx, dy, way } = scratchNudge);
+    }
+    if (item.reach !== undefined && Math.hypot(dx, dy) > item.reach) {
+      out.set(item.id, { dx: 0, dy: 0, way: 0, hidden: true });
+      continue;
     }
     const placed = { x0: box.x0 + dx, x1: box.x1 + dx, y0: box.y0 + dy, y1: box.y1 + dy };
     taken.push(placed);

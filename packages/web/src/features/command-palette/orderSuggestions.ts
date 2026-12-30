@@ -55,18 +55,3 @@ export const orderSuggestions = (
   const guesses = base.filter((c) => !actsUnpicked(c));
   return [...sure, ...entitySuggestions, ...guesses];
 };
-
-/** A grammar-token row (bare atom like `kind:`, `[]`, `-->`, `+N neighbor`) lives in the `Traversal` group and sinks under an "Advanced" divider until the scene has a query. */
-export const isAdvancedGrammarSuggestion = (c: CommandCandidate): boolean =>
-  c.group === "Traversal";
-
-/** Empty-scene context boost: verb rows (find, path) lead, grammar-token rows sink under "Advanced". Non-empty scenes pass through untouched; input-driven candidates never reach this path. */
-export const boostEmptySceneSuggestions = (
-  candidates: CommandCandidate[],
-  sceneIsEmpty: boolean
-): CommandCandidate[] => {
-  if (!sceneIsEmpty) return candidates;
-  const primary = candidates.filter((c) => !isAdvancedGrammarSuggestion(c));
-  const advanced = candidates.filter((c) => isAdvancedGrammarSuggestion(c));
-  return [...primary, ...advanced];
-};

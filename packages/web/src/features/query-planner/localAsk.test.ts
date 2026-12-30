@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const loadEmbedRunner = vi.fn();
+vi.mock("@/entities/query/lib/importedConnector/loadEmbedRunner", () => ({ loadEmbedRunner: () => loadEmbedRunner() }));
 
 import type { PlanCompileContext } from "./compilePlan";
 import { kindByWords, planLocally, type Embed } from "./localAsk";
@@ -69,6 +72,26 @@ describe("planLocally", () => {
       });
     });
   }
+
+  it("reads a name of several words as that name, not as its words", async () => {
+    const many = [
+      ...nodes,
+      { id: "n:rate", label: "Learning Rate", type: "Note", properties: {} },
+      { id: "n:ml", label: "Machine Learning", type: "Note", properties: {} },
+      { id: "n:stats", label: "Statistics", type: "Note", properties: {} },
+    ];
+    const [command] = commandsOf(await planLocally("How is Machine Learning connected to Statistics?", { ...context, nodes: many }, { embed: null }))!;
+    const text = JSON.stringify(command);
+    expect(text).toContain("n:ml");
+    expect(text).toContain("n:stats");
+    expect(text).not.toContain("n:rate");
+    expect(text.indexOf("n:ml")).toBeLessThan(text.indexOf("n:stats"));
+  });
+
+  it("never starts the Similar model for a question", async () => {
+    expect(commandsOf(await planLocally("what is around Ada", context))).toHaveLength(1);
+    expect(loadEmbedRunner).not.toHaveBeenCalled();
+  });
 
   it("falls back to word rules when the embedder fails", async () => {
     const broken: Embed = async () => {

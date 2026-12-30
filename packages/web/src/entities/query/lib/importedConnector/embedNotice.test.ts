@@ -385,3 +385,53 @@ describe("another writer is indexing the vault (ticket 031)", () => {
     expect(worked).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("a grouping by meaning waits for the notes", () => {
+  const WAITING = "Reading your notes. Groups appear when it is done.";
+  beforeEach(() => {
+    vi.spyOn(console, "debug").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("says so on the same notice, with the count and a Cancel that leaves the reading on", () => {
+    const { toast, notice } = setup();
+    notice.reading(3, 10);
+    const cancel = vi.fn(() => notice.waitForGroups(null));
+    notice.waitForGroups(cancel);
+    notice.reading(5, 10);
+    const [message, options] = toast.loading.mock.lastCall!;
+    expect(message).toBe(WAITING);
+    expect(options).toMatchObject({ id: ID, description: "5 of 10", action: { label: "Cancel" } });
+
+    const event = { preventDefault: vi.fn() };
+    options.action.onClick(event);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(event.preventDefault).toHaveBeenCalledOnce();
+    expect(toast.loading).toHaveBeenLastCalledWith("Similar is reading your notes · 5 of 10", { id: ID, description: undefined, action: undefined });
+  });
+
+  it("goes without a word when the notes are read: the groups say it", () => {
+    const { toast, notice } = setup();
+    notice.waitForGroups(vi.fn());
+    notice.reading(10, 10);
+    notice.vaultReady();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.dismiss).toHaveBeenLastCalledWith(ID);
+  });
+
+  it("tells who waits when Similar fails or is turned down, and keeps the failure on screen", () => {
+    const { toast, notice } = setup();
+    const ended = vi.fn(() => notice.waitForGroups(null));
+    notice.onEnd(ended);
+    notice.waitForGroups(vi.fn());
+    notice.reading(1, 10);
+    notice.readingFailed(new Error("out of memory"));
+    expect(ended).toHaveBeenCalledOnce();
+    expect(toast.error).toHaveBeenCalledOnce();
+    expect(toast.dismiss).not.toHaveBeenCalled();
+    notice.begin();
+    notice.failed(new SimilarDeclinedError());
+    expect(ended).toHaveBeenCalledTimes(2);
+  });
+});
