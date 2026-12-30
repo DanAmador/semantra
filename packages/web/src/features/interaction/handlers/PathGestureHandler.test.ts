@@ -82,8 +82,7 @@ describe("PathGestureHandler", () => {
     expect(useCommandPaletteStore.getState().pathSeed).toBeUndefined();
   });
 
-  it("handle clear intent from pointer (canvas background) opens prefilled palette and cancels", () => {
-    // Add start node to graph so it can find its label
+  it("handle clear intent from pointer (canvas background) changes nothing and keeps waiting", () => {
     const brain = useGraphStore.getState().brain;
     brain.mutate.addNode("node-1", { id: "node-1", label: "Node 1" });
 
@@ -94,13 +93,30 @@ describe("PathGestureHandler", () => {
     );
 
     expect(handled).toBe(true);
+    expect(useInteractivePathStore.getState().isActive).toBe(true);
+    expect(useInteractivePathStore.getState().startNodeId).toBe("node-1");
+
+    // Command palette must not open
+    expect(useCommandPaletteStore.getState().isOpen).toBe(false);
+    expect(useCommandPaletteStore.getState().pathSeed).toBeUndefined();
+
+    // Escape still leaves path mode
+    const escaped = handler.handle(makeIntent("clear", { source: "keyboard" }));
+    expect(escaped).toBe(true);
     expect(useInteractivePathStore.getState().isActive).toBe(false);
-    
-    // Command palette must open in path mode pre-filled with Node 1
-    const palette = useCommandPaletteStore.getState();
-    expect(palette.isOpen).toBe(true);
-    expect(palette.mode).toBe("path");
-    expect(palette.pathSeed).toEqual([{ id: "node-1", label: "Node 1" }, ""]);
+  });
+
+  it("handle clear intent from pointer while waiting for start node keeps waiting; Escape cancels", () => {
+    useInteractivePathStore.getState().activate(null);
+
+    const handled = handler.handle(makeIntent("clear", { source: "pointer" }));
+    expect(handled).toBe(true);
+    expect(useInteractivePathStore.getState().isActive).toBe(true);
+    expect(useInteractivePathStore.getState().startNodeId).toBeNull();
+
+    const escaped = handler.handle(makeIntent("clear", { source: "keyboard" }));
+    expect(escaped).toBe(true);
+    expect(useInteractivePathStore.getState().isActive).toBe(false);
   });
 
   it("handle contextMenu intent (right click) cancels quietly", () => {

@@ -1093,10 +1093,8 @@ export const CommandPalette = ({ sourceId }: { sourceId: string }) => {
       <DialogContent
         onEscapeKeyDown={handleEscapeKeyDown}
         // #80: no backdrop blur. The highlighted row previews its effect in the scene behind
-        // the palette, and a blurred scene hid exactly that preview. The veil is the Dialog's own
-        // (`bg-foreground`, so it follows the theme; audit D12), only lighter.
-        // In Obsidian only the pane is dimmed, and dark in both themes (ticket 322).
-        overlayClassName={pane ? "bg-black/30" : "bg-foreground/20"}
+        // the palette, and a blurred scene hid exactly that preview. Dark in both themes, lighter than a modal dialog.
+        overlayClassName="bg-black/30"
         overlayStyle={pane ? { left: pane.left, top: pane.top, width: pane.width, height: pane.height, right: "auto", bottom: "auto" } : undefined}
         // Ticket 082: top-anchored (not centred), so the search box stays where the person is
         // typing while the list grows and shrinks below it; the list scrolls inside its own max height.

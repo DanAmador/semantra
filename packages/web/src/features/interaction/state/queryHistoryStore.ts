@@ -448,6 +448,17 @@ const step = async (direction: Direction): Promise<boolean> => {
 /** Steps back one user action. Resolves `false` when there is nothing to undo or a step is still restoring. */
 export const undo = (): Promise<boolean> => step("undo");
 
+/** Undo a notice's step only while that query is still in the latest step. */
+export const undoIfLatest = (queryId: string): Promise<boolean> => {
+  flushPendingChanges();
+  const latest = useQueryHistoryStore.getState().past.at(-1);
+  if (!latest?.changes.some((change) => change.id === queryId && !change.before && change.after)) {
+    toast("That hide is no longer the latest step");
+    return Promise.resolve(false);
+  }
+  return undo();
+};
+
 /** The redo counterpart of {@link undo}. */
 export const redo = (): Promise<boolean> => step("redo");
 

@@ -15,6 +15,7 @@ import {
 } from "./alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./sheet";
 
 afterEach(cleanup);
 
@@ -168,5 +169,59 @@ describe("AlertDialog, opened without an AlertDialogTrigger", () => {
     close();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+});
+
+describe("Modal veils darken in both themes", () => {
+  const findOverlay = () => {
+    const overlays = Array.from(document.querySelectorAll<HTMLElement>('[data-state="open"]')).filter((el) =>
+      el.className.includes("fixed inset-0"),
+    );
+    expect(overlays.length).toBeGreaterThan(0);
+    return overlays[0]!;
+  };
+
+  it("Dialog overlay does not use the text colour (bg-foreground)", () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Share</DialogTitle>
+          <DialogDescription>Share this scene.</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    );
+    const overlay = findOverlay();
+    expect(overlay.className).not.toContain("bg-foreground");
+    expect(overlay.className).toMatch(/\bbg-black\/\d+/);
+  });
+
+  it("AlertDialog overlay does not use the text colour (bg-foreground)", () => {
+    render(
+      <AlertDialog open>
+        <AlertDialogContent>
+          <AlertDialogTitle>Delete?</AlertDialogTitle>
+          <AlertDialogDescription>Cannot be undone.</AlertDialogDescription>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction>Delete</AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+    const overlay = findOverlay();
+    expect(overlay.className).not.toContain("bg-foreground");
+    expect(overlay.className).toMatch(/\bbg-black\/\d+/);
+  });
+
+  it("Sheet overlay does not use the text colour (bg-foreground)", () => {
+    render(
+      <Sheet open>
+        <SheetContent>
+          <SheetTitle>Details</SheetTitle>
+          <SheetDescription>More info.</SheetDescription>
+        </SheetContent>
+      </Sheet>,
+    );
+    const overlay = findOverlay();
+    expect(overlay.className).not.toContain("bg-foreground");
+    expect(overlay.className).toMatch(/\bbg-black\/\d+/);
   });
 });
