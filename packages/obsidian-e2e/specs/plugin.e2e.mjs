@@ -9,6 +9,7 @@ import { outsideOwnerVault, PLUGIN_ID } from "../scripts/plan.mjs";
 
 import { drawnPixels } from "./drawnPixels.mjs";
 import { menuAt, menuKind, menuText, rightClick } from "./menus.mjs";
+import { MESSAGES_GONE, messagesGone } from "./messages.mjs";
 
 const pluginId = PLUGIN_ID[process.env.SEMANTRA_E2E_EDITION];
 const viewType = `${pluginId}-view`;
@@ -163,6 +164,40 @@ const pickedNote = async (picture) => {
   return { x: Math.round(mean(near.map(([left]) => left))), y: Math.round(mean(near.map(([, top]) => top))) };
 };
 
+/** Clicks a toolbar button once it stands still: in a pane just opened the bar is still taking in its buttons. */
+const clickInBar = async (selector) => {
+  let last = null;
+  await browser.waitUntil(
+    async () => {
+      const spot = await browser.execute((one) => {
+        const box = document.querySelector(one)?.getBoundingClientRect();
+        return box?.width ? `${box.left} ${box.top}` : null;
+      }, selector);
+      const still = spot !== null && spot === last;
+      last = spot;
+      return still;
+    },
+    { interval: 500, timeoutMsg: `${selector} never stood still.` },
+  );
+  await $(selector).click();
+};
+
+/**
+ * Opens a Panel from the corner's Panels list: the only way to one the strip has no tab for yet (in Obsidian the strip
+ * starts with the Inspector and Queries). The list closes again.
+ */
+const openFromList = async (label) => {
+  // In a narrow pane an open Panel covers the corner.
+  const back = await $(".semantra-root").$("button*=Back to graph");
+  if (await back.isDisplayed()) await back.click();
+  await clickInBar('.semantra-root button[aria-label="Panels"], .semantra-root button[aria-label="Arrangement and Panels"]');
+  const list = await $('ul[aria-label="Panels"]');
+  await list.waitForDisplayed({ timeoutMsg: "The Panels list did not open." });
+  await list.$(`button*=${label}`).click();
+  await browser.keys("Escape");
+  await list.waitForDisplayed({ reverse: true });
+};
+
 /** Unfolds the strip on this Panel; a click on the tab already showing would fold it again. */
 const openPanel = async (id, label) => {
   // A notice lies over the strip's top tabs until it is clicked away.
@@ -170,7 +205,10 @@ const openPanel = async (id, label) => {
   await $(".notice").waitForExist({ reverse: true });
   const panel = `.semantra-root [data-semantra-panel="${id}"]`;
   // Back from a page, the strip comes back with its Panel a moment after the page has gone.
-  if (!(await appears(panel, { timeout: 500 }).catch(() => false))) await clickTab(label);
+  if (!(await appears(panel, { timeout: 500 }).catch(() => false))) {
+    if (await panelTab(label).isExisting()) await clickTab(label);
+    else await openFromList(label);
+  }
   await appears(panel, { timeoutMsg: `The ${label} Panel did not open.` });
 };
 
@@ -321,34 +359,31 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
       await noSimilarMessage("after a reload");
     });
 
-    it("gives the message that needs Similar a button to the setting that turns it on", async () => {
+    it("asks again when Group by meaning is picked after a no, and has the button that turns Similar on in its settings", async () => {
+      // Picking it is the ask: a no stands only until then.
       await browser.executeObsidianCommand(`${pluginId}:group-by-meaning`);
-      const message = await $("[data-sonner-toast]*=cannot be grouped by meaning");
-      await message.waitForDisplayed({ timeout: PATIENCE, timeoutMsg: "Nothing said why the notes were not grouped." });
-      // The message slides in.
-      await browser.pause(1_000);
-      await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "similar-off-message.png"));
-      const button = await message.$("button=Open settings");
-      // The whole button is inside the pane with nothing over it: in a sidebar a wide message cuts it off.
-      const whole = await browser.execute((one) => {
-        const pane = one.closest(".semantra-root").getBoundingClientRect();
-        const box = one.getBoundingClientRect();
-        const reached = [box.left + 2, box.right - 2].every((x) => one.contains(document.elementFromPoint(x, box.top + box.height / 2)));
-        return reached && box.left >= pane.left && box.right <= pane.right;
-      }, button);
-      assert.equal(whole, true, "The button is cut off or covered.");
+      const dialog = await $(".modal*=Similar");
+      await dialog.waitForDisplayed({ timeout: PATIENCE, timeoutMsg: "Group notes by meaning did not ask about Similar again." });
+      await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "similar-asks-again.png"));
+      await dialog.$("button=Not now").click();
+      await dialog.waitForExist({ reverse: true });
+      await noSimilarMessage("after a second Not now");
+
       const main = await browser.getWindowHandle();
-      await button.click();
+      await browser.executeObsidian(({ app }, id) => {
+        app.setting.open();
+        app.setting.openTabById(id);
+      }, pluginId);
       // Obsidian shows its settings in a window of their own, or over this one: a person's setting decides.
       await browser.waitUntil(
         async () => (await browser.getWindowHandles()).length > 1 || (await $(".modal.mod-settings").isExisting()),
-        { timeoutMsg: "The button did not open Obsidian's settings." },
+        { timeoutMsg: "Obsidian's settings did not open." },
       );
       const settingsWindow = (await browser.getWindowHandles()).find((handle) => handle !== main);
       if (settingsWindow) await browser.switchToWindow(settingsWindow);
       try {
         const turnOn = await $(".modal.mod-settings").$("button=Turn on and download");
-        await turnOn.waitForDisplayed({ timeoutMsg: "The button did not open the settings that turn Similar on." });
+        await turnOn.waitForDisplayed({ timeoutMsg: "Semantra's settings have no button that turns Similar on." });
         await turnOn.scrollIntoView({ block: "center" });
         await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "similar-settings.png"));
       } finally {
@@ -480,9 +515,9 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
         await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, `panel-${step}-${width}-${id}.png`));
       }
     }
-    assert.deepEqual(bad, []);
-    // Fold the strip again: the next check looks at the graph.
+    // Fold the strip again before judging: the next checks look at the graph, a failure here or not.
     await clickTab(PANELS.at(-1)[1]);
+    assert.deepEqual(bad, []);
   });
 
   it("draws the Scene in the sidebar and at full width, light and dark", async () => {
@@ -680,6 +715,104 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     await backToWholeVault();
   });
 
+  it("searches from the magnifier, the notes by their names", async () => {
+    await setWidth("full");
+    await sceneDraws("before the magnifier");
+    await clickInBar('.semantra-root button[aria-label="Search"]');
+    const input = await $('textarea[aria-label="Query composer"]');
+    await input.waitForDisplayed({ timeoutMsg: "The magnifier opened no search." });
+    await input.setValue(NOTE_TITLE);
+    await $(`[cmdk-item][data-value^="scene-node:"][data-value$="${NOTE}"]`).waitForDisplayed({ timeout: PATIENCE, timeoutMsg: `The search offered no row for ${NOTE}.` });
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "magnifier-search.png"));
+    await browser.keys("Escape");
+    // The first Escape may only empty the field.
+    if (await input.isDisplayed()) await browser.keys("Escape");
+    await input.waitForDisplayed({ reverse: true });
+  });
+
+  it("offers Group by meaning in the Group menu", async () => {
+    await clickInBar('.semantra-root button[aria-label="Grouping options"]');
+    // With a grouping on, the choices are behind the word for what groups now.
+    const key = await $('button[aria-label^="Group by key:"]');
+    await key.waitForDisplayed({ timeoutMsg: "The Group menu did not open." });
+    await key.click();
+    const menu = await $('[role="menu"][aria-label="Group by"]');
+    await menu.waitForDisplayed({ timeoutMsg: "The group keys did not open." });
+    await menu.$('[role="menuitemradio"]*=Meaning').waitForDisplayed({ timeoutMsg: "The Group menu has no Meaning." });
+    // The menu fades in, for the picture.
+    await browser.pause(700);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "group-menu.png"));
+    await browser.keys("Escape");
+    await menu.waitForExist({ reverse: true });
+    await browser.pause(500);
+    await browser.keys("Escape");
+    await $('[aria-label="Grouping properties"]').waitForExist({ reverse: true, timeoutMsg: "Esc did not close the Group menu." });
+  });
+
+  it("gives a clicked note an Open button, which opens it", async function () {
+    if (BIG) this.skip();
+    await browser.executeObsidian(({ app }) => app.workspace.detachLeavesOfType("markdown"));
+    await setWidth("full");
+    await sceneDraws("before a note is clicked");
+    const letGo = async () => {
+      await browser.execute(() => document.querySelector(".semantra-root [data-scene-canvas]").focus());
+      await browser.keys("Escape");
+    };
+    /** What the card names, when it has Open and one note alone is picked. */
+    const picked = () =>
+      browser.execute(() => {
+        const card = document.querySelector('.semantra-root [aria-label="Selection"]');
+        const open = card && [...card.querySelectorAll("button")].some((button) => button.textContent.trim() === "Open");
+        return open ? card.innerText.split("\n")[0].trim() : null;
+      });
+    let title = null;
+    // What is drawn is notes, links and Groups' edges: the first click that picks one note alone serves.
+    for (const point of await canvasPoints()) {
+      await browser.action("pointer").move(point).down().up().perform();
+      await browser.pause(400);
+      const name = await picked();
+      if (NOTE_NAMES.includes(name)) {
+        title = name;
+        break;
+      }
+      await letGo();
+    }
+    assert.ok(title, "No click on the graph gave a note an Open button.");
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "clicked-note.png"));
+    await $('.semantra-root [aria-label="Selection"]').$("button=Open").click();
+    const opened = () => browser.executeObsidian(({ app }) => app.workspace.getLeavesOfType("markdown").map((leaf) => leaf.view.file?.basename));
+    await browser.waitUntil(async () => (await opened()).includes(title), { timeoutMsg: `Open did not open ${title}.` });
+    // A picked note dims the rest of the graph, which the later steps look at.
+    await letGo();
+    await $('.semantra-root [aria-label="Selection"]').waitForExist({ reverse: true });
+  });
+
+  it("moves the graph to the note opened in Obsidian", async function () {
+    if (BIG) this.skip();
+    await browser.executeObsidian(({ app }) => app.workspace.detachLeavesOfType("markdown"));
+    await setWidth(400);
+    const openInObsidian = (path) => browser.executeObsidian(async ({ app }, one) => app.workspace.getLeaf("tab").openFile(app.vault.getFileByPath(one)), path);
+    const says = async (words) => {
+      let said;
+      await browser
+        .waitUntil(async () => (said = await browser.execute(() => document.querySelector(".semantra-root [data-vault-shown]")?.textContent ?? null)) === words, { timeout: PATIENCE })
+        .catch(() => {
+          throw new Error(`The pane never said ${JSON.stringify(words)}, it said ${JSON.stringify(said)}.`);
+        });
+    };
+    await openInObsidian(NOTE);
+    await browser.executeObsidianCommand(`${pluginId}:show-active-note`);
+    await says(`${NOTE_TITLE} and its links`);
+    // No command this time: opening another note is enough.
+    await openInObsidian("Travel/Kyoto.md");
+    await says("Kyoto and its links");
+    await sceneDraws("after following the open note");
+    await browser.pause(3_000);
+    await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "followed-note.png"));
+    await $('.semantra-root [data-vault-shown] button[aria-label="Show the whole vault"]').click();
+    await says(null);
+  });
+
   it("takes a path's end by its typed name, the shortcuts at rest, and names the notes on the way", async () => {
     await setWidth("full");
     await sceneDraws("before the path");
@@ -773,7 +906,9 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
   };
 
   const click = ({ x, y }, times = 1) => {
-    let pointer = browser.action("pointer").move({ x, y, origin: "viewport" }).pause(200);
+    // Onto the spot from off it: a Group's name that came up under a resting pointer lets the click through to the
+    // note below, until the pointer has left it.
+    let pointer = browser.action("pointer").move({ x, y: y + 60, origin: "viewport" }).pause(200).move({ x, y, origin: "viewport" }).pause(200);
     for (let n = 0; n < times; n++) pointer = pointer.down({ button: 0 }).up({ button: 0 }).pause(50);
     return pointer.perform();
   };
@@ -796,6 +931,45 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
       { timeout: PATIENCE, interval: 1_000, timeoutMsg: `${name} never came to rest on screen.` },
     );
     return last;
+  };
+
+  /** Holds the graph still while something in it is looked for and clicked: it drifts for a while after each change. */
+  const heldStill = async (act) => {
+    // From the page: a message can lie over the button.
+    const press = (label) => browser.execute((name) => document.querySelector(`.semantra-root button[aria-label="${name}"]`)?.click(), label);
+    await press("Pause simulation");
+    try {
+      return await act();
+    } finally {
+      await press("Resume simulation");
+    }
+  };
+
+  /**
+   * One click on a Group's written name. A name can still move away between its measuring and the press, and the click
+   * then takes the note below, so the press waits until the name itself lies under the pointer, as a person would see.
+   */
+  const clickGroupName = async (name) => {
+    const met = [];
+    for (const [dx, dy] of [[0, 60], [0, -60], [120, 0], [-120, 0]]) {
+      const { x, y } = await restingName(name);
+      await browser.action("pointer").move({ x: x + dx, y: y + dy, origin: "viewport" }).pause(200).move({ x, y, origin: "viewport" }).pause(300).perform(true);
+      const under = await browser.execute(
+        (left, top, key) => {
+          const one = document.querySelector(`.semantra-root [data-territory-name="${key}"]`);
+          const found = document.elementFromPoint(left, top);
+          return { hit: Boolean(one?.contains(found)), top: found?.tagName, visibility: one?.style.visibility, pointerEvents: one?.style.pointerEvents, now: one?.getBoundingClientRect().toJSON() };
+        },
+        x,
+        y,
+        name,
+      );
+      // Each action has a pointer of its own, which starts in the corner: this one goes to the spot first.
+      if (under.hit) return browser.action("pointer").move({ x, y, origin: "viewport" }).down({ button: 0 }).up({ button: 0 }).perform();
+      met.push(under);
+      console.log(`${name} was not under the pointer at ${x},${y} from ${dx},${dy}: ${JSON.stringify(under)}`);
+    }
+    throw new Error(`${name} never lay under the pointer: ${JSON.stringify(met)}`);
   };
 
   /**
@@ -858,8 +1032,9 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
 
   it("collapses a Group on one click of its name, opens it on a second, and opens its colours from its dot", async function () {
     // On 5,000 notes each look at the graph takes seconds.
-    if (BIG) this.timeout(5 * PATIENCE);
+    this.timeout(MESSAGES_GONE + (BIG ? 5 * PATIENCE : 300_000));
     await openFullWidth();
+    await messagesGone();
     await sceneDraws("before a Group is collapsed");
     const all = await settledNames();
     const name = all[0];
@@ -868,11 +1043,11 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     const shows = (names) => names.some((key) => key.slice(2).split("|")[0] === id);
     const others = (names) => !shows(names) && names.length > 0;
 
-    await click(await restingName(name));
+    await heldStill(() => clickGroupName(name));
     await namesBecome(others, `One click on ${name} did not collapse it.`);
     await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "group-collapsed.png"));
     // The second click is on the name the collapsed Group has now: its hub's, "Name · count".
-    await clickHubName(shows);
+    await heldStill(() => clickHubName(shows));
     await namesBecome(shows, `A second click did not expand ${name}.`);
     // A click on a name selects nothing, so no selection bar comes up.
     assert.equal(await $(".semantra-root").$("button*=Inspect").isDisplayed(), false, "A click on a Group's name selected a note.");
@@ -882,9 +1057,9 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     // notes only: the driver presses again after the page has handled the first click, which on 5,000 is too late
     // to be a double click. A mouse's second press is stamped when it is made.
     if (!BIG) {
-      await click(await restingName(name));
+      await heldStill(() => clickGroupName(name));
       await namesBecome(others, `${name} did not collapse again.`);
-      await clickHubName(shows, 2);
+      await heldStill(() => clickHubName(shows, 2));
       await namesBecome(shows, `A double click did not expand ${name}.`);
       await browser.pause(1_000);
       assert.equal(await $(".semantra-root").$("button*=Inspect").isDisplayed(), false, "A double click on a collapsed Group's name selected a note.");
@@ -919,7 +1094,7 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
 
   /** The View menu of the pane, open. */
   const openViewMenu = async () => {
-    await $('.semantra-root button[aria-label="View"]').click();
+    await clickInBar('.semantra-root button[aria-label="View"]');
     const menu = await $('[aria-label="View options"]');
     await menu.waitForDisplayed({ timeoutMsg: "The View menu did not open." });
     return menu;
@@ -1155,7 +1330,7 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     await composer.waitForDisplayed({ reverse: true });
   });
 
-  // A step of its own: the runner stops any one step after 90 s.
+  // A step of its own: the runner limits each step's time.
   it("calls a new magnet by its plain name, in its editor and in Queries", async function () {
     if (BIG) this.skip();
     await openFullWidth();
@@ -1180,7 +1355,7 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
         timeoutMsg: `Nothing on screen says ${words}.`,
       });
     await $('[role="menuitem"]*=Topic magnet').click();
-    await says("Threshold");
+    await says("How close");
     await browser.pause(1_000);
     assert.deepEqual(await sinkWords(), [], "The new magnet's editor still says sink.");
     await shot("looks-magnet");
@@ -1192,7 +1367,7 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
     await shot("looks-queries");
     // The row's own editor, then the row is deleted so that later steps find no magnet.
     await $('.semantra-root button[aria-label="Edit Topic magnet"]').doubleClick();
-    await says("Threshold");
+    await says("How close");
     assert.deepEqual(await sinkWords(), [], "The row's editor still says sink.");
     await $('.semantra-root button[aria-label="Delete Topic magnet"]').click();
     await $('.semantra-root button[aria-label="Edit Topic magnet"]').waitForExist({ reverse: true });
@@ -1279,7 +1454,8 @@ describe(`Semantra (${pluginId}) in Obsidian`, function () {
       await $("[cmdk-item]*=Similar notes to Tomatoes").waitForDisplayed({ timeoutMsg: "The search offers no Similar notes row." });
       await browser.pause(500);
       const rows = await browser.execute(() => [...document.querySelectorAll("[cmdk-item]")].map((item) => item.textContent));
-      assert.equal(rows.length, 1, `"similar to Tomatoes" offers: ${rows.join(" | ")}`);
+      // Search also offers the words to Wikidata, after it; a path there would be the words misread.
+      assert.ok(rows[0].includes("Similar notes to Tomatoes") && !rows.some((row) => /path/i.test(row)), `"similar to Tomatoes" offers: ${rows.join(" | ")}`);
       await browser.saveScreenshot(join(process.env.SEMANTRA_E2E_SHOTS, "similar-search.png"));
       await browser.keys("Escape");
       await input.waitForDisplayed({ reverse: true });

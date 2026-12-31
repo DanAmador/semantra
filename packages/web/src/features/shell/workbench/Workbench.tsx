@@ -7,9 +7,11 @@ import { useSceneOpenBehind, useScenePath } from "./sceneBehind";
 import { WORKBENCH_COPY } from "./workbenchCopy";
 
 import { BrandMark } from "@/features/shell/brand/BrandMark";
+import { isLocalOnly } from "@/shared/auth/localOnly";
 import { ROUTES } from "@/shared/config/routes";
 import { isStaticMode } from "@/shared/config/staticMode";
 import { getHost } from "@/shared/host/currentHost";
+import { PHONE_TAP_44 } from "@/shared/lib/phoneHitArea";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/primitives/button";
 
@@ -32,6 +34,18 @@ const COLUMN_CLASS: Record<WorkbenchWidth, string> = {
  */
 const FOOTER_LINKS: readonly { to: string; label: string }[] = [
   { to: ROUTES.settings, label: WORKBENCH_COPY.settings },
+];
+
+/** Links between Workbench pages, each included only when its page exists in this build/host. */
+const frameNavLinks = (): readonly { to: string; label: string }[] => [
+  { to: ROUTES.workspace, label: WORKBENCH_COPY.nav.overview },
+  ...(!isStaticMode && !isLocalOnly
+    ? [{ to: ROUTES.workspaces, label: WORKBENCH_COPY.nav.workspaces }]
+    : []),
+  { to: ROUTES.connectors, label: WORKBENCH_COPY.nav.connectors },
+  ...(!getHost().openSettings
+    ? [{ to: ROUTES.settings, label: WORKBENCH_COPY.nav.settings }]
+    : []),
 ];
 
 const FOCUS_RING = "rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -111,12 +125,13 @@ export const Workbench = ({
     if (backFocus && sceneOpen && isPlainClick(event)) focusOnceInReach(backFocus);
   };
   const column = cn("mx-auto w-full px-4 sm:px-6", COLUMN_CLASS[width]);
+  const navLinks = frameNavLinks();
   useDocumentTitle(title);
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
-        <div className={cn(column, "flex h-14 items-center gap-3")}>
+        <div className={cn(column, "flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2 sm:py-0")}>
           <Link
             to={scenePath}
             onClick={onBack}
@@ -126,7 +141,22 @@ export const Workbench = ({
             <BrandMark className="text-primary" />
             {WORKBENCH_COPY.brand}
           </Link>
-          <div className="ml-auto flex items-center gap-2">
+          <nav aria-label={WORKBENCH_COPY.pageNav} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {navLinks.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                className={cn(
+                  FOCUS_RING,
+                  PHONE_TAP_44,
+                  "px-1 py-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline aria-[current=page]:font-medium aria-[current=page]:text-foreground",
+                )}
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             {sceneOpen ? (
               <Button asChild variant="ghost" size="sm">
                 <Link to={scenePath} onClick={onBack}>

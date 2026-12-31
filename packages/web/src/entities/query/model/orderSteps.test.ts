@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compareValues, comparePredicate, stepIndexOf, timelineThresholds } from "./orderSteps";
+import { compareValues, comparePredicate, orderFieldKind, stepIndexOf, timelineThresholds } from "./orderSteps";
 
 // The fix wave (semantra/order-by/review): one order for the sort, the filter and membership.
 describe("one comparator for the steps, the filter and the Groups (review finding 2)", () => {
@@ -67,5 +67,39 @@ describe("epoch timestamps step as dates (review finding 4)", () => {
     expect(timelineThresholds([1_761_234_567_890.5]).labels).toBeUndefined();
     expect(timelineThresholds([...modified, 5]).labels).toBeUndefined();
     expect(timelineThresholds([at("1990-01-01T00:00:00Z"), ...modified]).labels).toBeUndefined();
+  });
+});
+
+describe("written dates mixed with epoch milliseconds (ticket 365)", () => {
+  const at = (iso: string) => Date.parse(iso);
+  // A vault's `created`: the file's time, or the note's own words.
+  const created = [at("2026-01-31T23:59:59.999Z"), "2026-01-05", at("2026-02-01T00:00:00Z"), "2026-02-28T23:59:59Z", "2026-04-02"];
+
+  it("is a date field with calendar steps, and each value first shows in its own month", () => {
+    expect(orderFieldKind(created)).toBe("date");
+    const { values, labels, unit } = timelineThresholds(created, 3);
+    expect(unit).toBe("month");
+    expect(labels).toEqual(["Jan 2026", "Feb 2026", "Apr 2026"]);
+    expect(created.map((value) => stepIndexOf(values, value))).toEqual([0, 0, 1, 1, 2]);
+    // Each step keeps what the one before it showed, in both forms.
+    const shown = values.map((cut) => created.filter((value) => !comparePredicate(value, ">", cut)).length);
+    expect(shown).toEqual([2, 4, 5]);
+  });
+
+  it("compares the two forms of cut on time, so a step is kept when a note writes the first date", () => {
+    const numeric = String(at("2026-02-01T00:00:00Z") - 1);
+    expect(compareValues("2026-01-31T23:59:59Z", numeric)).toBe(0);
+    expect(compareValues("2026-02-28T23:59:59Z", numeric)).toBeGreaterThan(0);
+    expect(compareValues(numeric, "2026-02-28T23:59:59Z")).toBeLessThan(0);
+  });
+
+  it("is not a date field when a value is neither, and its steps still only grow", () => {
+    for (const stray of [5, 2026, "someday", Math.floor(at("2026-01-01") / 1000)]) {
+      const mixed = [...created, stray];
+      expect(orderFieldKind(mixed)).toBe("other");
+      const { values, labels } = timelineThresholds(mixed);
+      expect(labels).toBeUndefined();
+      expect(values.map((cut) => mixed.filter((value) => !comparePredicate(value, ">", cut)).length)).toEqual([1, 2, 3, 4, 5, 6]);
+    }
   });
 });

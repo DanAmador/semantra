@@ -3,6 +3,18 @@ import type { ThemeName, ThemePreference } from "@/shared/lib/theme/themeStore";
 /** The Settings page's words (#178). No em dashes. */
 export const SETTINGS_COPY = {
   title: "Settings",
+  account: {
+    heading: "Account",
+    signedOutDescription: "Sign in to save, share and ask questions for free every month.",
+    signIn: "Sign in",
+    signOut: "Sign out",
+    signingOut: "Signing out…",
+    askHeading: "Ask",
+    plans: {
+      free: "Free",
+      pro: "Pro",
+    },
+  },
   theme: {
     heading: "Theme",
     description: "System follows your device's light or dark setting, and changes when it does.",

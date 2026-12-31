@@ -29,6 +29,7 @@ import { useScenePath } from "@/features/shell/workbench/sceneBehind";
 import { Workbench } from "@/features/shell/workbench/Workbench";
 import { ROUTES } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
+import { PageError } from "@/shared/ui/PageError";
 import { Button } from "@/shared/ui/primitives/button";
 import { Card } from "@/shared/ui/primitives/card";
 
@@ -133,12 +134,16 @@ const NotFound = ({ titleRef }: { titleRef: RefObject<HTMLHeadingElement> }) => 
     width="wide"
     backFocus={CONNECTORS_BACK_FOCUS}
   >
-    <Card data-connector-not-found="" className="p-6 text-sm">
-      <p className="mb-4 text-muted-foreground">{CONNECTORS_COPY.notFound.body}</p>
-      <Button asChild variant="outline">
-        <Link to={ROUTES.connectors}>{CONNECTORS_COPY.notFound.back}</Link>
-      </Button>
-    </Card>
+    <PageError
+      data-connector-not-found=""
+      title={CONNECTORS_COPY.notFound.title}
+      description={CONNECTORS_COPY.notFound.body}
+      back={
+        <Button asChild variant="outline">
+          <Link to={ROUTES.connectors}>{CONNECTORS_COPY.notFound.back}</Link>
+        </Button>
+      }
+    />
   </Workbench>
 );
 

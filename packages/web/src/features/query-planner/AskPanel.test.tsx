@@ -258,6 +258,29 @@ describe("the Ask Panel", () => {
     useSceneDataSourceStore.setState({ spawnSubgraph });
   });
 
+  it("scrolls a finished answer to its start, and stays at the end while it is being written", async () => {
+    const scrolled: [string | null, unknown][] = [];
+    const real = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element, options) {
+      scrolled.push([this.querySelector("[data-testid=ask-turn]")?.getAttribute("aria-label") ?? null, options]);
+    };
+    try {
+      let write: (answer: { text: string; cited: string[]; followUps: string[] }) => void = () => {};
+      requestPlanTurn.mockResolvedValue({ kind: "plan", plan: drawPlan, continuation: "c" });
+      requestAnswer.mockReturnValue(new Promise((resolve) => (write = resolve)));
+      render(<AskPanel />);
+      await ask("Which issues are there?");
+      await screen.findByText(/Writing the answer/);
+      expect(scrolled.at(-1)).toEqual([null, { block: "end" }]);
+
+      await act(async () => write({ text: "First line.\nLast line.", cited: [], followUps: [] }));
+      expect((await screen.findByTestId("plan-answer")).textContent).toContain("First line.");
+      expect(scrolled.at(-1)).toEqual(["Which issues are there?", { block: "start" }]);
+    } finally {
+      Element.prototype.scrollIntoView = real;
+    }
+  });
+
   it("asks a suggested question when it is clicked", async () => {
     requestPlanTurn.mockResolvedValueOnce({
       kind: "plan",

@@ -48,6 +48,7 @@ export const handleTraversalCommand = async (cmd: TraversalCommand): Promise<voi
         action: cmd.action,
         enabled: true,
         origin: "user",
+        ...(cmd.params ? { params: cmd.params } : {}),
       });
       return;
     }

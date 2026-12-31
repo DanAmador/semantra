@@ -6,6 +6,8 @@ import type { NodeUpdateBatch } from "./types";
 
 import type { GraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import type { NodeAttributesUpdatedPayload } from "@/entities/brain/store/graphEventDispatcher";
+import { labelRanksOf } from "@/entities/query/model/rankedLabels";
+import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { foldHubLabelOf } from "@/features/scene/derivation/fold/foldHubLabel";
 import { useFoldPlanStore } from "@/features/scene/derivation/fold/foldPlanStore";
 import { useStoreSubscriptions } from "@/shared/hooks/useStoreSubscriptions";
@@ -36,10 +38,13 @@ export const attributeUpdateTouchesLabel = (
 
 /**
  * The text a node's label shows: a folded Group's hub reads its Group's name and member count
- * (ticket semantra/supernodes/045), any other node its own label, else its id.
+ * (ticket semantra/supernodes/045), any other node its own label, else its id. A node with a `rank`
+ * in an Ask answer's list reads "1. " and its own name, a hub too: the answer names the note.
  */
-export const labelTextFor = (brain: GraphologyBrain, nodeId: string): string =>
-  foldHubLabelOf(brain, nodeId) ?? brain.getNodeLabel(nodeId) ?? nodeId;
+export const labelTextFor = (brain: GraphologyBrain, nodeId: string, rank?: number): string => {
+  const own = brain.getNodeLabel(nodeId) ?? nodeId;
+  return rank === undefined ? (foldHubLabelOf(brain, nodeId) ?? own) : `${rank}. ${own}`;
+};
 
 interface UseLabelVisualSyncOptions {
   accumulatorRef: MutableRefObject<AttributeAccumulator>;
@@ -63,17 +68,18 @@ export const useLabelVisualSync = ({
   const pendingRef = useRef(false);
   const reconcileRef = useRef<() => void>(() => undefined);
 
-  const getLabelText = useCallback((nodeId: string) => labelTextFor(brain, nodeId), [brain]);
-
   const reconcile = useCallback(() => {
     const labelState = useLabelStore.getState();
     const desiredIds = useLabelStore.getState().derivationLabelNodeIds;
 
+    const ranks = labelRanksOf(useNamedQueryStore.getState().queries);
     const upserts = new Map<string, LabelDiffEntry>();
     // Membership is the live graph, evaluated per label at reconcile time; no snapshot to drift.
     desiredIds.forEach((nodeId) => {
       if (brain.graph.hasNode(nodeId)) {
-        upserts.set(nodeId, { text: getLabelText(nodeId) });
+        const rank = ranks.get(nodeId);
+        const text = labelTextFor(brain, nodeId, rank);
+        upserts.set(nodeId, rank === undefined ? { text } : { text, numbered: true });
       }
     });
 
@@ -83,7 +89,7 @@ export const useLabelVisualSync = ({
     });
 
     labelState.applyDiff(upserts, removals);
-  }, [brain, getLabelText]);
+  }, [brain]);
 
   reconcileRef.current = reconcile;
 
@@ -120,6 +126,10 @@ export const useLabelVisualSync = ({
           scheduleReconcile();
         }
       }),
+    // A new answer can list the same nodes in another order: the set stands, the numbers change.
+    () => useNamedQueryStore.subscribe((state, prevState) => {
+      if (state.queries !== prevState.queries) scheduleReconcile();
+    }),
     // A hub's label reads its Group's name and count, which a new fold plan changes.
     () => useFoldPlanStore.subscribe((state, prevState) => {
       if (state.plan !== prevState.plan) scheduleReconcile();

@@ -60,7 +60,7 @@ export const sinkNameOnScene = (name: string, most = MAX_NAME): string => {
 };
 
 /** The disc's corners span this many radii, so the rim and its soft edge are never cut. */
-const REACH = 1.12;
+export const SINK_DISC_REACH = 1.12;
 
 /**
  * Turns the unit quad to face the eye along the line to the sink's centre (exact off to the side
@@ -70,7 +70,7 @@ export const SINK_VERTEX_SHADER = /* glsl */ `
 uniform float uRadius;
 varying vec2 vAt;
 void main() {
-  vAt = position.xy * ${REACH.toFixed(2)};
+  vAt = position.xy * ${SINK_DISC_REACH.toFixed(2)};
   vec3 center = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   bool perspective = projectionMatrix[2][3] == -1.0;
   vec3 toEye = perspective ? normalize(-center) : vec3(0.0, 0.0, 1.0);

@@ -13,6 +13,9 @@ import { useDockStore } from "@/features/scene/dock/dockStore";
 import { usePhoneSheetStore } from "@/features/scene/dock/phone/phoneSheetStore";
 import { SceneFitProvider, fitForWidth } from "@/features/shell/zones/sceneFit";
 import { anchorSelector } from "@/features/tour/tourAnchors";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
+import { createHostValue } from "@/shared/host/hostPort";
 
 vi.mock("@/shared/config/staticMode", () => ({ isStaticMode: false }));
 
@@ -183,5 +186,47 @@ describe("WorkspaceMenu", () => {
       </SceneFitProvider>,
     );
     expect(trigger().textContent).toContain("Workspace");
+  });
+
+  // ui-audit/363: in Obsidian show the vault's name in place of "Workspace · Not saved".
+  it("shows the vault's name and no Not saved in Obsidian, from host.vaultName or the vault snapshot (ui-audit/363)", () => {
+    const restoreHost = setHost({ ...browserHost, kind: "obsidian", preferredLayout: "thin", vaultName: "Second Brain" });
+    try {
+      const { container } = render(<WorkspaceMenu />);
+      const button = screen.getByRole("button", { name: "Second Brain menu" });
+      expect(button.textContent).toBe("Second Brain");
+      expect(button.textContent).not.toContain("Workspace");
+      expect(button.textContent).not.toContain("Not saved");
+      expect(button.getAttribute("title")).toContain("Second Brain");
+      expect(button.getAttribute("title")).not.toContain("Not saved");
+      expect(container.textContent).not.toContain("Not saved");
+
+      // Below 36.5 rem: no unsaved dot and no Not saved in the title.
+      cleanup();
+      render(
+        <SceneFitProvider value={fitForWidth(20)}>
+          <WorkspaceMenu />
+        </SceneFitProvider>,
+      );
+      const narrow = screen.getByRole("button", { name: "Second Brain menu" });
+      expect(narrow.querySelector("[data-saved-dot]")).toBeNull();
+      expect(narrow.getAttribute("title")).toContain("Second Brain");
+      expect(narrow.getAttribute("title")).not.toContain("Not saved");
+    } finally {
+      restoreHost();
+    }
+
+    // Falls back to vault snapshot's name when vaultName is not set directly.
+    const vault = createHostValue({ name: "Field Notes", notes: [] });
+    const restoreSnapshot = setHost({ ...browserHost, kind: "obsidian", preferredLayout: "thin", vault });
+    try {
+      cleanup();
+      render(<WorkspaceMenu />);
+      const button = screen.getByRole("button", { name: "Field Notes menu" });
+      expect(button.textContent).toBe("Field Notes");
+      expect(button.textContent).not.toContain("Not saved");
+    } finally {
+      restoreSnapshot();
+    }
   });
 });

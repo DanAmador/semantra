@@ -1,8 +1,6 @@
 import { useGraphStore } from "@/entities/brain/store";
-import { useCommandPaletteStore } from "@/features/command-palette/commandPaletteStore";
 import type { AllIntents } from "@/features/interaction/intents";
 import type { InteractionHandler } from "@/features/interaction/InteractionRegistry";
-import { isPathEndFieldUp } from "@/features/interaction/lib/pathEndWait";
 import { finishPathAt, finishPathAtGroup } from "@/features/interaction/lib/pathFromSelection";
 import { useInteractivePathStore } from "@/features/interaction/state/interactivePathStore";
 import { selectNode } from "@/features/interaction/state/selectionActions";
@@ -11,8 +9,8 @@ import { useTerritoryHoverStore } from "@/features/scene/graph/view/Graph/Territ
 /**
  * Owns the whole interactive "draw a path" step (#239). Registered first so, while active, it
  * intercepts intents before `SelectionHandler`: node click commits the path, territory release
- * commits path to Group, background click opens the path composer pre-filled (in Obsidian it keeps waiting: the
- * end field is up), re-clicking start cancels.
+ * commits path to Group, background click changes nothing and keeps waiting, Escape or re-clicking
+ * start cancels.
  */
 export class PathGestureHandler implements InteractionHandler {
   constructor(private getCanInteract: () => boolean) {}
@@ -35,7 +33,13 @@ export class PathGestureHandler implements InteractionHandler {
 
     // Started from toolbar with nothing selected: first node pick sets startNodeId
     if (!startNodeId) {
-      if (intent.type === "clear" || intent.type === "contextMenu") {
+      if (intent.type === "clear") {
+        if (intent.source === "keyboard") {
+          deactivate();
+        }
+        return true;
+      }
+      if (intent.type === "contextMenu") {
         deactivate();
         return true;
       }
@@ -61,17 +65,7 @@ export class PathGestureHandler implements InteractionHandler {
         return true;
       }
 
-      // In Obsidian the end is typed in the field already up: empty space leaves the path waiting.
-      if (isPathEndFieldUp()) return true;
-
-      const startLabel = String(
-        useGraphStore.getState().brain.graph.getNodeAttribute(startNodeId, "label") ?? startNodeId,
-      );
-      useCommandPaletteStore.getState().open({
-        mode: "path",
-        pathSeed: [{ id: startNodeId, label: startLabel }, ""],
-      });
-      deactivate();
+      // Empty-space click changes nothing and keeps waiting for an end node.
       return true;
     }
 

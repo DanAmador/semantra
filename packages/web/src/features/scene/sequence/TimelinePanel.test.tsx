@@ -40,7 +40,11 @@ vi.mock("@/features/scene/graph/style/graphVisualStyleStore", () => ({
 }));
 
 // The Panel's Order by is the palette's shared function: here only that it is called, and what it answers.
-const { orderTimelineByField, setOrderMode } = vi.hoisted(() => ({ orderTimelineByField: vi.fn(), setOrderMode: vi.fn() }));
+const { orderTimelineByField, setOrderMode, stopOrdering } = vi.hoisted(() => ({
+  orderTimelineByField: vi.fn(),
+  setOrderMode: vi.fn(),
+  stopOrdering: vi.fn(),
+}));
 vi.mock("@/features/scene/sequence/orderByField", () => ({
   orderableFields: () => [
     { field: "created", distinct: 12 },
@@ -48,6 +52,7 @@ vi.mock("@/features/scene/sequence/orderByField", () => ({
   ],
   orderTimelineByField,
   setOrderMode,
+  stopOrdering,
 }));
 
 const USER_QUERIES = [

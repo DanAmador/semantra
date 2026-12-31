@@ -2,12 +2,14 @@ import { toast } from "sonner";
 
 import { noteGroupVectors } from "./noteGroupSinks";
 
+import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { evictRemoteQueryCache } from "@/entities/query/lib/remoteQueryExecutor";
 import type { NamedQuery, NamedQueryStatus } from "@/entities/query/model/namedQuery";
 import { hasSinksForCount, isNoteGroupsQuery, noteGroupSinks, type NoteGroupsQuery } from "@/entities/query/model/noteGroups";
 import { recomputeCompoundCount, useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { useSemanticQueryResultStore } from "@/entities/query/store/semanticQueryResultStore";
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
+import { holdSelectionPrune } from "@/features/interaction/state/selectionStore";
 import { retryNamedQuery } from "@/features/scene/query-explorer/restoreScene";
 import { errorMessage } from "@/shared/lib/errors";
 
@@ -157,7 +159,7 @@ export const setStructuralEnabled = async (id: string, enabled: boolean): Promis
  * node two of them share is built again from the new read rather than merged into its old
  * attributes. A switched-off query forgets its cached result, so switching it on runs it
  * instead of replaying a payload the source no longer gives. Ids, handles, `enabled` and
- * labels stay as they were.
+ * labels stay as they were, and so does the selection, less the nodes that did not come back.
  */
 export const rerunStructuralQueries = async (ids: readonly string[]): Promise<void> => {
   const found = ids.flatMap((id) => useNamedQueryStore.getState().queries.find((q) => q.id === id) ?? []);
@@ -167,8 +169,14 @@ export const rerunStructuralQueries = async (ids: readonly string[]): Promise<vo
     if (nq.enabled !== false || !useNamedQueryStore.getState().status[nq.handle]) continue;
     useNamedQueryStore.getState().setStatus(nq.handle, { enabled: false });
   }
-  for (const nq of enabled) despawn(nq, useNamedQueryStore.getState().status[nq.handle]);
-  for (const nq of enabled) await retryNamedQuery(nq.id);
+  // The nodes are back once the queries have run, so a picked one stays picked in between.
+  const release = holdSelectionPrune((nodeId) => useGraphStore.getState().brain.graph.hasNode(nodeId));
+  try {
+    for (const nq of enabled) despawn(nq, useNamedQueryStore.getState().status[nq.handle]);
+    for (const nq of enabled) await retryNamedQuery(nq.id);
+  } finally {
+    release();
+  }
 };
 
 /** Despawn (if currently spawned) and drop the descriptor entirely. */

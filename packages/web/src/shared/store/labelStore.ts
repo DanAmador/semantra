@@ -5,11 +5,14 @@ import { stringSetsEqual as setsEqual } from "@/shared/lib/stringSets";
 /** A desired label: just the text. Provenance is the query set; the reconciler no longer tracks per-node `causes`. */
 export interface LabelDiffEntry {
   text: string;
+  /** A line of an Ask answer's list, its number in the text: drawn at full strength at any distance. */
+  numbered?: boolean;
 }
 
 export interface LabelEntry {
   nodeId: string;
   label: string;
+  numbered?: boolean;
 }
 
 interface LabelStoreState {
@@ -30,7 +33,7 @@ interface LabelStoreState {
 
 
 const sameEntry = (existing: LabelEntry | undefined, desired: LabelDiffEntry) =>
-  existing !== undefined && existing.label === desired.text;
+  existing !== undefined && existing.label === desired.text && existing.numbered === desired.numbered;
 
 export const useLabelStore = create<LabelStoreState>((set, get) => ({
   labels: new Map(),
@@ -52,7 +55,7 @@ export const useLabelStore = create<LabelStoreState>((set, get) => ({
       upserts.forEach((desired, nodeId) => {
         const existing = next.get(nodeId);
         if (sameEntry(existing, desired)) return;
-        next.set(nodeId, { nodeId, label: desired.text });
+        next.set(nodeId, { nodeId, label: desired.text, ...(desired.numbered ? { numbered: true } : {}) });
         changed = true;
       });
 

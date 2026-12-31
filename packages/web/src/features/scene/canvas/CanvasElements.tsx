@@ -25,10 +25,11 @@ import { useDevModeStore } from "@/shared/config/devMode";
 
 // Deferred out of the eager scene chunk: r3f-perf is only needed when the
 // perf overlay is toggled on, so it's loaded lazily rather than bundled with
-// every scene render.
-const Perf = lazy(() =>
-  import("r3f-perf").then((module) => ({ default: module.Perf })),
-);
+// every scene render. A plugin's build leaves it out: only the Settings page turns
+// the overlay on, an embedded app has no way there, and the store's `main.js` has a size limit.
+const Perf = __SEMANTRA_EMBEDDED__
+  ? null
+  : lazy(() => import("r3f-perf").then((module) => ({ default: module.Perf })));
 
 // The grid is a circular disc pinned at the world origin (0,0,0) that resizes to
 // enclose the graph. `radius` below is the disc's fade radius; every other
@@ -172,7 +173,7 @@ export const CanvasElements = () => {
       <EventHandlers />
       <SceneLighting />
       <CanvasNativeMenuSuppressor />
-      {showPerf ? (
+      {showPerf && Perf ? (
         <Suspense fallback={null}>
           <Perf position="top-left" />
         </Suspense>

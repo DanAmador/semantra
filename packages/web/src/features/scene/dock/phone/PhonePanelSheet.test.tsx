@@ -98,6 +98,8 @@ describe("PhonePanelSheet (spec §10)", () => {
     const region = dialog();
     expect(region).not.toBeNull();
     expect(region?.getAttribute("aria-modal")).toBe("false");
+    // It covers the Scene, so the camera frames above it.
+    expect(region?.hasAttribute("data-scene-obstruction")).toBe(true);
     const tabs = within(region!).getAllByRole("tab");
     expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Inspector", "Physics"]);
     expect(tabs.map((tab) => tab.textContent)).toEqual(["", "Physics"]);

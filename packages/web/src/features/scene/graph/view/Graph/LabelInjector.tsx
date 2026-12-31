@@ -23,6 +23,7 @@ import {
   type Rect,
 } from "./labelBudget";
 import {
+  dotBoxAt,
   easeLabelPlacement,
   placeLabels,
   type EasedLabel,
@@ -469,7 +470,8 @@ export const LabelInjector = () => {
         // A hovered node's label stays under the pointer; the selection's goes first.
         stayPut: pinned && hovered.has(nodeId) && !selected.has(nodeId),
         first: selected.has(nodeId) || nodeId === subject,
-        ...(subject !== null && nodeId !== subject && !hovered.has(nodeId) && !selected.has(nodeId)
+        ...(item.numbered ? { dot: dotBoxAt(scratchNodePosition.project(camera), size) } : {}),
+        ...(subject !== null && nodeId !== subject && !item.numbered && !hovered.has(nodeId) && !selected.has(nodeId)
           ? { reach: (box.y1 - box.y0) * ((easedRef.current.get(nodeId)?.alpha ?? 0) > 0.5 ? LINK_NAME_KEEP : LINK_NAME_REACH) }
           : {}),
       });

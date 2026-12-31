@@ -10,6 +10,7 @@ import { $, browser } from "@wdio/globals";
 import { PLUGIN_ID } from "../scripts/plan.mjs";
 
 import { drawnPixels } from "./drawnPixels.mjs";
+import { MESSAGES_GONE, messagesGone } from "./messages.mjs";
 
 const pluginId = PLUGIN_ID[process.env.SEMANTRA_E2E_EDITION];
 const viewType = `${pluginId}-view`;
@@ -181,7 +182,8 @@ describe(`Semantra (${pluginId}) fits its pane, ${BIG ? "5,000" : "28"} notes`, 
     }
   });
 
-  it("shows the whole vault in view, its controls clear of the status bar", async () => {
+  it("shows the whole vault in view, its controls clear of the status bar", async function () {
+    this.timeout(MESSAGES_GONE + 2 * PATIENCE);
     await $(".semantra-root [data-vault-start-card]").$("button*=Show the whole vault").click();
     await $(".semantra-root [data-vault-start-card]").waitForExist({ reverse: true });
     await graphInView(`The whole vault when first shown, at ${SIDEBAR}`);
@@ -190,6 +192,7 @@ describe(`Semantra (${pluginId}) fits its pane, ${BIG ? "5,000" : "28"} notes`, 
     assert.equal(await $(".modal*=Similar").isExisting(), false, "Showing the whole vault asked about Similar.");
     await shot(`${SIDEBAR}-whole-vault`);
     // The Filters unfolded: their last rows stay clear of the layout controls and the status bar.
+    await messagesGone();
     await $('.semantra-root button[aria-label^="Filters."]').click();
     await $('.semantra-root button[aria-label="Fold the Filters"]').waitForDisplayed();
     await browser.pause(1_000);

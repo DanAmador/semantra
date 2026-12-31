@@ -1,13 +1,14 @@
 import { readVault } from "@semantra/core";
 import { describe, expect, it } from "vitest";
 
-import { browserHost } from "@/shared/host/browserHost";
-import { setHost } from "@/shared/host/currentHost";
-
 import {
+  buildNodeDetailFields,
   buildNodePropertyTriples,
   type OntologySchemaSlice,
 } from "./nodePropertyTriples";
+
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 
 const emptySchema: OntologySchemaSlice = {
   classes: {} as OntologySchemaSlice["classes"],
@@ -111,20 +112,20 @@ describe("buildNodePropertyTriples", () => {
   });
 });
 
-describe("buildNodePropertyTriples in a host pane", () => {
+describe("buildNodeDetailFields and buildNodePropertyTriples", () => {
   const modified = Date.UTC(2026, 11, 23, 10, 54);
   const [note] = readVault("vault", [{ path: "Travel/Lisbon.md", text: "A city.", size: 7, modified }]).nodes;
   const rows = () =>
     Object.fromEntries(
       buildNodePropertyTriples(
-        "n",
+        "imported-small-vault-1w69oao:Travel/Lisbon.md",
         { label: note.label, properties: { ...note, importedDatasetId: "imported-small-vault-1w69oao" } },
         "note",
         emptySchema,
       ).map((triple) => [triple.predicate, triple.value]),
     );
 
-  it("reads a note's file time as a date and leaves out the source's internal id", () => {
+  it("reads a note's file time as a date in a host pane and keeps internal ids out of properties everywhere", () => {
     const undo = setHost({ ...browserHost, preferredLayout: "thin" });
     try {
       expect(rows().Modified).toMatch(/2026/);
@@ -133,10 +134,45 @@ describe("buildNodePropertyTriples in a host pane", () => {
     } finally {
       undo();
     }
+    // On desktop web, internal ids still move to Ids rather than Properties.
+    expect(String(rows().Modified)).toBe(String(modified));
+    expect(Object.values(rows())).not.toContain("imported-small-vault-1w69oao");
   });
 
-  it("leaves the web app's rows as they were", () => {
-    expect(String(rows().Modified)).toBe(String(modified));
-    expect(Object.values(rows())).toContain("imported-small-vault-1w69oao");
+  it("splits plain properties from app-kept ids for imported and Wikidata nodes without catching words like valid", () => {
+    const fields = buildNodeDetailFields(
+      "wikidata:Q42",
+      {
+        label: "Douglas Adams",
+        properties: {
+          sourceId: "wikidata",
+          provenanceRunIds: ["wd-run-1"],
+          importedDatasetId: "imported-small-vault-1w69oao",
+          wikidataId: "Q42",
+          wikidataUrl: "https://www.wikidata.org/wiki/Q42",
+          instanceOfIds: ["Q5"],
+          description: "English science fiction author",
+          instanceOf: ["human"],
+          valid: true,
+        },
+      },
+      "human",
+      emptySchema,
+    );
+
+    expect(fields.properties.map((r) => [r.name, r.value])).toEqual([
+      ["Description", "English science fiction author"],
+      ["Instance Of", "human"],
+      ["Valid", "true"],
+    ]);
+    expect(fields.ids.map((r) => [r.name, r.value])).toEqual([
+      ["Node Id", "wikidata:Q42"],
+      ["Source Id", "wikidata"],
+      ["Provenance Run Ids", "wd-run-1"],
+      ["Imported Dataset Id", "imported-small-vault-1w69oao"],
+      ["Wikidata Id", "Q42"],
+      ["Wikidata Url", "https://www.wikidata.org/wiki/Q42"],
+      ["Instance Of Ids", "Q5"],
+    ]);
   });
 });

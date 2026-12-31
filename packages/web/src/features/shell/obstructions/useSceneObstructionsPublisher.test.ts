@@ -138,6 +138,19 @@ describe("useSceneObstructionsPublisher: the chrome, card by card (#206)", () =>
     expect(hasCard(900, 300, 100, 100)).toBe(true);
   });
 
+  it("counts a floated Panel, and follows it when it is dragged", async () => {
+    await mount();
+    const floated = el({ class: "dv-resize-container", [RECT_ATTR]: "700,200,300,300" });
+    document.body.append(el({}, [floated]));
+    await nextMeasure();
+    expect(hasCard(700, 200, 300, 300)).toBe(true);
+
+    floated.setAttribute(RECT_ATTR, "300,200,300,300");
+    floated.style.left = "300px";
+    await nextMeasure();
+    expect(hasCard(300, 200, 300, 300)).toBe(true);
+  });
+
   it("remeasures when an obstruction from another window appears", async () => {
     await mount();
     const frame = document.createElement("iframe");

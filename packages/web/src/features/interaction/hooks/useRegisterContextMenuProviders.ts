@@ -92,7 +92,9 @@ const createContextMenuProviders = (): ContextMenuProviderSpec[] => [
         type: "semanticSink",
         id: targetId,
       });
-      openMenuAtIntentPosition(intent, "semanticSink", targetId);
+      openMenuAtIntentPosition(intent, "semanticSink", targetId, {
+        anchorBounds: intent.target.getScreenBounds?.(),
+      });
     },
   },
   {

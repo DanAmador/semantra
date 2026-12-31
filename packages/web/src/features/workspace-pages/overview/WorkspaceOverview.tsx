@@ -67,13 +67,12 @@ export const WorkspaceOverview = () => {
   return (
     <Workbench
       title={savedWorkspace?.name ?? WORKSPACE_COPY.browserName}
+      meta={<SummaryStrip figures={overview.figures} />}
       action={isStaticMode ? undefined : <SaveWorkspaceButton />}
       width="wide"
       workspaceLinks
       backFocus={WORKSPACE_LINE}
     >
-      <SummaryStrip figures={overview.figures} />
-
       <section aria-labelledby={headingId} className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id={headingId} className="font-serif text-2xl font-normal leading-tight">

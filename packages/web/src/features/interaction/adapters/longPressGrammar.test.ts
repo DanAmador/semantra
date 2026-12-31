@@ -100,9 +100,9 @@ describe("longPressGrammar (M-R6 branches b + c)", () => {
     expect(runQueryCommand).not.toHaveBeenCalled();
   });
 
-  // --- Branch (b): prefill (release on background) --------------------------
+  // --- Branch (b): missed release (release on background) -------------------
 
-  it("release over background opens the prefilled path palette", () => {
+  it("release over background keeps the path tool waiting without opening the palette", () => {
     const brain = useGraphStore.getState().brain;
     brain.mutate.addNode("node-1", { id: "node-1", label: "Node 1" });
 
@@ -110,11 +110,9 @@ describe("longPressGrammar (M-R6 branches b + c)", () => {
     setHovered([]); // background
     fireWindowPointerUp();
 
-    expect(useInteractivePathStore.getState().isActive).toBe(false);
-    const palette = useCommandPaletteStore.getState();
-    expect(palette.isOpen).toBe(true);
-    expect(palette.mode).toBe("path");
-    expect(palette.pathSeed).toEqual([{ id: "node-1", label: "Node 1" }, ""]);
+    expect(useInteractivePathStore.getState().isActive).toBe(true);
+    expect(useInteractivePathStore.getState().startNodeId).toBe("node-1");
+    expect(useCommandPaletteStore.getState().isOpen).toBe(false);
     expect(runQueryCommand).not.toHaveBeenCalled();
   });
 
@@ -221,18 +219,23 @@ describe("longPressGrammar (M-R6 branches b + c)", () => {
   it("resolvePathGestureRelease no-ops once the gesture is already resolved", () => {
     const brain = useGraphStore.getState().brain;
     brain.mutate.addNode("node-1", { id: "node-1", label: "Node 1" });
+    brain.mutate.addNode("node-2", { id: "node-2", label: "Node 2" });
 
     beginNodePathGesture("node-1", 1);
-    setHovered([]);
+    setHovered(["node-2"]);
     fireWindowPointerUp(); // resolves + deactivates
 
-    const paletteOpensBefore = useCommandPaletteStore.getState().isOpen;
-    useCommandPaletteStore.setState({ isOpen: false, mode: null, pathSeed: undefined });
+    expect(useInteractivePathStore.getState().isActive).toBe(false);
+    const pathQueries = () =>
+      useNamedQueryStore.getState().queries.filter(
+        (q) => q.producer.kind === "pipeline" && q.producer.source.kind === "path",
+      );
+    expect(pathQueries()).toHaveLength(1);
 
-    // A stray second release must not re-open anything.
+    // A stray second release must not commit another path.
     resolvePathGestureRelease();
-    expect(paletteOpensBefore).toBe(true);
-    expect(useCommandPaletteStore.getState().isOpen).toBe(false);
+    expect(pathQueries()).toHaveLength(1);
+    expect(useInteractivePathStore.getState().isActive).toBe(false);
   });
 });
 

@@ -9,6 +9,7 @@ import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { useKeyboardAdapter } from "@/features/interaction/adapters/useKeyboardAdapter";
 import { useRadialMenuStore } from "@/features/interaction/state/radialMenuStore";
 import { clearSelection } from "@/features/interaction/state/selectionActions";
+import { addSemanticSinkAt, removeSemanticSink } from "@/features/scene/ui/semanticSinkInteractions";
 
 /** Opens the canvas menu at a screen point, wrapped in `act` since the store mutation happens outside any React event handler. */
 const openCanvasMenuAt = (x: number, y: number) => {
@@ -108,6 +109,22 @@ describe("placeBesidePoint", () => {
     const lower = placeBesidePoint({ x: 150, y: 450 }, size, viewport);
     expect(lower.top + size.height).toBeLessThan(450);
     expect(lower.top).toBeGreaterThanOrEqual(8);
+  });
+
+  it("clears the whole circle and long name when the far end of the name is clicked", () => {
+    const anchor = { left: 32, right: 235, top: 90, bottom: 270 };
+    const size = { width: 276, height: 220 };
+    const pane = { width: 300, height: 660 };
+    const result = placeBesidePoint({ x: 230, y: 100 }, size, pane, 8, 8, anchor);
+    expect(result.top).toBeGreaterThanOrEqual(anchor.bottom + 8);
+    expect(result.top + size.height).toBeLessThanOrEqual(pane.height - 8);
+  });
+
+  it("clears the name's full width when the editor fits beside it", () => {
+    const anchor = { left: 360, right: 610, top: 120, bottom: 260 };
+    const size = { width: 280, height: 220 };
+    const result = placeBesidePoint({ x: 365, y: 140 }, size, { width: 1200, height: 700 }, 8, 8, anchor);
+    expect(result.left).toBeGreaterThanOrEqual(anchor.right + 8);
   });
 
   it("stays inside an offset 300 px sidebar pane without covering the magnet", () => {
@@ -358,5 +375,31 @@ describe("CanvasContextMenu owns Escape while open (ticket 316)", () => {
     } finally {
       window.removeEventListener("keydown", heard);
     }
+  });
+});
+
+describe("a note's menu over a magnet's circle", () => {
+  const ORIGIN = { x: 0, y: 0, z: 0 };
+
+  /** One right-click on a note inside a magnet: the note's menu opens and the magnet's waits behind it. */
+  const rightClickBoth = () => {
+    const { id } = addSemanticSinkAt(ORIGIN, { openEditor: false });
+    const { openMenu } = useRadialMenuStore.getState();
+    openMenu(ORIGIN, { x: 10, y: 10 }, "node", "note");
+    openMenu(ORIGIN, { x: 10, y: 10 }, "semanticSink", id);
+    return id;
+  };
+
+  it("opens no menu for a magnet that the picked row took away", () => {
+    removeSemanticSink(rightClickBoth());
+    useRadialMenuStore.getState().closeMenu();
+    expect(useRadialMenuStore.getState()).toMatchObject({ isOpen: false, mode: null, pendingMenus: [] });
+  });
+
+  it("still goes on to the menu of a magnet that is there", () => {
+    const id = rightClickBoth();
+    useRadialMenuStore.getState().closeMenu();
+    expect(useRadialMenuStore.getState()).toMatchObject({ isOpen: true, mode: "semanticSink", targetId: id });
+    removeSemanticSink(id);
   });
 });

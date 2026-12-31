@@ -207,6 +207,8 @@ export interface HostPort extends HostVaultSource, HostAuth, HostAssets {
   kind: HostKind;
   /** The host's vault, as its own index has it; null until the first read, and always in a browser. */
   vault: HostValue<VaultIndexSnapshot | null>;
+  /** The vault's name when the host has one, known before the first index read (ui-audit/363). */
+  vaultName?: string;
   /** The note open in the host's editor, by vault path. */
   activeNote: HostValue<string | null>;
   /** Vault paths of the notes last open in the host, newest first; for the search's empty field. */

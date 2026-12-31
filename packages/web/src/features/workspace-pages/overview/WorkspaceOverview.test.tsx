@@ -184,18 +184,22 @@ describe("WorkspaceOverview (#204)", () => {
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Saved "Mine".'));
   });
 
-  it("says a Scene with nothing in it has no Datasets yet, and still offers Add data and the note", () => {
+  it("says a Scene with nothing in it has no Datasets yet, omits zero counts, and still offers Add data and the note", () => {
     renderPage();
-    expect(figures()).toEqual([
-      "0Datasets0 imported, 0 live",
-      "0nodes in the Scene0 links",
-      "0QueriesOpen in the Scene",
-      "0TimelinesOpen in the Scene",
-    ]);
+    expect(screen.queryByRole("list", { name: "This Workspace in numbers" })).toBeNull();
+    expect(screen.queryByText(/0 Timelines/)).toBeNull();
+    expect(screen.queryByText(/0 Queries/)).toBeNull();
     expect(screen.getByText("No Datasets yet. Add data below, or in the Scene.")).toBeTruthy();
     expect(screen.queryAllByRole("group")).toHaveLength(0);
     expect(screen.getByText(/Drop files here, or anywhere on the Scene/)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Kept in this browser, until you reload" })).toBeTruthy();
+  });
+
+  it("omits zero counts on the summary line while showing non-zero counts", async () => {
+    await act(() => importTiny());
+    renderPage();
+    expect(figures()).toEqual(["1 Dataset", "3 nodes", "2 links", "1 Query"]);
+    expect(screen.queryByText(/Timeline/)).toBeNull();
   });
 
   it("counts the Datasets, what they have in the Scene, the Queries and the Timelines", async () => {
@@ -203,14 +207,7 @@ describe("WorkspaceOverview (#204)", () => {
     await addWikidata();
     act(() => useSequenceStore.getState().setSequences([{ id: "s1", title: "Walk", blocks: [{ id: "b1", enables: [] }] }]));
     renderPage();
-    expect(figures()).toEqual([
-      "2Datasets1 imported, 1 live",
-      "5nodes in the Scene3 links",
-      // The import's load Query; the Grouping it opens with is the live Group by, not a Query, and
-      // the fetch above was put in without one.
-      "1QueryOpen in the Scene",
-      "1TimelineOpen in the Scene",
-    ]);
+    expect(figures()).toEqual(["2 Datasets", "5 nodes", "3 links", "1 Query", "1 Timeline"]);
     expect(screen.getByText("2 in the Scene")).toBeTruthy();
   });
 
@@ -302,7 +299,7 @@ describe("WorkspaceOverview (#204)", () => {
     await waitFor(() => expect(useGraphStore.getState().brain.graph.order).toBe(0));
     renderPage();
 
-    expect(figures().slice(0, 2)).toEqual(["1Dataset1 imported, 0 live, 1 hidden", "0nodes in the Scene0 links"]);
+    expect(figures()).toEqual(["1 Dataset (1 hidden)", "1 Query"]);
     expect(screen.getByText("0 in the Scene")).toBeTruthy();
     const hidden = card("tiny");
     expect(hidden.querySelector("[data-hidden-tag]")?.textContent).toContain("Hidden");
@@ -348,12 +345,13 @@ describe("WorkspaceOverview (#204)", () => {
   // #204 review, 10: a page over a shared Scene goes back to that Scene's own address.
   it("sends every way back to the address the Scene was last shown on, a shared Scene's included", async () => {
     await act(() => importTiny());
+    act(() => useSequenceStore.getState().setSequences([{ id: "s1", title: "Walk", blocks: [{ id: "b1", enables: [] }] }]));
     renderPage({ scenePath: "/shared/abc123" });
     const waysBack = [
       screen.getByRole("link", { name: "Back to the Scene" }),
       screen.getByRole("link", { name: "Semantra" }),
-      screen.getByRole("link", { name: /Quer.*Open in the Scene/ }),
-      screen.getByRole("link", { name: /Timeline.*Open in the Scene/ }),
+      screen.getByRole("link", { name: /1 Query/ }),
+      screen.getByRole("link", { name: /1 Timeline/ }),
       within(card("tiny")).getByRole("link", { name: "Open tiny in the Scene's Datasets" }),
       screen.getByRole("link", { name: "See what can be added" }),
     ];
@@ -389,7 +387,7 @@ describe("WorkspaceOverview (#204)", () => {
     await act(() => importTiny());
     useDockStore.setState({ pending: [] });
     renderPage();
-    fireEvent.click(screen.getByRole("link", { name: /Quer(y|ies).*Open in the Scene/ }));
+    fireEvent.click(screen.getByRole("link", { name: /1 Query/ }));
     expect(where()).toBe("/scene");
     // The Panel opens once the Scene shows, as everything else the page opens there does.
     expect(useDockStore.getState().pending).toEqual([]);
@@ -398,8 +396,9 @@ describe("WorkspaceOverview (#204)", () => {
   });
 
   it("goes back to the Scene with the Timeline Panel open from the Timelines figure, as the strip's button opens it", () => {
+    act(() => useSequenceStore.getState().setSequences([{ id: "s1", title: "Walk", blocks: [{ id: "b1", enables: [] }] }]));
     renderPage();
-    fireEvent.click(screen.getByRole("link", { name: /Timelines.*Open in the Scene/ }));
+    fireEvent.click(screen.getByRole("link", { name: /1 Timeline/ }));
     expect(where()).toBe("/scene");
     const opened = () => useDockStore.getState().pending.includes("timeline");
     // The Panel is opened once the Scene shows, as it is from the strip.
@@ -410,9 +409,10 @@ describe("WorkspaceOverview (#204)", () => {
 
   it("opens only what was pressed last, when two ways back are pressed before the Scene shows", async () => {
     const tiny = await act(() => importTiny());
+    act(() => useSequenceStore.getState().setSequences([{ id: "s1", title: "Walk", blocks: [{ id: "b1", enables: [] }] }]));
     useDockStore.setState({ pending: [] });
     const { unmount } = renderPage();
-    fireEvent.click(screen.getByRole("link", { name: /Timelines.*Open in the Scene/ }));
+    fireEvent.click(screen.getByRole("link", { name: /1 Timeline/ }));
     unmount();
     renderPage();
     fireEvent.click(within(card("tiny")).getByRole("link", { name: "Open tiny in the Scene's Datasets" }));
@@ -426,6 +426,7 @@ describe("WorkspaceOverview (#204)", () => {
   // copied link lands on the Scene with nothing open (the Scene reads no Panel from its address).
   it("opens the Panel each figure and link names, with every Panel closed before the click (#223)", async () => {
     const tiny = await act(() => importTiny());
+    act(() => useSequenceStore.getState().setSequences([{ id: "s1", title: "Walk", blocks: [{ id: "b1", enables: [] }] }]));
     const allClosed = () => {
       resetDock();
       useDatasetsDrawerStore.setState({ open: false, face: "scene", openedSourceId: null, openedEntryId: null });
@@ -433,11 +434,11 @@ describe("WorkspaceOverview (#204)", () => {
     };
     const cases: { link: () => HTMLElement; opened: () => boolean }[] = [
       {
-        link: () => screen.getByRole("link", { name: /Quer(y|ies).*Open in the Scene/ }),
+        link: () => screen.getByRole("link", { name: /1 Query/ }),
         opened: () => useDockStore.getState().pending.includes("hierarchy-explorer"),
       },
       {
-        link: () => screen.getByRole("link", { name: /Timelines?.*Open in the Scene/ }),
+        link: () => screen.getByRole("link", { name: /1 Timeline/ }),
         opened: () => useDockStore.getState().pending.includes("timeline"),
       },
       {

@@ -31,6 +31,9 @@ const CARD_ZONES: readonly SceneZoneId[] = ["top-left", "top-right", "timeline",
  */
 const PASSING_CHROME: readonly SceneChromeId[] = ["run-feedback"];
 
+/** What covers the Scene from outside its zones grid: whatever carries the mark, and a floated Panel (dockview's own box). */
+const OUTSIDE_COVER = `[${SCENE_OBSTRUCTION_ATTR}], .dv-resize-container`;
+
 /** The elements a frame stays clear of card by card: the chrome's own, and whatever else opts in. */
 const cardElements = (root: HTMLElement): Element[] => {
   const zone = (id: string) => root.querySelector(`[${SCENE_ZONE_ATTR}="${id}"]`);
@@ -38,7 +41,7 @@ const cardElements = (root: HTMLElement): Element[] => {
     .filter((element) => !PASSING_CHROME.includes(element.getAttribute(SCENE_CHROME_ATTR) as SceneChromeId))
     .flatMap((element) => [...element.children]);
   // Anything over the Scene that sits outside the zones grid (a drawer, its pane): it says so itself.
-  const marked = [...root.ownerDocument.querySelectorAll(`[${SCENE_OBSTRUCTION_ATTR}]`)];
+  const marked = [...root.ownerDocument.querySelectorAll(OUTSIDE_COVER)];
   return [...chrome, ...marked];
 };
 
@@ -64,7 +67,7 @@ const touchesMarkedElement = (record: MutationRecord): boolean => {
   const carriesMark = (node: Node) => {
     if (node.nodeType !== 1) return false;
     const element = node as Element;
-    return element.hasAttribute(SCENE_OBSTRUCTION_ATTR) || element.querySelector(`[${SCENE_OBSTRUCTION_ATTR}]`) !== null;
+    return element.matches(OUTSIDE_COVER) || element.querySelector(OUTSIDE_COVER) !== null;
   };
   return [...record.addedNodes].some(carriesMark) || [...record.removedNodes].some(carriesMark);
 };
@@ -86,10 +89,18 @@ export const useSceneObstructionsPublisher = (rootRef: RefObject<HTMLElement | n
     // zone that keeps its own (the layout pill in its `1fr` column), and a
     // marked element is in no zone at all. Brought up to date at each measure.
     const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => schedule()) : null;
+    // A floated Panel is dragged without changing size: its place is its style.
+    const moved = typeof MutationObserver !== "undefined" ? new MutationObserver(() => schedule()) : null;
     let watched = new Set<Element>();
     const watchCards = (cards: readonly Element[]) => {
-      if (!resize) return;
       const next = new Set(cards);
+      for (const element of next) {
+        if (!watched.has(element) && element.matches(OUTSIDE_COVER)) moved?.observe(element, { attributes: true, attributeFilter: ["style"] });
+      }
+      if (!resize) {
+        watched = next;
+        return;
+      }
       for (const element of watched) if (!next.has(element)) resize.unobserve(element);
       for (const element of next) if (!watched.has(element)) resize.observe(element);
       watched = next;
@@ -115,6 +126,7 @@ export const useSceneObstructionsPublisher = (rootRef: RefObject<HTMLElement | n
     schedule();
 
     const observers: Array<{ disconnect: () => void }> = [];
+    if (moved) observers.push(moved);
     if (resize) {
       resize.observe(root);
       root.querySelectorAll(`[${SCENE_ROW_ATTR}], [${SCENE_ZONE_ATTR}]`).forEach((element) => resize.observe(element));

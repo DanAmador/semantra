@@ -1,8 +1,11 @@
+import { onlineManager } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { executeRemoteQuery } from "./remoteQueryExecutor";
 
+import "@/entities/query/lib/connectors";
 import { connectorRegistry } from "@/entities/query/model/connector";
+import { queryClient } from "@/shared/api/queryClient";
 
 const plan = {
   kind: "remote" as const,
@@ -56,5 +59,36 @@ describe("executeRemoteQuery", () => {
     await executeRemoteQuery({ id: "c", plan: within(2) });
     await executeRemoteQuery({ id: "d", plan: within() });
     expect(execute).toHaveBeenCalledTimes(3);
+  });
+
+  it("reads an imported source with no network, and holds a live one until the network is back", async () => {
+    const execute = vi.fn().mockImplementation(async (p: typeof plan) => ({
+      descriptor: { id: "x", plan: p },
+      payload: { nodes: [], links: [] },
+      inSceneIds: new Set<string>(),
+      materializableIds: new Set<string>(),
+    }));
+    // Each connector as it is registered, but for what it fetches.
+    const registered = connectorRegistry.forId.bind(connectorRegistry);
+    vi.spyOn(connectorRegistry, "forId").mockImplementation((id) => ({
+      ...registered(id),
+      supportsRemoteOperation: () => true,
+      describeRemoteJob: undefined,
+      executeRemoteQuery: execute,
+    }));
+    // As the app's provider does: a mounted client takes up what it held once the network is back.
+    queryClient.mount();
+    onlineManager.setOnline(false);
+
+    await executeRemoteQuery({ id: "vault", plan: { ...plan, sourceId: "offline-vault" } });
+    expect(execute).toHaveBeenCalledTimes(1);
+
+    const live = executeRemoteQuery({ id: "live", plan: { ...plan, connectorId: "wikidata", sourceId: "offline-live" } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(execute).toHaveBeenCalledTimes(1);
+    onlineManager.setOnline(true);
+    await live;
+    expect(execute).toHaveBeenCalledTimes(2);
+    queryClient.unmount();
   });
 });

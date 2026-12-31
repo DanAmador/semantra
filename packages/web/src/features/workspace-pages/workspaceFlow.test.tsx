@@ -175,7 +175,7 @@ describe("the Workspace overview under the app's layout (#204)", () => {
     expect(screen.queryByRole("textbox", { name: "Filter queries" })).toBeNull();
     toOverview();
 
-    fireEvent.click(await screen.findByRole("link", { name: /Quer.*Open in the Scene/ }));
+    fireEvent.click(await screen.findByRole("link", { name: /1 Query/ }));
     expect(where()).toBe("/shared/abc123");
     const filter = await screen.findByRole("textbox", { name: "Filter queries" });
     await waitFor(() => expect(document.activeElement).toBe(filter));
@@ -184,9 +184,10 @@ describe("the Workspace overview under the app's layout (#204)", () => {
   it("puts focus on the Workspace line from the Timelines figure when the Timeline Panel does not draw (no dock here)", async () => {
     renderApp("/scene");
     await act(() => importGraphFile({ name: "tiny.graph.json", text: GRAPH_JSON }));
+    act(() => useSequenceStore.getState().setSequences([{ id: "s1", title: "Walk", blocks: [{ id: "b1", enables: [] }] }]));
     toOverview();
 
-    fireEvent.click(await screen.findByRole("link", { name: /Timeline.*Open in the Scene/ }));
+    fireEvent.click(await screen.findByRole("link", { name: /1 Timeline/ }));
     expect(where()).toBe("/scene");
     // It waits about a second for the Panel before it settles for the line.
     await waitFor(() => expect(document.activeElement).toBe(workspaceLine()), { timeout: 4000 });

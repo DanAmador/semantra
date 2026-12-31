@@ -220,6 +220,7 @@ const diffSequences = (before: readonly QuerySequence[], after: readonly QuerySe
 
 interface Batch extends QueryListState {
   sequences: readonly QuerySequence[];
+  activeSequenceId?: string;
   token: number;
   /** A change landed while a timeline block was reconciling. */
   navigation: boolean;
@@ -241,7 +242,9 @@ const flushPendingChanges = (): void => {
   const closing = batch;
   batch = null;
   if (!closing || closing.navigation || closing.workspaceReset) return;
-  const sequences = diffSequences(closing.sequences, useSequenceStore.getState().sequences);
+  // The Timeline that was active goes last: Undo makes each one it adds back active in turn, so that one ends active.
+  const wasActive = (change: SequenceChange) => Number(change.id === closing.activeSequenceId);
+  const sequences = diffSequences(closing.sequences, useSequenceStore.getState().sequences).sort((a, b) => wasActive(a) - wasActive(b));
   const changes = diffUndoable(closing, useNamedQueryStore.getState(), (id) =>
     sequences.some((change) => timelineOfHide(id) === change.id),
   );
@@ -254,10 +257,10 @@ const flushPendingChanges = (): void => {
 };
 
 /** The open batch, or a new one that starts from the state before the change that opened it. */
-const openBatch = (queries: QueryListState, sequences: readonly QuerySequence[]): Batch => {
+const openBatch = (queries: QueryListState, { sequences, activeSequenceId }: Pick<Batch, "sequences" | "activeSequenceId">): Batch => {
   if (batch) return batch;
   const token = ++batchToken;
-  batch = { ...queries, sequences, token, navigation: false, workspaceReset: workspaceResetThisTick };
+  batch = { ...queries, sequences, activeSequenceId, token, navigation: false, workspaceReset: workspaceResetThisTick };
   queueMicrotask(() => {
     if (batch?.token === token) flushPendingChanges();
   });
@@ -266,7 +269,7 @@ const openBatch = (queries: QueryListState, sequences: readonly QuerySequence[])
 
 useNamedQueryStore.subscribe((state, prev) => {
   if (state.queries === prev.queries || isRecordingFenced()) return;
-  const open = openBatch({ queries: prev.queries, status: prev.status }, useSequenceStore.getState().sequences);
+  const open = openBatch({ queries: prev.queries, status: prev.status }, useSequenceStore.getState());
   if (isBlockFramingActive()) open.navigation = true;
 });
 
@@ -275,7 +278,7 @@ useNamedQueryStore.subscribe((state, prev) => {
 useSequenceStore.subscribe((state, prev) => {
   if (state.sequences === prev.sequences || isRecordingFenced()) return;
   const queries = useNamedQueryStore.getState();
-  openBatch({ queries: queries.queries, status: queries.status }, prev.sequences);
+  openBatch({ queries: queries.queries, status: queries.status }, prev);
 });
 
 // `hydrateWorkspace` (a shared link, a restored autosave, "Start fresh") empties
@@ -343,7 +346,7 @@ const namedChanges = (changes: readonly QueryChange[]): readonly QueryChange[] =
 };
 
 const describeStep = (entry: QueryHistoryEntry): string => {
-  const timeline = entry.sequences?.[0];
+  const timeline = entry.sequences?.at(-1);
   if (timeline) return `Timeline ${(timeline.before ?? timeline.after)?.title ?? ""}`.trim();
   const [first, ...rest] = namedChanges(entry.changes);
   const title = first ? titleOf(first) : "query";
@@ -447,6 +450,17 @@ const step = async (direction: Direction): Promise<boolean> => {
 
 /** Steps back one user action. Resolves `false` when there is nothing to undo or a step is still restoring. */
 export const undo = (): Promise<boolean> => step("undo");
+
+/** Undo a notice's step only while that query is still in the latest step. */
+export const undoIfLatest = (queryId: string): Promise<boolean> => {
+  flushPendingChanges();
+  const latest = useQueryHistoryStore.getState().past.at(-1);
+  if (!latest?.changes.some((change) => change.id === queryId && !change.before && change.after)) {
+    toast("That hide is no longer the latest step");
+    return Promise.resolve(false);
+  }
+  return undo();
+};
 
 /** The redo counterpart of {@link undo}. */
 export const redo = (): Promise<boolean> => step("redo");

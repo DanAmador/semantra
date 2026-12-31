@@ -1,9 +1,13 @@
 import { generateUUID } from "@semantra/core";
+import { toast } from "sonner";
 
+import { useGraphStore } from "@/entities/brain/store";
 import { queryHandleSet } from "@/entities/query/lib/queryHelpers";
 import { byId } from "@/entities/query/model/derivedQuery";
 import { slugifyHandle, uniqueHandle, type NamedQuery } from "@/entities/query/model/namedQuery";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { undoIfLatest } from "@/features/interaction/state/queryHistoryStore";
+import { getDisplayLabel } from "@/features/scene/panels/modules/NodeDetails/nodeIdDisplay";
 
 /**
  * The `H` shortcut (#59): hide the given node ids by minting a user-authored
@@ -32,9 +36,29 @@ const hideQuery = (ids: readonly string[]): NamedQuery => {
   };
 };
 
+const hideNoticeText = (ids: readonly string[]): string => {
+  if (ids.length === 1) {
+    const id = ids[0]!;
+    const graph = useGraphStore.getState().brain.graph;
+    const attrs = graph.hasNode(id) ? graph.getNodeAttributes(id) : undefined;
+    const label = getDisplayLabel({ label: attrs?.label, type: attrs?.type }, id);
+    return `Hid ${label}`;
+  }
+  return `Hid ${ids.length} nodes`;
+};
+
 /** No-op on an empty selection: pressing `H` with nothing selected mints nothing. */
 export const hideSelectedNodes = (ids: Iterable<string>): void => {
   const uniqueIds = Array.from(new Set(ids)).sort();
   if (uniqueIds.length === 0) return;
-  useNamedQueryStore.getState().upsert(hideQuery(uniqueIds));
+  const query = hideQuery(uniqueIds);
+  useNamedQueryStore.getState().upsert(query);
+  toast(hideNoticeText(uniqueIds), {
+    action: {
+      label: "Undo",
+      onClick: () => {
+        void undoIfLatest(query.id);
+      },
+    },
+  });
 };

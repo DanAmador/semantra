@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "rule": "no-restricted-globals",
+    "file": "packages/web/src/shared/host/browserStorage.ts",
+    "reason": "The one place the app uses localStorage: the website keeps its state there. In Obsidian each vault has its own store, and this one is only read, to take over what an older Semantra kept for all vaults."
+  },
+  {
+    "rule": "no-restricted-globals",
+    "file": "packages/web/index.html",
+    "reason": "The website's page reads the remembered theme before any code loads, so it never flashes the wrong one. The plugin does not ship this page."
+  }
+]

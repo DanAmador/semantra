@@ -15,9 +15,9 @@ export const LOGIN_COPY = {
     done: "You can close this tab. Your graph and your question are in the other one.",
     openHere: "Open Semantra here",
   },
-  /** What an Account is for, in CONTEXT.md's words. */
-  about: "An Account is what saved Workspaces belong to.",
-  withoutOne: "Without one, your work stays in this browser, as it does now.",
+  /** What signing in gives you. */
+  about: "Signing in lets you save, share and ask questions for free every month.",
+  withoutOne: "Without an account, your work stays in this browser, as it does now.",
   /** Development only: `VITE_AUTH_MODE=stub`. */
   stubMode: "Stub mode: either button signs you in as the local stub user.",
   loading: "Loading…",

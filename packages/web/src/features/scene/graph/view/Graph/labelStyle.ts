@@ -38,4 +38,6 @@ export const LINK_NAME_OPACITY = 0.75;
 /** Design-intended opacity before distance falloff and LabelInjector's spawn-fade multiplier are applied. */
 export const TEXT_BASE_OPACITY = 1;
 export const BACKGROUND_BASE_OPACITY = 0.78;
+/** Behind a numbered name, which is read against the answer: the links and Group names under it do not show through. */
+export const NUMBERED_BACKGROUND_OPACITY = 0.94;
 export const BORDER_BASE_OPACITY = 0.25;

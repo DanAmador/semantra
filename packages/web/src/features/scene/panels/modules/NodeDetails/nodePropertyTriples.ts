@@ -1,6 +1,7 @@
 import { LEAN_HIDDEN_PROPERTIES, type OntologyDatatypeProperty } from "@semantra/core";
 
 import type { useOntologySchemaStore } from "@/entities/ontology/store/ontologySchemaStore";
+import { IMPORTED_DATASET_PROPERTY } from "@/entities/query/lib/importedConnector/datasetGraph";
 import { NODE_SIZE_SHARE_PROPERTY } from "@/entities/query/lib/importedConnector/nodeSizes";
 import { humanizePredicate, type Triple, type TripleNodeRef } from "@/entities/query/lib/tripleView";
 import { getHost } from "@/shared/host/currentHost";
@@ -108,9 +109,50 @@ interface DataPropertyEntry {
   definition?: OntologyDatatypeProperty;
 }
 
+export interface NodeDetailRow {
+  id: string;
+  key: string;
+  name: string;
+  value: string;
+}
+
+export interface NodeDetailFields {
+  properties: NodeDetailRow[];
+  ids: NodeDetailRow[];
+}
+
+/** Container or dedicated-UI fields never listed as raw property or id rows. */
+const OMITTED_PROPERTIES = new Set<string>([
+  "extractedAttributes",
+  // A Lean node's Wikidata id, docs page and statements: its actions and list show them (#280).
+  ...LEAN_HIDDEN_PROPERTIES,
+]);
+
+/** Internal bookkeeping and identifier fields that belong in the closed Ids section at the foot. */
+const INTERNAL_AND_ID_PROPERTIES = new Set<string>([
+  "id",
+  "sourceId",
+  IMPORTED_DATASET_PROPERTY,
+  "externalId",
+  "wikidataId",
+  "wikidataUrl",
+  "instanceOfIds",
+  "provenanceRunIds",
+  NODE_SIZE_SHARE_PROPERTY,
+]);
+
+/** Matches camelCase `*Id`/`*Ids` and snake/kebab `*_id`/`*_ids` without catching words like `valid` or `solid`. */
+const ID_KEY_RE = /(?:[a-z\d]Ids?$|(?:^|[_-])ids?$)/;
+
+export const isIdOrInternalProperty = (name: string): boolean =>
+  INTERNAL_AND_ID_PROPERTIES.has(name) || ID_KEY_RE.test(name);
+
+const isPresentValue = (value: unknown): boolean =>
+  value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+
 /**
  * User-facing data properties for a node: prefer `properties.extractedAttributes`
- * when present, else top-level `properties` minus internal plumbing keys. Each
+ * when present, else top-level `properties` minus internal/id and omitted keys. Each
  * entry is enriched with its resolved ontology definition.
  */
 const getExtractedDataProperties = (
@@ -126,18 +168,8 @@ const getExtractedDataProperties = (
 
   const entries = Object.entries(extractedAttributes);
   if (entries.length === 0) {
-    const hidden = new Set([
-      "sourceId",
-      "wikidataUrl",
-      "provenanceRunIds",
-      "extractedAttributes",
-      // A Lean node's Wikidata id, docs page and statements: its actions and list show them (#280).
-      ...LEAN_HIDDEN_PROPERTIES,
-      // How big the dot draws (#276): the count it comes from is its own row.
-      NODE_SIZE_SHARE_PROPERTY,
-    ]);
     return Object.entries(properties)
-      .filter(([name, value]) => !hidden.has(name) && value !== undefined && value !== "")
+      .filter(([name, value]) => !OMITTED_PROPERTIES.has(name) && !isIdOrInternalProperty(name) && isPresentValue(value))
       .map(([name, value]) => ({
         name,
         value,
@@ -145,11 +177,77 @@ const getExtractedDataProperties = (
       }));
   }
 
-  return entries.map(([name, value]) => ({
-    name,
-    value,
-    definition: findDefinition(name, nodeType, classes, datatypeProperties),
+  return entries
+    .filter(([name]) => !OMITTED_PROPERTIES.has(name) && !isIdOrInternalProperty(name))
+    .map(([name, value]) => ({
+      name,
+      value,
+      definition: findDefinition(name, nodeType, classes, datatypeProperties),
+    }));
+};
+
+/**
+ * Split a node's fields into plain user-facing `properties` rows and app-kept / identifier `ids`
+ * rows for the closed `Ids` section at the foot of the Inspector (ui-audit 367).
+ */
+export const buildNodeDetailFields = (
+  nodeId: string,
+  attributes: Record<string, unknown>,
+  nodeType: string | undefined,
+  schema: OntologySchemaSlice,
+): NodeDetailFields => {
+  const inHostPane = getHost().preferredLayout === "thin";
+
+  const properties: NodeDetailRow[] = getExtractedDataProperties(
+    attributes,
+    nodeType,
+    schema.classes,
+    schema.datatypeProperties,
+  ).map(({ name, value, definition }) => ({
+    id: `${nodeId}|${name}`,
+    key: name,
+    name: propertyLabel(definition, humanizePredicate(name)),
+    value: formatProperty(name, value, inHostPane),
   }));
+
+  const rawProperties = isRecord(attributes.properties) ? attributes.properties : {};
+  const extractedAttributes = isRecord(rawProperties.extractedAttributes)
+    ? rawProperties.extractedAttributes
+    : {};
+
+  const ids: NodeDetailRow[] = [
+    {
+      id: `${nodeId}|__nodeId`,
+      key: "id",
+      name: "Node Id",
+      value: nodeId,
+    },
+  ];
+
+  const seenKeys = new Set<string>();
+  const appendId = (name: string, value: unknown) => {
+    if (seenKeys.has(name) || OMITTED_PROPERTIES.has(name) || !isIdOrInternalProperty(name)) return;
+    if (!isPresentValue(value)) return;
+    const formatted = formatValue(value);
+    // Avoid repeating the node's own id when `properties.id` mirrors `nodeId`.
+    if (name === "id" && formatted === nodeId) return;
+    seenKeys.add(name);
+    ids.push({
+      id: `${nodeId}|id:${name}`,
+      key: name,
+      name: humanizePredicate(name),
+      value: formatted,
+    });
+  };
+
+  for (const [name, value] of Object.entries(rawProperties)) {
+    appendId(name, value);
+  }
+  for (const [name, value] of Object.entries(extractedAttributes)) {
+    appendId(name, value);
+  }
+
+  return { properties, ids };
 };
 
 /**
@@ -172,7 +270,6 @@ export const buildNodePropertyTriples = (
     type: nodeType ?? null,
   };
 
-  // In a host pane (ticket 309) the source's internal id is noise, and a file's times read as dates.
   const inHostPane = getHost().preferredLayout === "thin";
 
   return getExtractedDataProperties(
@@ -180,7 +277,7 @@ export const buildNodePropertyTriples = (
     nodeType,
     schema.classes,
     schema.datatypeProperties,
-  ).filter(({ name }) => !(inHostPane && name === "importedDatasetId")).map(({ name, value, definition }) => ({
+  ).map(({ name, value, definition }) => ({
     id: `${nodeId}|${name}`,
     kind: "property" as const,
     subject,
