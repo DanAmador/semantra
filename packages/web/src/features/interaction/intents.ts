@@ -34,6 +34,8 @@ export interface InteractionTarget {
   id: string | null; // Entity ID or null for canvas
   worldPosition?: Vector3Like | undefined; // 3D position in world space
   payload?: InteractionTargetPayload;
+  /** Client-pixel bounds of a rendered target, read only when opening its menu. */
+  getScreenBounds?: () => Pick<DOMRectReadOnly, "left" | "top" | "right" | "bottom"> | null;
 }
 
 /** Base intent structure */

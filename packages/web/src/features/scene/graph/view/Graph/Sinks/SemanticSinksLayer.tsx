@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useEffect, useRef, useState } from "react";
+import { useMemo, useEffect, useRef, useState, type RefObject } from "react";
 import type { Group, Vector3Like } from "three";
 import { useShallow } from "zustand/react/shallow";
 
@@ -40,11 +40,12 @@ export interface SinkPlaneFrame {
   origin: Vector3Like;
 }
 
-const useSemanticSinkTarget = (sinkId: string, planeFrame: SinkPlaneFrame | null) =>
+const useSemanticSinkTarget = (sinkId: string, planeFrame: SinkPlaneFrame | null, boundsRef: RefObject<InteractionTarget["getScreenBounds"]>) =>
   useMemo<InteractionTarget>(
     () => ({
       type: "semanticSink",
       id: sinkId,
+      getScreenBounds: () => boundsRef.current?.() ?? null,
       get worldPosition() {
         const spec = useSimulationConfigStore.getState().getForceSpecById("semanticSinks");
         const params = (spec?.params as SemanticShellFieldParams) ?? null;
@@ -57,7 +58,7 @@ const useSemanticSinkTarget = (sinkId: string, planeFrame: SinkPlaneFrame | null
         return planeFrame ? projectPointOntoPlane(raw, planeFrame.normal, planeFrame.origin) : raw;
       },
     }),
-    [sinkId, planeFrame],
+    [sinkId, planeFrame, boundsRef],
   );
 
 /** What the sink holds, in the few letters its name has room for, and whether that is nothing. */
@@ -84,7 +85,8 @@ const SemanticSink = ({
   mapping: SemanticSinkMapping;
   planeFrame: SinkPlaneFrame | null;
 }) => {
-  const target = useSemanticSinkTarget(sink.id, planeFrame);
+  const boundsRef = useRef<InteractionTarget["getScreenBounds"]>(undefined);
+  const target = useSemanticSinkTarget(sink.id, planeFrame, boundsRef);
   const handlers = useInteractionBinderFactory({
     target,
     bindArg: target,
@@ -160,7 +162,7 @@ const SemanticSink = ({
   return (
     <group ref={groupRef} position={[initialPos.x, initialPos.y, initialPos.z]}>
       <SemanticSinkDisc radius={radius} color={sinkColor} hot={hot} selected={selected} empty={empty} />
-      <SemanticSinkLabel name={name} count={count} color={sinkColor} radius={radius} hot={hot} selected={selected} handlers={labelHandlers} />
+      <SemanticSinkLabel name={name} count={count} color={sinkColor} radius={radius} hot={hot} selected={selected} handlers={labelHandlers} boundsRef={boundsRef} />
     </group>
   );
 };
