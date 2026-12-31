@@ -37,11 +37,14 @@ export const useLocalAnswer = (question: string | null, context: QueryTextContex
     let live = true;
     const { compileContext } = readPlannerScene(context);
     planLocally(question, compileContext, { embed: null, sceneRoute: context.sceneRoute })
-      .catch(() => null)
       .then((asked) => {
         if (!live) return;
         const outcome = asked && "outcome" in asked && asked.outcome.compiled.steps.length > 0 ? asked.outcome : null;
         setAnswer({ question, found: outcome && { outcome, row: answerRow(outcome.plan.label) } });
+      })
+      .catch(() => {
+        // No answer is an answer too: the row stays away and the list goes on.
+        if (live) setAnswer({ question, found: null });
       });
     return () => {
       live = false;

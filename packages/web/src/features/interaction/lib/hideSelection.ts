@@ -38,7 +38,7 @@ const hideQuery = (ids: readonly string[]): NamedQuery => {
 
 const hideNoticeText = (ids: readonly string[]): string => {
   if (ids.length === 1) {
-    const id = ids[0]!;
+    const id = ids[0];
     const graph = useGraphStore.getState().brain.graph;
     const attrs = graph.hasNode(id) ? graph.getNodeAttributes(id) : undefined;
     const label = getDisplayLabel({ label: attrs?.label, type: attrs?.type }, id);

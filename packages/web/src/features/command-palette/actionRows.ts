@@ -74,10 +74,17 @@ const sceneCentre = (): { x: number; y: number } | null => {
   return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;
 };
 
-/** The one key this machine has for it: the shortcut table lists both spellings ("⌘Z / Ctrl+Z", "0 / Home"). */
+/**
+ * The key for it, out of the shortcut table's two spellings ("⌘Z / Ctrl+Z", "0 / Home"). A host says
+ * whether this is an Apple machine; a browser tab does not, so it shows both, as the toolbar does.
+ */
 const keysOf = (id: string): string | undefined => {
-  const all = shortcutKeysOf(id)?.split(" / ");
-  return all?.[0]?.includes("⌘") && !/Mac|iPhone|iPad/.test(navigator.platform) ? all.at(-1) : all?.[0];
+  const keys = shortcutKeysOf(id);
+  const all = keys?.split(" / ");
+  if (!all?.[0]?.includes("⌘")) return all?.[0];
+  const { apple } = getHost();
+  if (apple === undefined) return keys;
+  return apple ? all[0] : all.at(-1);
 };
 
 const similarAction = (): PaletteAction[] => {

@@ -1,4 +1,4 @@
-import { CornerDownLeft, Loader2, Search, Sparkles } from "lucide-react";
+import { CornerDownLeft, Search, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import React from "react";
 
