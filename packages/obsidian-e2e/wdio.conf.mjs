@@ -29,7 +29,9 @@ export const config = {
   services: ["obsidian"],
   reporters: ["spec"],
   cacheDir: cacheFolder(process.env),
-  mochaOpts: { ui: "bdd", timeout: 90_000 },
+  // Each wait in a step has its own, shorter limit. This one is wide for a loaded machine: a step cut off goes on
+  // clicking under the next, so that one failure reads as many.
+  mochaOpts: { ui: "bdd", timeout: 300_000 },
   waitforTimeout: 20_000,
   waitforInterval: 200,
   logLevel: "warn",

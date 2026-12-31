@@ -26,6 +26,22 @@ interface SelectionStoreState {
   pruneMissingNodes: (nodeExists: (id: string) => boolean) => void;
 }
 
+/** How many re-reads are under way that take nodes out of the graph only to put them back. */
+let pruneHolds = 0;
+
+/**
+ * Keep the selection while a re-read takes its nodes out and puts them back: until the returned
+ * release is called, `pruneMissingNodes` lets go of nothing. The release then prunes once, so a
+ * node the new read no longer has still leaves.
+ */
+export const holdSelectionPrune = (nodeExists: (id: string) => boolean): (() => void) => {
+  pruneHolds += 1;
+  return () => {
+    pruneHolds -= 1;
+    useSelectionStore.getState().pruneMissingNodes(nodeExists);
+  };
+};
+
 export const useSelectionStore = create<SelectionStoreState>((set) => ({
   nodes: new Set<string>(),
   edges: new Set<string>(),
@@ -65,6 +81,7 @@ export const useSelectionStore = create<SelectionStoreState>((set) => ({
   // the node is actually gone.
   pruneMissingNodes: (nodeExists) =>
     set((state) => {
+      if (pruneHolds > 0) return state;
       if (state.nodes.size === 0 && state.inspectedNodeId === null) return state;
 
       let nodesChanged = false;
