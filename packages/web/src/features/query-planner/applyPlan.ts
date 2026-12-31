@@ -1,12 +1,13 @@
 import { generateUUID } from "@semantra/core";
 
 import type { CompiledPlan } from "./compilePlan";
+import type { RankedAnswer } from "./compileRank";
 
 import type { QueryCommand } from "@/entities/query/command/queryCommand";
 import { remoteQueryIdFor } from "@/entities/query/command/remoteCommandHandler";
 import { runQueryCommand } from "@/entities/query/command/runQueryCommand";
 import { queryHandleSet } from "@/entities/query/lib/queryHelpers";
-import { byQueryResult } from "@/entities/query/model/derivedQuery";
+import { byId, byQueryResult } from "@/entities/query/model/derivedQuery";
 import { uniqueHandle, slugifyHandle, type NamedQuery } from "@/entities/query/model/namedQuery";
 import { QUERY_FOLDER_ROLE } from "@/entities/query/model/queryOrigin";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
@@ -25,6 +26,21 @@ export interface AppliedPlan {
   queryIds: string[];
 }
 
+/** The names of a ranking's nodes on the graph, each with its place in the list in front. */
+const rankNames = (ranked: RankedAnswer): QueryCommand => ({
+  family: "traversal",
+  kind: "applyEffect",
+  source: byId(ranked.rows.map((row) => row.id)),
+  effectors: [],
+  action: "label",
+  label: "Names, in the answer's order",
+  params: { ranked: true },
+});
+
+/** A step's commands, and for a ranking the names of what it lists. Last: its nodes are in the Scene by then. */
+const commandsOf = (step: CompiledPlan["steps"][number]): QueryCommand[] =>
+  step.kind === "commands" && step.ranked?.rows.length ? [...step.commands, rankNames(step.ranked)] : step.commands;
+
 const isEffect = (command: QueryCommand): command is Extract<QueryCommand, { kind: "applyEffect" }> =>
   command.family === "traversal" && command.kind === "applyEffect";
 
@@ -33,7 +49,7 @@ export const applyPlan = async (
   compiled: CompiledPlan,
   context: { sourceId?: string } = {}
 ): Promise<AppliedPlan> => {
-  const effects = compiled.steps.flatMap((step) => (step.kind === "commands" ? step.commands.filter(isEffect) : []));
+  const effects = compiled.steps.flatMap((step) => (step.kind === "commands" ? commandsOf(step).filter(isEffect) : []));
   const folderId = effects.length > 1 ? `group:${generateUUID()}` : undefined;
   const children: string[] = [];
   const queryIds: string[] = [];
@@ -41,7 +57,7 @@ export const applyPlan = async (
   let failure: unknown;
 
   for (const step of compiled.steps) {
-    for (const command of step.commands) {
+    for (const command of commandsOf(step)) {
       if (isEffect(command) && folderId) {
         const id = `query:effect:${generateUUID()}`;
         await runQueryCommand({ ...command, id, parentId: folderId }, context);

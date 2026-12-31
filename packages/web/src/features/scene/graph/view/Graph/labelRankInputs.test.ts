@@ -128,6 +128,17 @@ describe("pinnedLabelNodeIds", () => {
     expect(pinnedWith(15)).toBe(1);
   });
 
+  it("pins the numbered names of an Ask answer's list while it is on", () => {
+    const ranked = {
+      ...labelAll,
+      id: "query:effect:names",
+      params: { ranked: true },
+      producer: { kind: "pipeline", source: { kind: "byId", ids: ["c", "a"] }, effectors: [] },
+    } as NamedQuery;
+    expect(sorted(pinnedLabelNodeIds(chain(), [ranked]))).toEqual(["a", "c"]);
+    expect(pinnedLabelNodeIds(chain(), [{ ...ranked, enabled: false }]).size).toBe(0);
+  });
+
   it("never pins what a content query labels", () => {
     expect(pinnedLabelNodeIds(chain(), [labelAll, { ...labelAll, id: "q:lookup", labelsEnabled: true }]).size).toBe(0);
   });

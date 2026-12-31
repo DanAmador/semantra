@@ -58,5 +58,7 @@ describe("labelTextFor (ticket semantra/supernodes/045)", () => {
     });
     expect(labelTextFor(brain, "hub")).toBe("Around parse.ts \u00b7 3");
     expect(labelTextFor(brain, "loose")).toBe("main.ts");
+    // Listed second by an Ask answer, it reads as the answer names it.
+    expect(labelTextFor(brain, "hub", 2)).toBe("2. parse.ts");
   });
 });

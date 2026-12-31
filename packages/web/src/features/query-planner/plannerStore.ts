@@ -18,10 +18,12 @@ import type { QueryTextContext } from "@/entities/query/command/text/queryTextTy
 import { IMPORTED_DATASET_PROPERTY } from "@/entities/query/lib/importedConnector/datasetGraph";
 import { haveNoteTexts, readNoteAt, type FileNodeAt } from "@/entities/query/lib/importedConnector/fileNodes";
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
+import { isRankedLabelQuery } from "@/entities/query/model/rankedLabels";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import { claimFrameRequest } from "@/features/scene/camera/resultFraming";
 import { resolveProducerTargets } from "@/features/scene/derivation/resolveProducerTargets";
 import { errorMessage } from "@/shared/lib/errors";
+import { useCameraControlsStore } from "@/shared/store/cameraControlsStore";
 
 /**
  * Ask as a conversation: each question is a turn that plans, draws and is answered, and the next one is
@@ -184,6 +186,18 @@ const uniqueStops = (ranked: RankedAnswer) => [
   ...new Map([...ranked.about, ...ranked.chains.flatMap((chain) => chain.stops), ...ranked.apart].map((stop) => [stop.id, stop])).values(),
 ];
 
+/** What the camera goes to: the list, for an answer that is one, else everything it is about. */
+const nodesToFrame = (ranked: RankedAnswer | undefined, about: readonly { id: string }[]): string[] =>
+  (ranked?.rows.length ? ranked.rows : about).map((stop) => stop.id);
+
+/** `light`'s ids for an older answer: only the newest one carries names and numbers on the graph. */
+const withoutRankNames = (ids: readonly string[]): string[] => {
+  const names = new Set(useNamedQueryStore.getState().queries.filter(isRankedLabelQuery).map((query) => query.id));
+  return ids.filter((id) => !names.has(id));
+};
+
+const cameraMoves = () => useCameraControlsStore.getState().cameraMoveGeneration;
+
 export const usePlannerStore = create<PlannerStore>((set, get) => {
   const change = (id: string, patch: Partial<AskTurn>) =>
     set((state) => ({ turns: state.turns.map((turn) => (turn.id === id ? { ...turn, ...patch } : turn)) }));
@@ -242,6 +256,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
       const { signal } = controller;
       const id = generateUUID();
       const history = historyOf(get().turns);
+      const movesWhenAsked = cameraMoves();
       set((state) => ({
         turns: [
           ...state.turns,
@@ -282,7 +297,9 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
         }
         change(id, { ...planned, lightIds });
         if (signal.aborted) return;
-        if (stops.length > 0) claimFrameRequest(stops.map((stop) => stop.id));
+        // Moved since asking, the camera is the person's: the answer does not take it from them.
+        const toFrame = nodesToFrame(ranked, stops);
+        if (toFrame.length > 0 && cameraMoves() === movesWhenAsked) claimFrameRequest(toFrame);
         // A hide, a Grouping or a Timeline is its own answer, and a plan made here has no model to write one.
         if (local || applied.queryIds.length === 0 || (lightIds.length === 0 && !made.some((query) => query.producer.kind === "remote"))) return;
         change(id, { answer: { status: "loading" } });
@@ -348,8 +365,9 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
       if (!turn || turn.lightIds.length === 0) return;
       set({ litId: id });
       await setEnabled(turns.flatMap((entry) => (entry.id === id ? [] : entry.lightIds)), false);
-      await setEnabled(turn.lightIds, true);
-      if (turn.about.length > 0) claimFrameRequest(turn.about.map((node) => node.id));
+      await setEnabled(turn === turns.at(-1) ? turn.lightIds : withoutRankNames(turn.lightIds), true);
+      const toFrame = nodesToFrame(turn.ranked, turn.about);
+      if (toFrame.length > 0) claimFrameRequest(toFrame);
     },
 
     uncover: async (id) => {

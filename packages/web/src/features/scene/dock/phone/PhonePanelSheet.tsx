@@ -11,6 +11,7 @@ import { TAB_TITLES, tabIcon } from "../tabTitles";
 import { usePhoneSheetStore } from "./phoneSheetStore";
 
 import { useDatasetsDrawerStore } from "@/features/datasets/drawer/datasetsDrawerStore";
+import { SCENE_OBSTRUCTION_ATTR } from "@/features/shell/obstructions/sceneObstructions";
 import { cn } from "@/shared/lib/utils";
 import { IconButton } from "@/shared/ui/primitives/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/primitives/popover";
@@ -138,6 +139,8 @@ export const PhonePanelSheet = () => {
       role="dialog"
       aria-modal="false"
       aria-label="Panels"
+      // The camera frames an answer above the sheet, not behind it.
+      {...{ [SCENE_OBSTRUCTION_ATTR]: "" }}
       onKeyDown={onKeyDown}
       style={offset > 0 ? { transform: `translateY(${offset}px)` } : undefined}
       className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex h-[60dvh] flex-col overflow-hidden rounded-t-xl border-t border-border bg-card pb-[var(--safe-area-inset-bottom)] text-card-foreground shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"

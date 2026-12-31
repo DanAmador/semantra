@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Rect } from "./labelBudget";
-import { easeLabelPlacement, placeLabels, type LabelPlacement, type LabelPlacementInput } from "./labelPlacement";
+import { dotBoxAt, easeLabelPlacement, placeLabels, type LabelPlacement, type LabelPlacementInput } from "./labelPlacement";
 
 const W = 800;
 const H = 600;
@@ -22,6 +22,45 @@ const place = (items: LabelPlacementInput[], obstacles: Rect[] = []) => {
 const moved = (b: Rect, p: LabelPlacement | undefined): Rect =>
   box(b.x0 + (p?.dx ?? 0), b.y0 + (p?.dy ?? 0), b.x1 + (p?.dx ?? 0), b.y1 + (p?.dy ?? 0));
 const apart = (a: Rect, b: Rect): boolean => a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0;
+
+describe("placeLabels: numbered names stay beside their dots", () => {
+  const dotAt = (x: number, y: number) => dotBoxAt({ x: (x / W) * 2 - 1, y: 1 - (y / H) * 2 }, { width: W, height: H });
+
+  it("covers no numbered dot and no other numbered name", () => {
+    // Two dots close together, a name of three lines on the first.
+    const names = [
+      label("a", box(240, 270, 360, 320), { dot: dotAt(300, 305) }),
+      label("b", box(280, 290, 400, 310), { dot: dotAt(340, 311) }),
+    ];
+    const boxes = new Map(names.map((n) => [n.id, n.box]));
+    const dots = names.map((n) => n.dot!);
+    const out = place(names);
+    const [a, b] = ["a", "b"].map((id) => moved(boxes.get(id)!, out.get(id)));
+    expect(apart(a, b)).toBe(true);
+    for (const dot of dots) expect(apart(a, dot) && apart(b, dot)).toBe(true);
+    // Each touches its own dot, so neither reads as the other's.
+    for (const [name, dot] of [[a, dots[0]], [b, dots[1]]]) {
+      expect(name.x0 < dot.x1 && name.x1 > dot.x0).toBe(true);
+      expect(Math.min(Math.abs(dot.y0 - name.y1), Math.abs(name.y0 - dot.y1))).toBeLessThan(4);
+    }
+  });
+
+  it("keeps the spot it has while that is free", () => {
+    const item = label("a", box(240, 270, 360, 290), { dot: dotAt(300, 302) });
+    const out = new Map<string, LabelPlacement>();
+    placeLabels([item], W, H, [], new Map([["a", 6]]), out);
+    expect(out.get("a")!.way).toBe(6);
+    expect(moved(item.box, out.get("a")).y0).toBeGreaterThan(item.dot!.y1);
+  });
+
+  it("is not pushed away by a Group name, as other pinned names are", () => {
+    const name = box(200, 260, 500, 300);
+    const at = box(240, 270, 360, 290);
+    const dot = dotAt(300, 302);
+    expect(place([label("a", at, { dot })], [name]).get("a")).toEqual(place([label("a", at, { dot })]).get("a"));
+    expect(place([label("a", at)], [name]).get("a")!.dy).not.toBe(0);
+  });
+});
 
 describe("placeLabels: pinned labels never cover each other", () => {
   it("keeps the selection's label in place and slides the walk's pick off it", () => {

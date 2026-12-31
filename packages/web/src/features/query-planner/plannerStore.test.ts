@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { AnswerRequest, Plan, PlanTurn } from "@semantra/core/api";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const requestPlanTurn = vi.fn<() => Promise<PlanTurn>>();
 vi.mock("./planClient", async (importOriginal) => ({
@@ -14,12 +15,24 @@ vi.mock("./answerClient", async (importOriginal) => ({
   requestAnswer: (request: AnswerRequest) => requestAnswer(request),
 }));
 
+const claimFrameRequest = vi.fn();
+vi.mock("@/features/scene/camera/resultFraming", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/scene/camera/resultFraming")>()),
+  claimFrameRequest: (...args: unknown[]) => claimFrameRequest(...args),
+}));
+
 import { usePlannerStore } from "./plannerStore";
 
 import { createGraphologyBrain } from "@/entities/brain/model/graphologyBrain";
 import { useGraphStore } from "@/entities/brain/store";
 import type { QueryTextContext } from "@/entities/query/command/text/queryTextTypes";
+import { selectActionBindings } from "@/entities/query/model/actionBindingSelectors";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { evaluateTraversal } from "@/features/scene/derivation/evaluateTraversal";
+import { AttributeAccumulator } from "@/features/scene/graph/view/Graph/Coordinator/AttributeAccumulator";
+import { useLabelVisualSync } from "@/features/scene/graph/view/Graph/Coordinator/useLabelVisualSync";
+import { useCameraControlsStore } from "@/shared/store/cameraControlsStore";
+import { useLabelStore } from "@/shared/store/labelStore";
 
 /** What the answer is written from: the nodes a plan left on screen, never the ones it took off. */
 
@@ -100,5 +113,68 @@ describe("what the answer is written from", () => {
     expect(request.nodes).toHaveLength(60);
     expect(request.nodes.every((node) => Number(node.id.slice(1)) >= 40)).toBe(true);
     expect(request.matched).toBe(100);
+  });
+});
+
+describe("a ranked answer on the graph", () => {
+  /** Each theorem has one link fewer than the one before it: t0 first, t1 second. */
+  const FIVE: Plan["steps"] = [{ step: "rank", rankBy: "linked", kind: "Theorem", limit: 5 }];
+  const names = ["1. Theorem 0", "2. Theorem 1", "3. Theorem 2", "4. Theorem 3", "5. Theorem 4"];
+
+  /** The labels the Scene draws now: the queries through the real derivation and the real reconciler. */
+  const labelsDrawn = async (): Promise<string[]> => {
+    const { queries } = useNamedQueryStore.getState();
+    const { brain } = useGraphStore.getState();
+    const { labeledNodeIds } = evaluateTraversal(brain, selectActionBindings(queries), queries);
+    await act(async () => useLabelStore.getState().setDerivationLabelNodeIds(labeledNodeIds));
+    return [...useLabelStore.getState().labels.values()].map((entry) => entry.label).sort();
+  };
+
+  beforeEach(() => {
+    usePlannerStore.getState().clear();
+    useNamedQueryStore.setState({ queries: [] });
+    requestAnswer.mockReset().mockResolvedValue({ text: "ok", cited: [], followUps: [] });
+    claimFrameRequest.mockClear();
+    const brain = draw(7, 6);
+    for (let theorem = 0; theorem < 6; theorem += 1) {
+      for (let area = theorem; area < 6; area += 1) {
+        const id = `t${theorem}-a${area}`;
+        brain.mutate.addEdge(id, `t${theorem}`, `a${area}`, { id, source: `t${theorem}`, target: `a${area}`, type: "in", active: true });
+      }
+    }
+    renderHook(() => useLabelVisualSync({ accumulatorRef: { current: new AttributeAccumulator() }, brain }));
+  });
+  afterEach(() => {
+    cleanup();
+    useLabelStore.getState().clear();
+    useLabelStore.getState().setDerivationLabelNodeIds(new Set());
+  });
+
+  it("turns on five labels that read 1 to 5, in the answer's order", async () => {
+    await ask(FIVE);
+    expect(usePlannerStore.getState().turns.at(-1)!.ranked!.rows.map((row) => row.id)).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+    expect(await labelsDrawn()).toEqual(names);
+  });
+
+  it("names the newest answer alone, also when an older one is lit again", async () => {
+    await ask(FIVE);
+    await ask([{ step: "rank", rankBy: "linked", kind: "Area", limit: 1 }]);
+    expect(await labelsDrawn()).toEqual(["1. Area 5"]);
+    const [older, newer] = usePlannerStore.getState().turns;
+    await usePlannerStore.getState().light(older!.id);
+    expect(await labelsDrawn()).toEqual([]);
+    await usePlannerStore.getState().light(newer!.id);
+    expect(await labelsDrawn()).toEqual(["1. Area 5"]);
+  });
+
+  it("frames the listed nodes, unless the person moved the camera since asking", async () => {
+    await ask(FIVE);
+    expect(claimFrameRequest).toHaveBeenCalledExactlyOnceWith(["t0", "t1", "t2", "t3", "t4"]);
+    claimFrameRequest.mockClear();
+    const asked = ask(FIVE);
+    useCameraControlsStore.getState().bumpCameraMoveGeneration();
+    await asked;
+    expect(claimFrameRequest).not.toHaveBeenCalled();
+    expect(await labelsDrawn()).toEqual(names);
   });
 });

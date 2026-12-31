@@ -21,6 +21,7 @@ import {
   OPACITY_FALLOFF_FAR,
   OPACITY_FALLOFF_NEAR,
   LINK_NAME_OPACITY,
+  NUMBERED_BACKGROUND_OPACITY,
   TEXT_BASE_OPACITY,
   labelZoomScale,
 } from "./labelStyle";
@@ -163,6 +164,9 @@ export const DraggableLabel = ({ label, node }: DraggableLabelProps) => {
     [textMaterial, backgroundMaterial, borderMaterial],
   );
 
+  // A numbered name draws over the links' names (`edgeLabelRenderOrder`), which would cross it out.
+  const order = label.numbered ? 100 : 0;
+
   // Scratch Vector3 allocated once here, never inside the frame loop below.
   const groupRef = useRef<Group>(null);
   const scratchWorldPosition = useRef(new Vector3()).current;
@@ -183,9 +187,9 @@ export const DraggableLabel = ({ label, node }: DraggableLabelProps) => {
     group.scale.setScalar(labelZoomScale(worldUnitsPerPixel));
 
     const distanceOpacity =
-      shownAs === "link"
+      shownAs === "link" && !label.numbered
         ? LINK_NAME_OPACITY
-        : shownAs === "subject" || distance <= OPACITY_FALLOFF_NEAR
+        : label.numbered || shownAs === "subject" || distance <= OPACITY_FALLOFF_NEAR
         ? 1
         : distance >= OPACITY_FALLOFF_FAR
           ? MIN_DISTANCE_OPACITY
@@ -200,7 +204,8 @@ export const DraggableLabel = ({ label, node }: DraggableLabelProps) => {
     // Mutates the same `baseOpacity` field LabelInjector's spawn fade reads each tick, so the
     // two effects compose instead of racing.
     textMaterial.userData.baseOpacity = TEXT_BASE_OPACITY * distanceOpacity;
-    backgroundMaterial.userData.baseOpacity = BACKGROUND_BASE_OPACITY * distanceOpacity;
+    backgroundMaterial.userData.baseOpacity =
+      (label.numbered ? NUMBERED_BACKGROUND_OPACITY : BACKGROUND_BASE_OPACITY) * distanceOpacity;
     borderMaterial.userData.baseOpacity = BORDER_BASE_OPACITY * distanceOpacity;
   });
 
@@ -217,18 +222,18 @@ export const DraggableLabel = ({ label, node }: DraggableLabelProps) => {
           geometry={borderGeometry}
           material={borderMaterial}
           position={[0, 0, -0.02]}
-          renderOrder={1}
+          renderOrder={order + 1}
         />
         {/* Translucent rounded pill positioned slightly behind the text */}
         <mesh
           geometry={backgroundGeometry}
           material={backgroundMaterial}
           position={[0, 0, -0.01]}
-          renderOrder={2}
+          renderOrder={order + 2}
         />
         <Suspense fallback={null}>
           <Text
-            renderOrder={3}
+            renderOrder={order + 3}
             font={LABEL_FONT_URL}
             anchorX="center"
             anchorY="middle"
@@ -244,6 +249,7 @@ export const DraggableLabel = ({ label, node }: DraggableLabelProps) => {
         {/* Mounts unconditionally (renders null un-hovered) to keep its hover subscription identical. */}
         <LabelDescriptionPill
           nodeId={node.id}
+          numbered={label.numbered}
           anchorWidth={backgroundWidth}
           anchorHeight={backgroundHeight}
           fontSize={fontSize}
