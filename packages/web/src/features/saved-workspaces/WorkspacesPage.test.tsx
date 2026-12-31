@@ -134,4 +134,17 @@ describe("WorkspacesPage", () => {
     expect(api.remove).not.toHaveBeenCalled();
     expect(screen.getByText("Bridges")).toBeTruthy();
   });
+
+  it("wraps the header and title row so New Workspace stays on screen at phone width", async () => {
+    renderPage();
+    await screen.findByText("Bridges");
+
+    const bannerRow = screen.getByRole("banner").firstElementChild as HTMLElement;
+    expect(bannerRow.className).toContain("flex-wrap");
+
+    const newWorkspaceLink = screen.getByRole("link", { name: "New Workspace" });
+    const titleRow = screen.getByRole("heading", { level: 1, name: "Workspaces" }).closest("div")?.parentElement;
+    expect(titleRow?.contains(newWorkspaceLink)).toBe(true);
+    expect(titleRow?.className).toContain("flex-wrap");
+  });
 });

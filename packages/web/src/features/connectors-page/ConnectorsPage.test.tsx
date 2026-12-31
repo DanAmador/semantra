@@ -150,6 +150,33 @@ describe("the Connectors page (#201)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "No Connector here" })).toBeTruthy();
     expect(document.body.textContent).not.toContain("Workshop");
   });
+
+  it("draws plain coloured shapes with links and no text on cards, while the connector's own page still names its kinds", () => {
+    open("/connectors");
+    const officialCards = Array.from(group("official")!.querySelectorAll<HTMLElement>("[data-connector-card]"));
+    expect(officialCards.length).toBeGreaterThan(0);
+    for (const entryCard of officialCards) {
+      const preview = entryCard.querySelector<HTMLElement>("[data-blueprint-preview]");
+      if (!preview) continue;
+      expect(preview.textContent).toBe("");
+      const kinds = Array.from(preview.querySelectorAll<HTMLElement>("[data-kind]"));
+      expect(kinds.length).toBeGreaterThan(0);
+      for (const kind of kinds) expect(kind.style.backgroundColor).not.toBe("");
+      expect(preview.querySelectorAll("[data-arrow-chip]")).toHaveLength(0);
+    }
+    expect(card("graphify").querySelectorAll("path[data-arrow]").length).toBeGreaterThan(0);
+    cleanup();
+
+    open("/connectors/graphify");
+    const preview = document.querySelector<HTMLElement>('[data-connector-page="graphify"] [data-blueprint-preview]')!;
+    expect(Array.from(preview.querySelectorAll("[data-kind]"), (kind) => kind.textContent)).toEqual([
+      "code",
+      "concept",
+      "document",
+      "rationale",
+    ]);
+    expect(preview.querySelectorAll("[data-arrow-chip]").length).toBeGreaterThan(0);
+  });
 });
 
 // #201 review: the link that led to a page is gone once it opens, so focus would fall to the document.

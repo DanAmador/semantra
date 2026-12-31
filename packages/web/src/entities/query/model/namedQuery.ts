@@ -139,6 +139,8 @@ export interface NamedQuery {
     };
     hops?: number;
     mode?: string;
+    /** On a `label` query over `byId`: each name carries its place in the list (`rankedLabels.ts`). */
+    ranked?: boolean;
   };
 }
 

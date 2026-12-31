@@ -1,10 +1,12 @@
 import { useId, type ReactNode } from "react";
 
+import { PHONE_ROW_TAP_44 } from "@/shared/lib/phoneHitArea";
+import { cn } from "@/shared/lib/utils";
 import { Switch } from "@/shared/ui";
 
 /** One compact row: a short label on the left, its control on the right. */
 export const Row = ({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) => (
-  <div className="flex min-h-8 max-sm:min-h-[44px] items-center justify-between gap-3 px-2">
+  <div className={cn("flex min-h-8 items-center justify-between gap-3 px-2", PHONE_ROW_TAP_44)}>
     {htmlFor ? (
       <label htmlFor={htmlFor} className="shrink-0 cursor-pointer text-sm text-slate-100">
         {label}
@@ -33,7 +35,7 @@ export const SwitchRow = ({
   const id = useId();
   return (
     <Row label={label} htmlFor={id}>
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} title={title} className="max-sm:relative max-sm:before:absolute max-sm:before:left-1/2 max-sm:before:top-1/2 max-sm:before:h-[44px] max-sm:before:w-[44px] max-sm:before:-translate-x-1/2 max-sm:before:-translate-y-1/2 max-sm:before:content-['']" />
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} title={title} />
     </Row>
   );
 };

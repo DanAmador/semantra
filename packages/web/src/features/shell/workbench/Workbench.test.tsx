@@ -47,6 +47,18 @@ describe("Workbench (#178, design.md Layouts)", () => {
     expect(settings.getAttribute("aria-current")).toBe("page");
   });
 
+  it("links to Overview, Workspaces, Connectors and Settings in the header frame", () => {
+    renderPage();
+    const header = screen.getByRole("banner");
+    const nav = within(header).getByRole("navigation", { name: "Pages" });
+    expect(within(nav).getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("/workspace");
+    expect(within(nav).getByRole("link", { name: "Workspaces" }).getAttribute("href")).toBe("/workspaces");
+    expect(within(nav).getByRole("link", { name: "Connectors" }).getAttribute("href")).toBe("/connectors");
+    const settings = within(nav).getByRole("link", { name: "Settings" });
+    expect(settings.getAttribute("href")).toBe("/settings");
+    expect(settings.getAttribute("aria-current")).toBe("page");
+  });
+
   it("has no Settings link, and so no footer, in a host with settings of its own (obsidian-launch 315)", () => {
     const undo = setHost({ ...browserHost, kind: "obsidian", openSettings: () => undefined });
     try {

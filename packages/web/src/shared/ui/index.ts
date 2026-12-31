@@ -28,6 +28,7 @@ export {
 export * from './ColorField';
 export * from './EmptyState';
 export * from './LoadingState';
+export * from './PageError';
 
 // shadcn primitives
 export * from './primitives/button';

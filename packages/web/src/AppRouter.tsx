@@ -8,6 +8,7 @@ import { isLocalOnly } from "@/shared/auth/localOnly";
 import { ROUTES } from "@/shared/config/routes";
 import { getHost } from "@/shared/host/currentHost";
 import { LoadingState } from "@/shared/ui/LoadingState";
+import { PageError } from "@/shared/ui/PageError";
 import { Button } from "@/shared/ui/primitives/button";
 
 // DX25 — route-level code splitting. Each page (and the heavy scene/graph deps
@@ -71,12 +72,16 @@ const SettingsRoute = () => (getHost().openSettings ? <Navigate replace to={ROUT
 
 /** An address nothing answers: said so on a Workbench page, with the way to the Scene. */
 const NotFoundPage = () => (
-  <Workbench title="Page not found" description="There is nothing at this address.">
-    <div>
-      <Button asChild>
-        <Link to={ROUTES.scene}>Open the Scene</Link>
-      </Button>
-    </div>
+  <Workbench title="Page not found" width="wide">
+    <PageError
+      title="There is nothing at this address."
+      description="Check the address, or open the Scene."
+      back={
+        <Button asChild>
+          <Link to={ROUTES.scene}>Open the Scene</Link>
+        </Button>
+      }
+    />
   </Workbench>
 );
 

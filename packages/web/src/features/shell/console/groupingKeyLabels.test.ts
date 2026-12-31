@@ -7,6 +7,8 @@ import {
 } from "./groupingKeyLabels";
 
 import type { GroupingKey, GroupingKeyVocabulary } from "@/entities/query/model/grouping";
+import { browserHost } from "@/shared/host/browserHost";
+import { setHost } from "@/shared/host/currentHost";
 
 const VOCABULARY: GroupingKeyVocabulary = {
   fields: [
@@ -62,6 +64,25 @@ describe("the key menu's choices", () => {
   it("uses no em dashes", () => {
     for (const choice of groupingKeyChoices(VOCABULARY)) {
       expect(`${choice.label} ${choice.hint}`).not.toMatch(/—/);
+    }
+  });
+
+  // ui-audit/363: in Obsidian the Folder row says "by folder", while the web app keeps its own words.
+  it("says 'by folder' for Folder in Obsidian and leaves the web app's hint alone (ui-audit/363)", () => {
+    expect(groupingKeyChoices(VOCABULARY)[0]).toEqual({
+      key: { kind: "folder" },
+      label: "Folder",
+      hint: "the folder path, by level",
+    });
+    const restoreHost = setHost({ ...browserHost, kind: "obsidian", preferredLayout: "thin" });
+    try {
+      expect(groupingKeyChoices(VOCABULARY)[0]).toEqual({
+        key: { kind: "folder" },
+        label: "Folder",
+        hint: "by folder",
+      });
+    } finally {
+      restoreHost();
     }
   });
 });

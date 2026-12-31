@@ -21,7 +21,7 @@ import { useSceneSessionStore } from "@/features/scene/state/sceneSessionStore";
 import { isSupabaseConfigured } from "@/shared/api/supabaseClient";
 import { ROUTES } from "@/shared/config/routes";
 import { errorMessage } from "@/shared/lib/errors";
-import { Button } from "@/shared/ui";
+import { Button, PageError } from "@/shared/ui";
 
 /**
  * Hydrate a loaded share, telling a version or shape problem apart from
@@ -55,14 +55,17 @@ const SharedLoadingScreen = ({ message }: { message: string }) => (
 );
 
 const SharedErrorScreen = ({ message }: { message: string }) => (
-  <main className="flex h-full items-center justify-center bg-slate-950 px-6">
-    <div className="w-full max-w-lg space-y-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-6 py-5 text-sm text-red-100">
-      <p>{message}</p>
-      {/* A dead-ended shared-link visitor still gets one path into the app. */}
-      <Button asChild size="sm" variant="outline" className="h-7 px-2 text-xs">
-        <Link to={ROUTES.root}>Open Semantra</Link>
-      </Button>
-    </div>
+  <main className="h-full w-full">
+    <PageError
+      layout="fill"
+      title="Couldn't open this shared Scene"
+      description={message}
+      back={
+        <Button asChild variant="outline">
+          <Link to={ROUTES.root}>Open Semantra</Link>
+        </Button>
+      }
+    />
   </main>
 );
 

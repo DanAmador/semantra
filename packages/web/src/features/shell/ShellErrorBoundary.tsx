@@ -1,7 +1,10 @@
 import { Component, lazy, type ComponentType, type ErrorInfo, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 import { useDatasetsDrawerStore } from "@/features/datasets/drawer/datasetsDrawerStore";
 import { Workbench } from "@/features/shell/workbench/Workbench";
+import { ROUTES } from "@/shared/config/routes";
+import { PageError } from "@/shared/ui/PageError";
 import { Button } from "@/shared/ui/primitives/button";
 
 interface ShellErrorBoundaryState {
@@ -43,31 +46,21 @@ export class ShellErrorBoundary extends Component<{ children: ReactNode }, Shell
     if (!error) return <div key={resetKey} className="contents">{this.props.children}</div>;
 
     return (
-      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6">
-        <div
-          role="alert"
-          className="pointer-events-auto w-full max-w-md rounded-2xl border border-red-500/30 bg-slate-950/95 px-6 py-5 text-center text-sm text-red-100 shadow-2xl"
-        >
-          <p className="text-base font-semibold text-slate-50">The scene controls stopped working.</p>
-          <p className="mt-1 text-slate-300">Try them again, or open your datasets.</p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              onClick={this.retry}
-              className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-500"
-            >
-              Try again
-            </button>
-            <button
-              type="button"
-              onClick={this.openDatasets}
-              className="rounded-lg border border-slate-500/40 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-500/10"
-            >
-              Open datasets
-            </button>
-          </div>
-        </div>
-      </div>
+      <PageError
+        layout="overlay"
+        title="The scene controls stopped working."
+        description="Try them again, or open your datasets."
+        action={
+          <Button type="button" onClick={this.retry}>
+            Try again
+          </Button>
+        }
+        back={
+          <Button type="button" variant="outline" onClick={this.openDatasets}>
+            Open datasets
+          </Button>
+        }
+      />
     );
   }
 }
@@ -115,17 +108,20 @@ export class PageErrorBoundary extends Component<{ title: string; children: Reac
     if (!error) return <div key={resetKey} className="contents">{this.props.children}</div>;
     return (
       <Workbench title={this.props.title} width="wide" workspaceLinks>
-        <div role="alert" className="rounded-xl border p-6 text-sm">
-          <h2 className="font-semibold leading-none tracking-tight">This page stopped working.</h2>
-          <p className="mb-4 mt-1.5 max-w-xl text-muted-foreground">
-            The Scene is untouched. Try the page again, or go back to the Scene.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
+        <PageError
+          title="This page stopped working."
+          description="The Scene is untouched. Try the page again, or go back to the Scene."
+          action={
             <Button type="button" onClick={this.retry}>
               Retry
             </Button>
-          </div>
-        </div>
+          }
+          back={
+            <Button asChild variant="outline">
+              <Link to={ROUTES.scene}>Open the Scene</Link>
+            </Button>
+          }
+        />
       </Workbench>
     );
   }

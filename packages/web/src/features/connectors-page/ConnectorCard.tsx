@@ -37,7 +37,7 @@ export const ConnectorCard = ({ entry }: { entry: LibraryEntry }) => {
     >
       <div className="relative border-b border-border bg-muted/40 p-2">
         {blueprint ? (
-          <BlueprintPreview summary={blueprint.summary} height={FACE_HEIGHT} caption={null} />
+          <BlueprintPreview summary={blueprint.summary} height={FACE_HEIGHT} caption={null} labels={false} />
         ) : (
           <p
             style={{ height: FACE_HEIGHT }}

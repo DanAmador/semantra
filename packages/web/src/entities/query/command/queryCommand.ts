@@ -63,6 +63,7 @@ export type TraversalCommand =
       label?: string;
       id?: string;
       parentId?: string;
+      params?: NamedQuery["params"];
     }
   // A query line with no appearance action: it holds its result and changes nothing the Scene
   // shows (a Group of the Legend's "+ Group from a condition"). `handle` is minted unique.

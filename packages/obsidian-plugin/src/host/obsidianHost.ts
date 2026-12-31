@@ -244,6 +244,7 @@ export const createObsidianHost = (
   return {
     kind: "obsidian",
     vault,
+    vaultName: app.vault.getName(),
     activeNote: activeNoteValue,
     activeNoteValue,
     recentNotes: () => (app.workspace.getLastOpenFiles?.() ?? []).filter((path) => app.vault.getFileByPath(path)?.extension === "md"),

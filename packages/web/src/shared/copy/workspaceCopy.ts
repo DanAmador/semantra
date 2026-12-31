@@ -22,15 +22,13 @@ export const WORKSPACE_COPY = {
 
   figures: {
     label: "This Workspace in numbers",
-    datasets: { one: "Dataset", other: "Datasets" },
-    importedAndLive: "{imported} imported, {live} live",
-    /** With a Dataset hidden in the Scene: why the nodes beside it count fewer than the cards do. */
-    importedLiveHidden: "{imported} imported, {live} live, {hidden} hidden",
-    nodes: { one: "node in the Scene", other: "nodes in the Scene" },
+    datasets: { one: "{count} Dataset", other: "{count} Datasets" },
+    hidden: "{count} hidden",
+    nodes: { one: "{count} node", other: "{count} nodes" },
     links: { one: "{count} link", other: "{count} links" },
-    queries: { one: "Query", other: "Queries" },
-    timelines: { one: "Timeline", other: "Timelines" },
-    /** Under Queries and Timelines: each is a count, and the way back to the Scene with its panel open. */
+    queries: { one: "{count} Query", other: "{count} Queries" },
+    timelines: { one: "{count} Timeline", other: "{count} Timelines" },
+    /** Tooltip on Queries and Timelines: each opens its panel in the Scene. */
     openInScene: "Open in the Scene",
   },
 

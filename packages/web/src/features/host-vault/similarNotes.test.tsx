@@ -14,7 +14,7 @@ vi.mock("./hostVaultMeaning", () => ({ recall: vi.fn(), embedRest: vi.fn() }));
 
 import { recall } from "./hostVaultMeaning";
 import { forgetHostVault, hostVaultDatasetId, startHostVaultSync } from "./hostVaultSync";
-import { SIMILAR_NOTES_SHOWN, startSimilarNotes } from "./similarNotes";
+import { SIMILAR_NOTES_SHOWN, similarNotesFor, startSimilarNotes } from "./similarNotes";
 
 import { useGraphStore } from "@/entities/brain/store";
 import "@/entities/query/lib/connectors";
@@ -26,6 +26,7 @@ import { useSemanticQueryResultStore } from "@/entities/query/store/semanticQuer
 import { useSceneDataSourceStore } from "@/entities/source/sceneDataSourceStore";
 import { withSimilarRows } from "@/features/command-palette/similarRows";
 import { useSemanticQueryDescriptors } from "@/features/scene/hooks/useSemanticQueryDescriptors";
+import { removeStructuralQuery } from "@/features/scene/query-explorer/structuralQueryControls";
 import { useSemanticQueryRuntime } from "@/features/scene/query-explorer/useSemanticQueryRuntime";
 import { browserHost } from "@/shared/host/browserHost";
 import { createHostValue, type HostPort } from "@/shared/host/hostPort";
@@ -103,6 +104,62 @@ describe("Similar notes", () => {
     expect(useSemanticQueryResultStore.getState().entries[id]!.rows!.map((row) => row.nodeId)).toEqual(
       Array.from({ length: SIMILAR_NOTES_SHOWN + 1 }, (_, index) => sceneId(index)),
     );
+  });
+
+  it("returns eight names in order of score, without the note itself, and goes inactive when the magnet goes", async () => {
+    const { showWholeVault } = await import("./hostCommands");
+    showWholeVault();
+    await vi.waitFor(() => expect(useGraphStore.getState().brain.graph.order).toBeGreaterThanOrEqual(NOTES.length));
+
+    expect(
+      similarNotesFor(sceneId(0), useNamedQueryStore.getState().queries, useSemanticQueryResultStore.getState().entries),
+    ).toEqual({ status: "inactive" });
+
+    ask(0);
+    // Before scoring completes, the section reports that notes are still being read.
+    expect(
+      similarNotesFor(sceneId(0), useNamedQueryStore.getState().queries, useSemanticQueryResultStore.getState().entries),
+    ).toEqual({ status: "reading", notes: [] });
+
+    const client = new QueryClient();
+    renderHook(() => useSemanticQueryRuntime({ descriptors: useSemanticQueryDescriptors() }), {
+      wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+
+    await vi.waitFor(
+      () =>
+        expect(
+          similarNotesFor(sceneId(0), useNamedQueryStore.getState().queries, useSemanticQueryResultStore.getState().entries).status,
+        ).toBe("ready"),
+      { timeout: 10_000 },
+    );
+
+    const ready = similarNotesFor(
+      sceneId(0),
+      useNamedQueryStore.getState().queries,
+      useSemanticQueryResultStore.getState().entries,
+    );
+    expect(ready.status).toBe("ready");
+    if (ready.status !== "ready") return;
+    expect(ready.notes).toHaveLength(SIMILAR_NOTES_SHOWN);
+    expect(ready.notes.map((note) => note.label)).toEqual(
+      Array.from({ length: SIMILAR_NOTES_SHOWN }, (_, index) => `Fruit ${index + 1}`),
+    );
+    expect(ready.notes.some((note) => note.nodeId === sceneId(0))).toBe(false);
+    for (let i = 1; i < ready.notes.length; i += 1) {
+      expect(ready.notes[i - 1]!.score).toBeGreaterThanOrEqual(ready.notes[i]!.score);
+    }
+
+    // Another note has no Similar notes magnet of its own.
+    expect(
+      similarNotesFor(sceneId(1), useNamedQueryStore.getState().queries, useSemanticQueryResultStore.getState().entries),
+    ).toEqual({ status: "inactive" });
+
+    // Removing the magnet takes the list away.
+    removeStructuralQuery(searches()[0]!.id);
+    expect(
+      similarNotesFor(sceneId(0), useNamedQueryStore.getState().queries, useSemanticQueryResultStore.getState().entries),
+    ).toEqual({ status: "inactive" });
   });
 
   it("offers the palette the note it names, and nothing for other words", () => {

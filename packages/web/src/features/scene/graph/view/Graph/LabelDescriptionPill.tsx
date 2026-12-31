@@ -16,6 +16,8 @@ import { bindSceneThemeColors, currentSceneTheme, useSceneTheme } from "@/featur
 
 interface LabelDescriptionPillProps {
   nodeId: string;
+  /** A line of an Ask answer's list: Group names keep clear of its name without a hover too. */
+  numbered?: boolean;
   /** The main label pill's measured background size, in world units. */
   anchorWidth: number;
   anchorHeight: number;
@@ -30,6 +32,7 @@ interface LabelDescriptionPillProps {
 // Hover-time metadata sub-line below the main label pill; mounts unconditionally (returns null while un-hovered) to keep its hover subscription stable, and is excluded from DraggableLabel's useFrame loop.
 export const LabelDescriptionPill = ({
   nodeId,
+  numbered = false,
   anchorWidth,
   anchorHeight,
   fontSize,
@@ -140,7 +143,7 @@ export const LabelDescriptionPill = ({
   const { backgroundGeometry: descBackgroundGeometry, borderGeometry: descBorderGeometry } =
     useGlassPillGeometries(descPillWidth, descPillHeight, cornerRadius * 0.8, borderWidth);
 
-  if (!isHovered) return null;
+  if (!isHovered && !numbered) return null;
 
   return (
     <>
@@ -187,7 +190,8 @@ export const LabelDescriptionPill = ({
 
 /**
  * Reports where the hovered node's name sits on screen, its label and the pill under it, so the
- * territory names keep clear of it (#224). Mounted only while hovered: no frame work otherwise.
+ * territory names keep clear of it (#224). Mounted only while hovered, or for a
+ * numbered name (an Ask answer's list): no frame work otherwise.
  * Sizes are label-local (y up, the label's centre at 0).
  */
 const HoveredNameBox = ({

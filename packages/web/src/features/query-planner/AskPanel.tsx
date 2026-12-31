@@ -31,6 +31,7 @@ export const AskPanel = () => {
   const [text, setText] = useState("");
   const [agreed, setAgreed] = useState(hasAskConsent);
   const end = useRef<HTMLDivElement>(null);
+  const newest = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const last = turns.at(-1);
   const busy = last?.phase === "planning" || last?.answer.status === "loading";
@@ -66,8 +67,10 @@ export const AskPanel = () => {
   }, [draft, takeDraft]);
 
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: "end" });
-  }, [turns.length, last?.phase, last?.answer.status]);
+    // While it works, its progress at the end; once it is there, the question and the answer's first line.
+    if (busy) end.current?.scrollIntoView?.({ block: "end" });
+    else newest.current?.scrollIntoView?.({ block: "start" });
+  }, [busy, turns.length, last?.phase, last?.answer.status]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -86,16 +89,17 @@ export const AskPanel = () => {
         ) : (
           <div className="flex flex-col gap-6">
             {turns.map((turn) => (
-              <AskTurnView
-                key={turn.id}
-                turn={turn}
-                lit={turn.id === litId}
-                newest={turn === last}
-                onAsk={offer}
-                onLight={() => void light(turn.id)}
-                onUncover={() => void uncover(turn.id)}
-                onSignedIn={() => void askAgain(turn.id, context)}
-              />
+              <div key={turn.id} ref={turn === last ? newest : undefined}>
+                <AskTurnView
+                  turn={turn}
+                  lit={turn.id === litId}
+                  newest={turn === last}
+                  onAsk={offer}
+                  onLight={() => void light(turn.id)}
+                  onUncover={() => void uncover(turn.id)}
+                  onSignedIn={() => void askAgain(turn.id, context)}
+                />
+              </div>
             ))}
           </div>
         )}

@@ -10,6 +10,7 @@ import { TOOLBAR_BUTTON_CLASS } from "./toolbarStyles";
 import { switchDimensionality } from "@/features/scene/camera/dimensionalityReframe";
 import { ROUTES } from "@/shared/config/routes";
 import { getHost } from "@/shared/host/currentHost";
+import { PHONE_ROW_TAP_44 } from "@/shared/lib/phoneHitArea";
 import { cn } from "@/shared/lib/utils";
 import {
   useSimulationCameraProjection,
@@ -75,7 +76,7 @@ const SettingsRow = () => {
   return (
     <div className="p-1.5">
       <PopoverClose asChild>
-        <Button asChild variant="ghost" size="sm" className="w-full justify-start gap-2 text-[13px] text-slate-200">
+        <Button asChild variant="ghost" size="sm" className={cn("w-full justify-start gap-2 text-[13px] text-slate-200", PHONE_ROW_TAP_44)}>
           {host.openSettings ? (
             <button type="button" onClick={() => host.openSettings?.()}>
               {icon}

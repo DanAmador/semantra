@@ -4,11 +4,12 @@ import { toast } from "sonner";
 import { useDockStore } from "./dockStore";
 import { useLayoutStore } from "./layoutStore";
 import { clearPanels, ensureSceneGroup, loadLayoutJson } from "./loadLayout";
-import { SCENE_PANEL_ID, THIN_EDGE, THIN_GROUP_ID } from "./panelIds";
+import { INSPECTOR_PANEL_ID, SCENE_PANEL_ID, THIN_EDGE, THIN_GROUP_ID } from "./panelIds";
 import type { PanelDefinition } from "./panelRegistry";
 import { fitThinSide, MIN_SIDE_PX, thinSideWidth } from "./thinSide";
 
 import { useDevModeStore } from "@/shared/config/devMode";
+import { getHost } from "@/shared/host/currentHost";
 import { assertNever } from "@/shared/lib/assertNever";
 
 export { THIN_EDGE, THIN_GROUP_ID };
@@ -61,6 +62,9 @@ const fitWidths = (api: DockviewApi, wanted: readonly number[]): number[] => {
   if (api.width <= 0 || total <= budget) return [...wanted];
   return wanted.map((width) => Math.max(MIN_SIDE_PX, Math.floor((width * budget) / total)));
 };
+
+/** The side icons a new Obsidian pane starts with (ui-audit/363): Inspector and Queries only; the rest join when opened. */
+const OBSIDIAN_THIN_PANELS: ReadonlySet<string> = new Set([INSPECTOR_PANEL_ID, "hierarchy-explorer"]);
 
 /** How each Layout ships (spec §7). A Panel that is not offered is skipped. Never touches the Scene panel. */
 export const buildPreset = (
@@ -117,8 +121,14 @@ export const buildPreset = (
       return;
     }
     case "thin": {
-      // The Timeline joins on demand (openDocked): an often-empty tab is not for the narrowest Layout.
-      const thin = panels.filter((panel) => offered.has(panel.id) && panel.id !== "timeline");
+      // In Obsidian a new pane starts with Inspector and Queries only (ui-audit/363); the web app keeps
+      // every offered Panel except the Timeline, which joins on demand (openDocked).
+      const inObsidian = getHost().preferredLayout === "thin";
+      const thin = panels.filter(
+        (panel) =>
+          offered.has(panel.id) &&
+          (inObsidian ? OBSIDIAN_THIN_PANELS.has(panel.id) : panel.id !== "timeline"),
+      );
       if (thin.length === 0) return;
       api.addEdgeGroup(THIN_EDGE, { id: THIN_GROUP_ID, initialSize: thinSideWidth(api.width), collapsed: true });
       thin.forEach((panel, index) =>

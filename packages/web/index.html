@@ -29,7 +29,9 @@
 
     <!-- Light or dark before first paint, so the page never flashes the wrong
          theme: the viewer's remembered choice, else the OS. Same key and
-         attribute as src/shared/lib/theme/themeStore.ts, which takes over. -->
+         attribute as src/shared/lib/theme/themeStore.ts, which takes over.
+         It runs before any module, so it reads localStorage itself: the one place
+         outside browserStorage.ts that may (scripts/obsidianCheck.kept.json). -->
     <script>
       (function () {
         var theme = "light";

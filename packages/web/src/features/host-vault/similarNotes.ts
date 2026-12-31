@@ -9,12 +9,14 @@ import type { CommandCandidate } from "@/entities/query/command/text";
 import { getImportedDataset } from "@/entities/query/lib/importedConnector/datasetStore";
 import { isImportedDatasetId, parseImportedSceneId, importedSceneId } from "@/entities/query/lib/importedConnector/identity";
 import { datasetMeaning } from "@/entities/query/lib/importedConnector/meaning";
+import { useMeaningPendingStore } from "@/entities/query/lib/importedConnector/meaningPending";
 import { registerImportedNodeAction } from "@/entities/query/lib/importedConnector/nodeActions";
 import { queryHandleSet } from "@/entities/query/lib/queryHelpers";
 import { slugifyHandle, uniqueHandle, type NamedQuery } from "@/entities/query/model/namedQuery";
-import { datasetAnchorSinkDescriptorId, readDatasetAnchorSinkId } from "@/entities/query/model/semanticQuery";
+import { datasetAnchorSinkDescriptorId, readDatasetAnchorSinkId, type SemanticQueryResultEntry } from "@/entities/query/model/semanticQuery";
 import { semanticSinkQueryResultId } from "@/entities/query/model/sinkResultId";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
+import { sinkResultEntry, useSemanticQueryResultStore } from "@/entities/query/store/semanticQueryResultStore";
 import { getActiveSelectedIds } from "@/features/interaction/state/selectedIds";
 import { noteGroupsReadiness } from "@/features/scene/query-explorer/noteGroupsDoor";
 import { removeStructuralQuery } from "@/features/scene/query-explorer/structuralQueryControls";
@@ -140,6 +142,65 @@ export const similarRows: SimilarNotesPalette["rows"] = (text) => {
   const found = notesCalled(datasetId, name);
   if (found.length === 0) return to ? { rows: [row("none", `No note called “${name}”`, true)], only: true } : NONE;
   return { rows: found.map((id) => row(id, `Similar notes to ${nameOf(id)}`)), only: true };
+};
+
+/** One note pulled by a note's Similar notes magnet, nearest first. */
+export interface SimilarNoteMatch {
+  nodeId: string;
+  label: string;
+  score: number;
+}
+
+export type SimilarNotesListState =
+  | { status: "inactive" }
+  | { status: "reading"; notes: SimilarNoteMatch[] }
+  | { status: "ready"; notes: SimilarNoteMatch[] };
+
+/**
+ * The notes found by the Similar notes magnet anchored on `nodeId`, nearest first, without `nodeId`
+ * itself. Inactive whenever no enabled Similar notes magnet is on `nodeId`; `reading` while the
+ * vault's notes are still being read or the magnet has not scored yet.
+ */
+export const similarNotesFor = (
+  nodeId: string,
+  queries: readonly NamedQuery[],
+  entries: Record<string, SemanticQueryResultEntry>,
+  reading?: boolean,
+): SimilarNotesListState => {
+  const id = datasetAnchorSinkDescriptorId(nodeId);
+  const active = queries.some((query) => query.id === id && query.enabled);
+  if (!active) return { status: "inactive" };
+
+  const entry = sinkResultEntry(entries, id);
+  const notes: SimilarNoteMatch[] = (entry?.rows ?? [])
+    .filter((match) => match.nodeId !== nodeId && match.inScene && match.passesThreshold)
+    .sort((a, b) => b.score - a.score || a.rank - b.rank)
+    .slice(0, SIMILAR_NOTES_SHOWN)
+    .map((match) => ({
+      nodeId: match.nodeId,
+      label: match.label?.trim() || nameOf(match.nodeId),
+      score: match.score,
+    }));
+
+  const datasetId = parseImportedSceneId(nodeId)?.datasetId;
+  const datasetReading = reading ?? (datasetId ? noteGroupsReadiness(datasetId) === "waiting" : false);
+  const entryWaiting =
+    !entry ||
+    entry.statuses.some((status) => status.status === "waiting" || status.status === "fetching") ||
+    (entry.updatedAt === undefined && entry.rows.length === 0);
+
+  if (datasetReading || (entryWaiting && notes.length === 0)) {
+    return { status: "reading", notes };
+  }
+  return { status: "ready", notes };
+};
+
+/** Reactive Similar notes list for the inspected note. */
+export const useSimilarNotes = (nodeId: string): SimilarNotesListState => {
+  const queries = useNamedQueryStore((state) => state.queries);
+  const entries = useSemanticQueryResultStore((state) => state.entries);
+  useMeaningPendingStore((state) => state.pending);
+  return similarNotesFor(nodeId, queries, entries);
 };
 
 /** Lists "Similar notes" on a vault's notes and in the palette, in a build that has Similar; returns how to take both back. */

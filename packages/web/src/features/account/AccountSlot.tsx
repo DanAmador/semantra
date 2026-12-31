@@ -17,7 +17,7 @@ import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/shared/
 const isSceneRoute = (pathname: string): boolean => SCENE_ROUTES.some((route) => matchPath(route, pathname) !== null);
 
 /** Your initials in a small circle, or a person when there are none to show. */
-const Initials = ({ user, className }: { user: AuthSession["user"]; className?: string }) => {
+export const AccountInitials = ({ user, className }: { user: AuthSession["user"]; className?: string }) => {
   const initials = initialsFor(user);
   return (
     <span
@@ -145,7 +145,7 @@ export const AccountSlot = ({
           title={ACCOUNT_COPY.menuButtonTitle}
           className={cn(className, labelled ? "gap-2 px-2" : "w-8 px-0")}
         >
-          <Initials user={user} />
+          <AccountInitials user={user} />
           {labelled ? <span className="min-w-0 truncate">{shownName ?? ACCOUNT_COPY.menuButton}</span> : null}
         </Button>
       </PopoverTrigger>
@@ -164,7 +164,7 @@ export const AccountSlot = ({
         className="w-64 p-1.5"
       >
         <div className="flex items-center gap-2.5 px-2 py-2">
-          <Initials user={user} className="h-8 w-8 text-xs" />
+          <AccountInitials user={user} className="h-8 w-8 text-xs" />
           <div className="min-w-0">
             {user.name ? <p className="truncate text-sm font-medium text-foreground">{user.name}</p> : null}
             {user.email ? <p className="truncate text-xs text-muted-foreground">{user.email}</p> : null}

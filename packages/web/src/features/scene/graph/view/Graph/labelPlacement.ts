@@ -15,7 +15,7 @@
  */
 
 import type { Rect } from "./labelBudget";
-import { nudgeLabelBox, type Nudge } from "./labelNudge";
+import { NUDGE_MARGIN_PX, nudgeLabelBox, type Nudge } from "./labelNudge";
 
 /** Clear space (CSS px) a budget label keeps from a pinned label before it steps aside. */
 const YIELD_GAP_PX = 2;
@@ -30,6 +30,12 @@ export interface LabelPlacementInput {
   stayPut: boolean;
   /** A pinned label placed before the other pinned ones (the selection's). */
   first: boolean;
+  /**
+   * A numbered name's dot (an Ask answer's list). The name is read against its dot, so it touches it:
+   * right above or below, clear of every other numbered dot and pinned label (`besideDot`). Group
+   * names do not move it; they hide under it (`hoveredNameBoxes.ts`).
+   */
+  dot?: Rect;
   /** The furthest (CSS px) this pinned label may slide: past it, it would name another dot, so it is left out. */
   reach?: number;
 }
@@ -38,7 +44,7 @@ export interface LabelPlacement {
   /** How far to slide the label right and down, CSS px. */
   dx: number;
   dy: number;
-  /** The way it slid, for the next frame (`Nudge.way`). */
+  /** The way it slid, for the next frame (`Nudge.way`, or the spot `besideDot` took). */
   way: number;
   /** A budget label a pinned one covers, or a pinned one with no room within its reach: not drawn this frame. */
   hidden: boolean;
@@ -51,6 +57,41 @@ const byPlacementOrder = (a: LabelPlacementInput, b: LabelPlacementInput): numbe
 
 const covers = (a: Rect, b: Rect): boolean =>
   a.x0 < b.x1 + YIELD_GAP_PX && a.x1 + YIELD_GAP_PX > b.x0 && a.y0 < b.y1 + YIELD_GAP_PX && a.y1 + YIELD_GAP_PX > b.y0;
+
+/** How far a numbered name's middle sits from its dot, as a share of the way to its corner; the first free one wins. */
+const DOT_SPOTS = [0, -0.5, 0.5, -0.9, 0.9];
+
+/**
+ * The first free spot for `box` against its `dot`: above it, then below, each centred, then shifted
+ * to a side. The spot it had last frame (`lastWay`) wins while it is free, so a moving camera does not
+ * make it hop. False, with `out` untouched, when every spot is taken.
+ */
+const besideDot = (
+  box: Rect,
+  dot: Rect,
+  width: number,
+  height: number,
+  others: readonly Rect[],
+  out: Nudge,
+  lastWay: number,
+): boolean => {
+  const half = (box.x1 - box.x0) / 2;
+  const tall = box.y1 - box.y0;
+  const middle = (dot.x0 + dot.x1) / 2;
+  const trySpot = (way: number): boolean => {
+    const x0 = middle + DOT_SPOTS[(way - 1) % DOT_SPOTS.length] * half - half;
+    const y0 = way <= DOT_SPOTS.length ? dot.y0 - YIELD_GAP_PX - tall : dot.y1 + YIELD_GAP_PX;
+    const spot = { x0, x1: x0 + 2 * half, y0, y1: y0 + tall };
+    if (spot.x0 < NUDGE_MARGIN_PX || spot.y0 < NUDGE_MARGIN_PX) return false;
+    if (spot.x1 > width - NUDGE_MARGIN_PX || spot.y1 > height - NUDGE_MARGIN_PX) return false;
+    if (others.some((other) => other !== dot && covers(spot, other))) return false;
+    Object.assign(out, { dx: spot.x0 - box.x0, dy: spot.y0 - box.y0, way });
+    return true;
+  };
+  if (lastWay >= 1 && lastWay <= DOT_SPOTS.length * 2 && trySpot(lastWay)) return true;
+  for (let way = 1; way <= DOT_SPOTS.length * 2; way += 1) if (trySpot(way)) return true;
+  return false;
+};
 
 const scratchNudge: Nudge = { dx: 0, dy: 0, way: 0 };
 
@@ -71,6 +112,7 @@ export const placeLabels = (
   items.sort(byPlacementOrder);
   const taken: Rect[] = [...obstacles];
   const pinnedBoxes: Rect[] = [];
+  const dots = items.flatMap((item) => item.dot ?? []);
   for (const item of items) {
     const { box } = item;
     if (!item.pinned) {
@@ -81,7 +123,11 @@ export const placeLabels = (
     let dy = 0;
     let way = 0;
     if (!item.stayPut) {
-      nudgeLabelBox(box, width, height, taken, scratchNudge, lastWays.get(item.id) ?? 0);
+      const lastWay = lastWays.get(item.id) ?? 0;
+      const others = item.dot ? [...dots, ...pinnedBoxes] : taken;
+      if (!item.dot || !besideDot(box, item.dot, width, height, others, scratchNudge, lastWay)) {
+        nudgeLabelBox(box, width, height, others, scratchNudge, lastWay);
+      }
       ({ dx, dy, way } = scratchNudge);
     }
     if (item.reach !== undefined && Math.hypot(dx, dy) > item.reach) {
@@ -93,6 +139,16 @@ export const placeLabels = (
     pinnedBoxes.push(placed);
     out.set(item.id, { dx, dy, way, hidden: false });
   }
+};
+
+/** Half the side of the square a numbered name keeps clear around its dot, CSS px. */
+const DOT_HALF_PX = 6;
+
+/** The square on screen around a dot, from where it projects (-1 to 1 on both axes). */
+export const dotBoxAt = (spot: { x: number; y: number }, canvas: { width: number; height: number }): Rect => {
+  const x = ((spot.x + 1) / 2) * canvas.width;
+  const y = ((1 - spot.y) / 2) * canvas.height;
+  return { x0: x - DOT_HALF_PX, x1: x + DOT_HALF_PX, y0: y - DOT_HALF_PX, y1: y + DOT_HALF_PX };
 };
 
 /** How fast a label eases toward its place: the share of the way left it covers in one second is 1 - e^(-rate). */

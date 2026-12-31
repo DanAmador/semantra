@@ -3,6 +3,8 @@ import { Component, Fragment, type ErrorInfo, type ReactNode } from "react";
 import { useDevModeStore } from "@/shared/config/devMode";
 import { isEmbedded } from "@/shared/host/currentHost";
 import { isStaleBuildError, recoverFromStaleBuild } from "@/shared/lib/staleBuild";
+import { PageError } from "@/shared/ui/PageError";
+import { Button } from "@/shared/ui/primitives/button";
 
 type ErrorBoundaryVariant = "app" | "scene";
 
@@ -26,7 +28,7 @@ const ErrorDetail = ({ error }: { error: Error }) => {
   if (!devMode) return null;
 
   return (
-    <pre className="mt-4 max-h-64 overflow-auto rounded-lg border border-red-500/20 bg-muted p-3 text-left text-xs text-red-200">
+    <pre className="mt-4 max-h-64 overflow-auto rounded-lg border border-border bg-muted p-3 text-left text-xs text-destructive">
       {error.message}
       {error.stack ? `\n${error.stack}` : ""}
     </pre>
@@ -40,38 +42,22 @@ const ErrorDetail = ({ error }: { error: Error }) => {
  * and no "Start fresh" (the saved scene is not the problem).
  */
 const StaleBuildFallback = ({ variant, error }: { variant: ErrorBoundaryVariant; error: Error }) => (
-  <div
-    className={
-      variant === "scene"
-        ? "flex h-full w-full items-center justify-center bg-background px-6"
-        : "flex h-screen w-screen items-center justify-center bg-background px-6"
+  <PageError
+    layout={variant === "scene" ? "fill" : "screen"}
+    role="status"
+    title="Semantra was updated."
+    description="Reloading gets the new version. Files you imported this session will need importing again."
+    action={
+      <Button type="button" onClick={() => window.location.reload()}>
+        Reload
+      </Button>
     }
-  >
-    <div
-      role="status"
-      className="w-full max-w-md rounded-2xl border border-border bg-card px-6 py-5 text-center text-sm"
-    >
-      <p className="text-base font-semibold text-foreground">Semantra was updated.</p>
-      <p className="mt-1 text-foreground">
-        Reloading gets the new version. Files you imported this session will need
-        importing again.
-      </p>
-      <div className="mt-4 flex flex-col items-center justify-center gap-2">
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-        >
-          Reload
-        </button>
-        {/* `recoverFromStaleBuild` is already running (started from `componentDidCatch`)
-            and will reload on its own; this just says so, so the button isn't the only
-            sign anything is happening. */}
-        <p className="text-xs text-muted-foreground">Reloading in a moment.</p>
-      </div>
-      <ErrorDetail error={error} />
-    </div>
-  </div>
+    /* `recoverFromStaleBuild` is already running (started from `componentDidCatch`)
+       and will reload on its own; this just says so, so the button isn't the only
+       sign anything is happening. */
+    note="Reloading in a moment."
+    detail={<ErrorDetail error={error} />}
+  />
 );
 
 /**
@@ -119,70 +105,49 @@ export class AppErrorBoundary extends Component<
 
       if (variant === "scene") {
         return (
-          <div className="flex h-full w-full items-center justify-center bg-background px-6">
-            <div className="w-full max-w-md rounded-2xl border border-red-500/30 bg-red-500/10 px-6 py-5 text-center text-sm text-red-100">
-              <p className="text-base font-semibold text-foreground">
-                The 3D scene crashed.
-              </p>
-              <p className="mt-1 text-foreground">
-                You can try reloading just the scene without leaving the page.
-              </p>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={this.handleReloadScene}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                  Reload scene
-                </button>
-                {onReset ? (
-                  <button
-                    type="button"
-                    onClick={onReset}
-                    className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-                  >
-                    Start fresh
-                  </button>
-                ) : null}
-              </div>
-              <ErrorDetail error={error} />
-            </div>
-          </div>
+          <PageError
+            layout="fill"
+            title="The 3D scene crashed."
+            description="You can try reloading just the scene without leaving the page."
+            action={
+              <Button type="button" onClick={this.handleReloadScene}>
+                Reload scene
+              </Button>
+            }
+            back={
+              onReset ? (
+                <Button type="button" variant="outline" onClick={onReset}>
+                  Start fresh
+                </Button>
+              ) : undefined
+            }
+            detail={<ErrorDetail error={error} />}
+          />
         );
       }
 
       return (
-        <div
-          className={`flex ${embedded ? "h-full w-full" : "h-screen w-screen"} items-center justify-center bg-background px-6`}
-        >
-          <div className="w-full max-w-lg rounded-2xl border border-red-500/30 bg-red-500/10 px-6 py-6 text-center">
-            <div className="mx-auto mb-3 h-2 w-10 rounded-full bg-primary" />
-            <p className="text-lg font-semibold text-foreground">Something broke.</p>
-            <p className="mt-1 text-sm text-foreground">
-              An unexpected error stopped the app from rendering. Reloading usually
-              fixes it.
-            </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={embedded ? this.handleReloadScene : () => window.location.reload()}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Reload
-              </button>
-              {onReset ? (
-                <button
-                  type="button"
-                  onClick={onReset}
-                  className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-                >
-                  Start fresh
-                </button>
-              ) : null}
-            </div>
-            <ErrorDetail error={error} />
-          </div>
-        </div>
+        <PageError
+          layout={embedded ? "fill" : "screen"}
+          title="Something broke."
+          description="An unexpected error stopped the app from rendering. Reloading usually fixes it."
+          action={
+            <Button
+              type="button"
+              onClick={embedded ? this.handleReloadScene : () => window.location.reload()}
+            >
+              Reload
+            </Button>
+          }
+          back={
+            onReset ? (
+              <Button type="button" variant="outline" onClick={onReset}>
+                Start fresh
+              </Button>
+            ) : undefined
+          }
+          detail={<ErrorDetail error={error} />}
+        />
       );
     }
 
