@@ -25,7 +25,6 @@ export const EventHandlers = () => {
     const element = gl.domElement;
     element.tabIndex = 0;
     element.dataset.sceneCanvas = "true";
-    element.style.outline = "none";
     const focusCanvas = () => element.focus({ preventScroll: true });
     element.addEventListener("pointerdown", focusCanvas);
     element.addEventListener("pointerleave", clearHover);

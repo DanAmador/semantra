@@ -159,7 +159,7 @@ export const Viewport = ({ children, className }: ViewportProps) => {
     <div className={cn("relative h-full w-full", className)}>
       <Canvas
         style={{ width: "100%", height: "100%" }}
-        className="[&_canvas]:outline-none"
+        className="[&_canvas]:outline-none [&_canvas:focus-visible]:[outline:2px_solid_hsl(var(--ring))] [&_canvas:focus-visible]:outline-offset-[-2px]"
         camera={{
           fov: 35,
           position: [0, 0, DEFAULT_CAMERA_DISTANCE],
