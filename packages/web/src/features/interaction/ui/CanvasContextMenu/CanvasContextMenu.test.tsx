@@ -9,6 +9,7 @@ import { useGraphStore } from "@/entities/brain/store/graphStore";
 import { useKeyboardAdapter } from "@/features/interaction/adapters/useKeyboardAdapter";
 import { useRadialMenuStore } from "@/features/interaction/state/radialMenuStore";
 import { clearSelection } from "@/features/interaction/state/selectionActions";
+import { addSemanticSinkAt, removeSemanticSink } from "@/features/scene/ui/semanticSinkInteractions";
 
 /** Opens the canvas menu at a screen point, wrapped in `act` since the store mutation happens outside any React event handler. */
 const openCanvasMenuAt = (x: number, y: number) => {
@@ -374,5 +375,31 @@ describe("CanvasContextMenu owns Escape while open (ticket 316)", () => {
     } finally {
       window.removeEventListener("keydown", heard);
     }
+  });
+});
+
+describe("a note's menu over a magnet's circle", () => {
+  const ORIGIN = { x: 0, y: 0, z: 0 };
+
+  /** One right-click on a note inside a magnet: the note's menu opens and the magnet's waits behind it. */
+  const rightClickBoth = () => {
+    const { id } = addSemanticSinkAt(ORIGIN, { openEditor: false });
+    const { openMenu } = useRadialMenuStore.getState();
+    openMenu(ORIGIN, { x: 10, y: 10 }, "node", "note");
+    openMenu(ORIGIN, { x: 10, y: 10 }, "semanticSink", id);
+    return id;
+  };
+
+  it("opens no menu for a magnet that the picked row took away", () => {
+    removeSemanticSink(rightClickBoth());
+    useRadialMenuStore.getState().closeMenu();
+    expect(useRadialMenuStore.getState()).toMatchObject({ isOpen: false, mode: null, pendingMenus: [] });
+  });
+
+  it("still goes on to the menu of a magnet that is there", () => {
+    const id = rightClickBoth();
+    useRadialMenuStore.getState().closeMenu();
+    expect(useRadialMenuStore.getState()).toMatchObject({ isOpen: true, mode: "semanticSink", targetId: id });
+    removeSemanticSink(id);
   });
 });

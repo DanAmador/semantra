@@ -62,6 +62,9 @@ export const executeRemoteQuery = async (
       }
     },
     staleTime: 30_000,
+    // By default a fetch waits while the browser is offline. An imported source (the plugin's vault) is
+    // read from this session, so it is drawn with no network too.
+    networkMode: connector.materialization === "client-import" ? "always" : "online",
   });
   return {
     ...cached,

@@ -1,6 +1,7 @@
 import type { Vector3Like } from "three";
 import { create } from "zustand";
 
+import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
 import type { ScreenPosition } from "@/features/interaction/types";
 import { useCameraControlsStore } from "@/shared/store/cameraControlsStore";
 
@@ -57,6 +58,10 @@ interface RadialMenuState {
   ) => void;
   closeMenu: () => void;
 }
+
+/** A magnet's menu can wait behind a note's, whose picked row may take that magnet away ("Similar notes"). */
+const targetIsGone = ({ mode, targetId }: MenuRequest) =>
+  mode === "semanticSink" && !useNamedQueryStore.getState().queries.some(({ id }) => id === targetId);
 
 const sortMenusWithRecency = (menus: MenuRequest[], now: number) => {
   return [...menus].sort((a, b) => {
@@ -158,7 +163,10 @@ export const useRadialMenuStore = create<RadialMenuState>((set, get) => ({
   },
   closeMenu: () => {
     const state = get();
-    const queue = sortMenusWithRecency(state.pendingMenus, Date.now());
+    const queue = sortMenusWithRecency(
+      state.pendingMenus.filter((menu) => !targetIsGone(menu)),
+      Date.now()
+    );
 
     if (queue.length > 0) {
       const nextMenu = queue[0];
