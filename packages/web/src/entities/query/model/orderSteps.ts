@@ -32,9 +32,15 @@ const rankOf = (value: string, number: number | null): number => (value.trim() =
  * hide filter's ordered ops (`>`, `>=`, `<`, `<=`) compare with, and so what a step Group holds. No
  * value sorts first, then numbers (as numbers), then text (`localeCompare`), so a field mixing
  * numbers with text (`1, 2, 10, high`) grows step by step and each value has its own step.
+ *
+ * One pair of kinds meets on time instead: epoch milliseconds against a {@link writtenCut}, the
+ * threshold of a field that mixes both forms of date (a vault's `created`). Any other text, a plain
+ * date included, still sorts after every number.
  */
 export const compareValues = (a: string, b: string): number => {
   const [x, y] = [asNumber(a), asNumber(b)];
+  if (x !== null && y === null && isEpochMs(x) && WRITTEN_CUT.test(b)) return toSecond(x) - Date.parse(b);
+  if (y !== null && x === null && isEpochMs(y) && WRITTEN_CUT.test(a)) return Date.parse(a) - toSecond(y);
   const [rankA, rankB] = [rankOf(a, x), rankOf(b, y)];
   if (rankA !== rankB) return rankA - rankB;
   return rankA === 1 ? x! - y! : a.localeCompare(b);
@@ -98,6 +104,12 @@ const unitOf = (unit: TimelineUnit, day: number) => {
  */
 const writtenCut = (day: number): string => `${isoDay(day)}T23:59:59Z`;
 
+/** The form {@link writtenCut} writes. */
+const WRITTEN_CUT = /^\d{4}-\d{2}-\d{2}T23:59:59Z$/;
+
+/** A moment without its fraction of a second, so the last millisecond of a day is not past the day's cut. */
+const toSecond = (ms: number): number => Math.floor(ms / 1000) * 1000;
+
 /**
  * Thresholds for values that are all dates: the finest of day, week, month and year whose occupied
  * units number at most `max`, each cut at the unit's end (`cut` writes the unit's last day as the
@@ -134,42 +146,71 @@ const dateThresholds = (days: number[], max: number, fixedUnit: TimelineUnit | u
 const EPOCH_FROM_MS = Date.UTC(2000, 0, 1);
 const EPOCH_TO_MS = Date.UTC(2100, 0, 1);
 
+const isEpochMs = (number: number): boolean => Number.isInteger(number) && number >= EPOCH_FROM_MS && number < EPOCH_TO_MS;
+
 /** Milliseconds per unit of an epoch field (1 for milliseconds, 1000 for seconds), or null when the values are not one. */
 const epochScale = (numbers: readonly (number | null)[]): number | null => {
   if (numbers.length === 0 || !numbers.every((number) => number !== null && Number.isInteger(number))) return null;
-  for (const scale of [1, 1000]) {
-    if (numbers.every((number) => number! * scale >= EPOCH_FROM_MS && number! * scale < EPOCH_TO_MS)) return scale;
-  }
-  return null;
+  return [1, 1000].find((scale) => numbers.every((number) => isEpochMs(number! * scale))) ?? null;
 };
 
-export type OrderFieldKind = "date" | "number" | "other";
-
-/**
- * What kind of values an ordered field holds, by the same rules as {@link timelineThresholds}:
- * `"date"` when every value is a written ISO date or an epoch timestamp, `"number"` when every
- * value is a finite number (or numeric text), else `"other"`.
- */
-export const orderFieldKind = (raw: Iterable<unknown>): OrderFieldKind => {
+/** The distinct values a step can stand at, as the text the hide filter compares. */
+const distinctValues = (raw: Iterable<unknown>): string[] => {
   const distinct = new Set<string>();
   for (const value of raw) {
     if (typeof value === "number" && Number.isFinite(value)) distinct.add(String(value));
     else if (typeof value === "string" && value.trim() !== "") distinct.add(value.trim());
     else if (typeof value === "boolean") distinct.add(String(value));
   }
-  const values = [...distinct];
-  if (values.length === 0) return "other";
-  if (values.every((value) => dayNumber(value) !== null)) return "date";
+  return [...distinct];
+};
+
+/**
+ * The calendar day of each value when every value is a date, and how the end of a day is written as
+ * a threshold; null when some value is not a date. A field is dates when its values are all written,
+ * all epoch timestamps ({@link epochScale}), or written dates mixed with epoch milliseconds: a vault
+ * gives a note's `created` from the file, unless the note writes its own. The mix takes the written
+ * cut, which {@link compareValues} compares with both. An epoch's day is its UTC day.
+ */
+const readAsDates = (values: readonly string[]): { days: number[]; cut: (day: number) => string } | null => {
+  if (values.length === 0) return null;
   const numbers = values.map(asNumber);
-  if (epochScale(numbers) !== null) return "date";
-  if (numbers.every((number) => number !== null)) return "number";
-  return "other";
+  const scale = epochScale(numbers);
+  if (scale !== null) {
+    // Cut at the unit's last millisecond (or second), a number, so the filter compares numbers with numbers.
+    return {
+      days: numbers.map((number) => Math.floor((number! * scale) / DAY_MS)),
+      cut: (day) => String(((day + 1) * DAY_MS) / scale - 1),
+    };
+  }
+  const days: number[] = [];
+  for (const [index, value] of values.entries()) {
+    const number = numbers[index];
+    const day = number === null ? dayNumber(value) : isEpochMs(number) ? Math.floor(number / DAY_MS) : null;
+    if (day === null) return null;
+    days.push(day);
+  }
+  return { days, cut: writtenCut };
+};
+
+export type OrderFieldKind = "date" | "number" | "other";
+
+/**
+ * What kind of values an ordered field holds, by the same rules as {@link timelineThresholds}:
+ * `"date"` when every value is a date ({@link readAsDates}), `"number"` when every value is a finite
+ * number (or numeric text), else `"other"`.
+ */
+export const orderFieldKind = (raw: Iterable<unknown>): OrderFieldKind => {
+  const values = distinctValues(raw);
+  if (values.length === 0) return "other";
+  if (readAsDates(values)) return "date";
+  return values.every((value) => asNumber(value) !== null) ? "number" : "other";
 };
 
 /**
  * The Block thresholds: the distinct values, in the order the hide filter compares them
- * ({@link compareValues}), bucketed to `max` by quantile. When every value
- * is a date (written, or an epoch timestamp: see {@link epochScale}), they are instead the ends of calendar units (see {@link dateThresholds}), with
+ * ({@link compareValues}), bucketed to `max` by quantile. When every value is a date
+ * ({@link readAsDates}), they are instead the ends of calendar units (see {@link dateThresholds}), with
  * `labels` that read like dates and the `unit` used. A `fixedUnit` is that unit whatever the count.
  */
 export const timelineThresholds = (
@@ -177,26 +218,10 @@ export const timelineThresholds = (
   max: number = MAX_ORDER_STEPS,
   fixedUnit?: TimelineUnit
 ): { values: string[]; bucketed: boolean; labels?: string[]; unit?: TimelineUnit } => {
-  const distinct = new Set<string>();
-  for (const value of raw) {
-    if (typeof value === "number" && Number.isFinite(value)) distinct.add(String(value));
-    else if (typeof value === "string" && value.trim() !== "") distinct.add(value.trim());
-    else if (typeof value === "boolean") distinct.add(String(value));
-  }
-  const values = [...distinct];
-  const days = values.map(dayNumber);
-  if (values.length > 0 && days.every((day) => day !== null)) {
-    const dated = dateThresholds(days, max, fixedUnit, writtenCut);
-    if (dated) return { ...dated, bucketed: false };
-  }
-  const numbers = values.map(asNumber);
-  const scale = epochScale(numbers);
-  if (scale !== null) {
-    // Cut at the unit's last millisecond (or second), a number, so the filter compares numbers with numbers.
-    const epochDays = numbers.map((number) => Math.floor((number! * scale) / DAY_MS));
-    const dated = dateThresholds(epochDays, max, fixedUnit, (day) => String(((day + 1) * DAY_MS) / scale - 1));
-    if (dated) return { ...dated, bucketed: false };
-  }
+  const values = distinctValues(raw);
+  const dates = readAsDates(values);
+  const dated = dates && dateThresholds(dates.days, max, fixedUnit, dates.cut);
+  if (dated) return { ...dated, bucketed: false };
   values.sort(compareValues);
   if (values.length <= max) return { values, bucketed: false };
   const picked: string[] = [];

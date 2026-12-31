@@ -10,7 +10,8 @@ export interface NameBox {
 
 /**
  * Where each hovered node's name sits on screen (#224): its label and, when it has one, the
- * full-name pill under it. Written by `LabelDescriptionPill` while its node is hovered, read by
+ * full-name pill under it. A numbered name (an Ask answer's list) counts too, hovered or not.
+ * Written by `LabelDescriptionPill`, read by
  * the territory layer so no Group name draws across it. A plain module map, read in frame loops.
  */
 const boxes = new Map<string, NameBox>();

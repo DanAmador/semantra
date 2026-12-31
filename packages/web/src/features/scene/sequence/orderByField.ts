@@ -10,7 +10,7 @@ import { slugifyHandle, uniqueHandle, type NamedQuery } from "@/entities/query/m
 import { compareValues, MAX_ORDER_STEPS, orderFieldKind, readField, timelineThresholds, type OrderFieldKind } from "@/entities/query/model/orderSteps";
 import { belowQueryId, hideQueryId, timelineOfHide, type QuerySequence, type SequenceOrder } from "@/entities/query/model/querySequence";
 import { useNamedQueryStore } from "@/entities/query/store/namedQueryStore";
-import { activeSequenceOf, useSequenceStore } from "@/entities/query/store/sequenceStore";
+import { useSequenceStore } from "@/entities/query/store/sequenceStore";
 import { withRecordingFenced } from "@/features/interaction/state/recordingFence";
 import { visitBlock } from "@/features/scene/sequence/visitBlock";
 
@@ -201,33 +201,37 @@ export const setOrderMode = (sequenceId: string, mode: NonNullable<SequenceOrder
 };
 
 /**
- * Ends the active ordered Timeline in one undo step: stops playback, removes the Timeline and its
- * hide queries, and takes the order key off the live Group by while keeping whatever grouping keys
- * were there before it (or removing the live Group by when it held only the order).
+ * Turns ordering off in one undo step: stops playback, removes every ordered Timeline and its hide
+ * queries, and takes the order key off the live Group by while keeping whatever grouping keys were
+ * there before it (or removing the live Group by when it held only the order). Every one, because
+ * each pick of a field makes a Timeline, and the store makes a remaining one active when the active
+ * one goes. A Timeline with no order (captured or edited by hand) stays.
  */
 export const stopOrdering = (): boolean => {
-  const sequence = activeSequenceOf(useSequenceStore.getState());
-  if (!sequence?.order) return false;
+  const { sequences, activeSequenceId } = useSequenceStore.getState();
+  const ordered = sequences.filter((sequence) => sequence.order);
+  if (!ordered.some((sequence) => sequence.id === activeSequenceId)) return false;
   stopPlayback();
+  const orderedIds = new Set(ordered.map((sequence) => sequence.id));
   const named = useNamedQueryStore.getState();
   for (const query of named.queries) {
-    if (timelineOfHide(query.id) === sequence.id) named.removeByHandle(query.handle);
+    if (orderedIds.has(timelineOfHide(query.id) ?? "")) named.removeByHandle(query.handle);
   }
   const live = liveGroupingLine(useNamedQueryStore.getState().queries);
   if (live && live.producer.keys.some((key) => key.kind === "order")) {
     const kept = live.producer.keys.filter((key) => key.kind !== "order");
     if (kept.length > 0 && live.enabled !== false) {
-      const sameScope =
-        sequence.order.scope !== undefined &&
-        live.producer.scope !== undefined &&
-        JSON.stringify(live.producer.scope) === JSON.stringify(sequence.order.scope);
-      const scope = sameScope ? undefined : live.producer.scope;
-      setLiveGrouping({ keys: kept, ...(scope ? { scope } : {}) });
+      // A scope an order gave the line goes with it; an earlier order's is passed on to the next.
+      const lineScope = live.producer.scope;
+      const fromOrder = ordered.some(({ order }) => order?.scope && JSON.stringify(order.scope) === JSON.stringify(lineScope));
+      setLiveGrouping({ keys: kept, ...(lineScope && !fromOrder ? { scope: lineScope } : {}) });
     } else if (kept.length === 0) {
       useNamedQueryStore.getState().removeByHandle(live.handle);
     }
   }
-  useSequenceStore.getState().replaceSequence(sequence.id, null);
+  // The active one last, so no other order is active on the way.
+  for (const id of orderedIds) if (id !== activeSequenceId) useSequenceStore.getState().replaceSequence(id, null);
+  useSequenceStore.getState().replaceSequence(activeSequenceId!, null);
   return true;
 };
 

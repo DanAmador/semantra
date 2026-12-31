@@ -13,6 +13,7 @@ import type {
 import type { NamedQuery } from "@/entities/query/model/namedQuery";
 import { effectiveLabelsEnabled } from "@/entities/query/model/queryLabelVisibility";
 import { isLayerQuery } from "@/entities/query/model/queryLayer";
+import { isRankedLabelQuery } from "@/entities/query/model/rankedLabels";
 import type { Query } from "@/entities/query/model/unifiedQuery";
 import { graphFactsFor } from "@/features/graph-facts/graphFacts";
 import { ROLE_FACT, ROLES, type Role } from "@/features/graph-facts/role";
@@ -39,7 +40,9 @@ type SceneProjection = GraphProjection<BrainNodeAttributes, BrainLinkAttributes>
  * - what a system label query asks for (`systemQueries.ts`): the hovered node, the selection,
  *   a hovered link's ends;
  * - what a layer labels while its labels are on (`queryLayer.ts`): a path Query's route, a
- *   selection layer.
+ *   selection layer;
+ * - the numbered names of an Ask answer's list (`rankedLabels.ts`): a missing one leaves a line of
+ *   the answer with no dot.
  * The budget ranks the rest, the labels of the queries that bring or arrange content: a lookup,
  * a match, a load or an expand labelled with T, `label all`.
  *
@@ -67,7 +70,7 @@ export const pinnedLabelNodeIds = (brain: GraphologyBrain, queries: readonly Nam
     if (binding.action === "label" && query.id !== SYSTEM_FOLD_HUB_LABEL_QUERY_ID) pin(query);
   }
   for (const query of queries) {
-    if (query.enabled === false || !isLayerQuery(query)) continue;
+    if (query.enabled === false || !(isLayerQuery(query) || isRankedLabelQuery(query))) continue;
     // Labelled the two ways the derivation reads: the T flag, or a `label` action of its own.
     if (query.labelsEnabled !== true && query.action !== "label") continue;
     if (!effectiveLabelsEnabled(query.id, queries)) continue;

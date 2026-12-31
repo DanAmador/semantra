@@ -1,13 +1,15 @@
 import { Billboard, Text } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CircleGeometry, MeshBasicMaterial, PlaneGeometry, Vector3, type Group } from "three";
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { CircleGeometry, MeshBasicMaterial, PlaneGeometry, Matrix4, Vector3, type Group, type Mesh } from "three";
 
 import { LABEL_FONT_URL, labelText } from "../labelFont";
 import { type TroikaTextMesh, useGlassPillGeometries } from "../labelPill";
+import { projectScreenBox } from "../hoveredNameBoxes";
+import type { InteractionTarget } from "@/features/interaction/intents";
 import { worldUnitsPerScreenPixel } from "../screenScale";
 
-import { MAX_NAME, NAME_WIDTH_SHARE, sinkInk, sinkNameOnScene, sphereOutlineScale } from "./sinkLook";
+import { MAX_NAME, NAME_WIDTH_SHARE, SINK_DISC_REACH, sinkInk, sinkNameOnScene, sphereOutlineScale } from "./sinkLook";
 
 import { useSceneTheme } from "@/features/scene/canvas/useSceneTheme";
 
@@ -54,6 +56,7 @@ interface SemanticSinkLabelProps {
   radius: number;
   hot: boolean;
   selected: boolean;
+  boundsRef: MutableRefObject<InteractionTarget["getScreenBounds"]>;
   handlers: Record<string, (event: ThreeEvent<PointerEvent>) => void>;
 }
 
@@ -61,7 +64,7 @@ interface SemanticSinkLabelProps {
  * The sink's name, sitting on the top of its rim, and its handle: hover it, drag it, right-click it.
  * The middle of the sink stays free, since its closest note stands there.
  */
-export const SemanticSinkLabel = memo(({ name, count, color, radius, hot, selected, handlers }: SemanticSinkLabelProps) => {
+export const SemanticSinkLabel = memo(({ name, count, color, radius, hot, selected, handlers, boundsRef }: SemanticSinkLabelProps) => {
   const theme = useSceneTheme();
   const [countWidth, onCountSync] = useTextWidth(count);
   const besidesName = PADDING + DOT * 2 + DOT_GAP + (count ? COUNT_GAP + countWidth : 0) + PADDING;
@@ -86,6 +89,8 @@ export const SemanticSinkLabel = memo(({ name, count, color, radius, hot, select
   materials.count.color.set(theme.label.textSecondary);
 
   const groupRef = useRef<Group>(null);
+  const hitRef = useRef<Mesh>(null);
+  const getThree = useThree((state) => state.get);
   const scratch = useMemo(() => ({ center: new Vector3(), toEye: new Vector3(), right: new Vector3(), up: new Vector3() }), []);
   useFrame(({ camera, size }) => {
     const group = groupRef.current;
@@ -95,6 +100,7 @@ export const SemanticSinkLabel = memo(({ name, count, color, radius, hot, select
     toEye.copy(camera.position).sub(center);
     const distance = toEye.length();
     up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    right.set(1, 0, 0).applyQuaternion(camera.quaternion);
     let outline: number | null = 1;
     if ((camera as { isPerspectiveCamera?: boolean }).isPerspectiveCamera) {
       outline = sphereOutlineScale(radius, distance);
@@ -110,6 +116,34 @@ export const SemanticSinkLabel = memo(({ name, count, color, radius, hot, select
     group.position.copy(up).multiplyScalar(radius * outline);
     group.scale.setScalar(worldUnitsPerScreenPixel(camera, distance, size.height));
   });
+
+  // Measure the actual name mesh and the disc's shader-facing plane in the same
+  // client coordinates as the context-menu pointer. The disc has no CPU mesh
+  // bounds of its own: its shader expands a unit quad to the sphere's outline.
+  useLayoutEffect(() => {
+    boundsRef.current = () => {
+      const hit = hitRef.current;
+      const group = groupRef.current;
+      if (!hit || !group?.parent) return null;
+      const { camera, gl, size } = getThree();
+      hit.updateWorldMatrix(true, false);
+      const label = projectScreenBox(hit.matrixWorld, camera, size, { x0: -0.5, x1: 0.5, y0: -0.5, y1: 0.5 });
+      if (!label) return null;
+      const { center, right, up } = scratch;
+      const outlineRadius = group.position.length();
+      const discMatrix = new Matrix4().makeBasis(right, up, new Vector3().crossVectors(right, up)).setPosition(center);
+      const reach = outlineRadius * SINK_DISC_REACH;
+      const disc = projectScreenBox(discMatrix, camera, size, { x0: -reach, x1: reach, y0: -reach, y1: reach });
+      const canvas = gl.domElement.getBoundingClientRect();
+      return {
+        left: canvas.left + Math.min(label.x0, disc?.x0 ?? label.x0),
+        top: canvas.top + Math.min(label.y0, disc?.y0 ?? label.y0),
+        right: canvas.left + Math.max(label.x1, disc?.x1 ?? label.x1),
+        bottom: canvas.top + Math.max(label.y1, disc?.y1 ?? label.y1),
+      };
+    };
+    return () => { boundsRef.current = undefined; };
+  }, [boundsRef, getThree, scratch]);
 
   const left = -width / 2 + PADDING;
   return (
@@ -148,7 +182,7 @@ export const SemanticSinkLabel = memo(({ name, count, color, radius, hot, select
             </Text>
           )}
         </Suspense>
-        <mesh geometry={hitGeometry} scale={[width + HIT_MARGIN * 2, HEIGHT + HIT_MARGIN * 2, 1]} {...handlers}>
+        <mesh ref={hitRef} geometry={hitGeometry} scale={[width + HIT_MARGIN * 2, HEIGHT + HIT_MARGIN * 2, 1]} {...handlers}>
           <meshBasicMaterial visible={false} />
         </mesh>
       </Billboard>

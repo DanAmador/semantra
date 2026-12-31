@@ -83,7 +83,7 @@ export interface Bounds {
 }
 
 /**
- * Places a floating editor beside `point` without covering it: right, then
+ * Places a floating editor beside the rendered anchor bounds: right, then
  * left, then below, then above (the vertical fallbacks keep the anchor visible
  * in narrow panes such as a 300 px sidebar where left/right cannot fit).
  */
@@ -93,6 +93,7 @@ export const placeBesidePoint = (
   bounds: Bounds,
   margin = VIEWPORT_MARGIN,
   clearance = SINK_EDITOR_CLEARANCE,
+  anchor = { left: point.x, right: point.x, top: point.y, bottom: point.y },
 ): { left: number; top: number } => {
   const originLeft = bounds.left ?? 0;
   const originTop = bounds.top ?? 0;
@@ -104,32 +105,32 @@ export const placeBesidePoint = (
   const clampTop = (value: number) => Math.min(Math.max(minTop, value), maxTop);
 
   // Right of anchor
-  const rightLeft = point.x + clearance;
+  const rightLeft = anchor.right + clearance;
   if (rightLeft + size.width + margin <= originLeft + bounds.width) {
     return { left: rightLeft, top: clampTop(point.y - size.height / 2) };
   }
 
   // Left of anchor
-  const leftLeft = point.x - clearance - size.width;
+  const leftLeft = anchor.left - clearance - size.width;
   if (leftLeft >= minLeft) {
     return { left: leftLeft, top: clampTop(point.y - size.height / 2) };
   }
 
   // Below anchor (preferred in narrow panes)
-  const belowTop = point.y + clearance;
+  const belowTop = anchor.bottom + clearance;
   if (belowTop + size.height + margin <= originTop + bounds.height) {
     return { left: clampLeft(point.x - size.width / 2), top: belowTop };
   }
 
   // Above anchor
-  const aboveTop = point.y - clearance - size.height;
+  const aboveTop = anchor.top - clearance - size.height;
   if (aboveTop >= minTop) {
     return { left: clampLeft(point.x - size.width / 2), top: aboveTop };
   }
 
   // Last resort: pick the vertical side with more room and clamp into view.
-  const spaceBelow = originTop + bounds.height - point.y;
-  const spaceAbove = point.y - originTop;
+  const spaceBelow = originTop + bounds.height - anchor.bottom;
+  const spaceAbove = anchor.top - originTop;
   return {
     left: clampLeft(point.x - size.width / 2),
     top: clampTop(spaceBelow >= spaceAbove ? belowTop : aboveTop),
@@ -193,6 +194,9 @@ export const CanvasContextMenu = () => {
   // The Group menu's Group, as the provider handed it over (`useRegisterContextMenuProviders`).
   const group = mode === "group" ? (targetData as { group?: TerritoryHoverGroup } | null)?.group : undefined;
 
+  const anchorBounds = mode === "semanticSink"
+    ? (targetData as { anchorBounds?: Pick<DOMRectReadOnly, "left" | "top" | "right" | "bottom"> } | null)?.anchorBounds ?? undefined
+    : undefined;
   const menuRef = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<{ left: number; top: number } | null>(null);
 
@@ -235,10 +239,10 @@ export const CanvasContextMenu = () => {
       height: MENU_H_ESTIMATE[mode] ?? 250,
     };
     return mode === "semanticSink"
-      ? placeBesidePoint(screenPosition, size, bounds)
+      ? placeBesidePoint(screenPosition, size, bounds, VIEWPORT_MARGIN, anchorBounds ? VIEWPORT_MARGIN : SINK_EDITOR_CLEARANCE, anchorBounds)
       : clampMenuPosition(screenPosition, size, { width: window.innerWidth, height: window.innerHeight });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately depends on the x/y VALUES, not the screenPosition object's identity, so a same-valued new object from the store never forces a needless recompute.
-  }, [isOpen, mode, screenPosition.x, screenPosition.y]);
+  }, [isOpen, mode, screenPosition.x, screenPosition.y, anchorBounds]);
 
   // Corrects against the menu's ACTUAL rendered size once it's in the DOM.
   // Runs before paint (useLayoutEffect), so the visitor never sees the
@@ -253,11 +257,11 @@ export const CanvasContextMenu = () => {
     const size = { width: rect.width, height: rect.height };
     setMeasured(
       mode === "semanticSink"
-        ? placeBesidePoint(screenPosition, size, bounds)
+        ? placeBesidePoint(screenPosition, size, bounds, VIEWPORT_MARGIN, anchorBounds ? VIEWPORT_MARGIN : SINK_EDITOR_CLEARANCE, anchorBounds)
         : clampMenuPosition(screenPosition, size, { width: window.innerWidth, height: window.innerHeight })
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- targetId also distinguishes "the same mode reopened at a new node", which needs a fresh measurement even if screenPosition briefly matched.
-  }, [isOpen, mode, screenPosition.x, screenPosition.y, targetId]);
+  }, [isOpen, mode, screenPosition.x, screenPosition.y, targetId, anchorBounds]);
 
   // Focuses the first item on open so arrow keys work immediately, matching
   // a native context menu's own behavior; remembers whatever had focus right

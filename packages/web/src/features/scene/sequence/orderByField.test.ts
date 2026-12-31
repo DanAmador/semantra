@@ -2,6 +2,7 @@
 // Order by <field> with no planner (ticket 120): a Timeline with a step per value, bucketed past 12,
 // the Panel opened, and Undo taking the whole Timeline away. Ticket 123: the Timeline keeps its order, so
 // its steps follow the data (the current step kept by value), and Undo and Redo are the history's.
+import { readObsidianIndex } from "@semantra/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
@@ -15,6 +16,9 @@ vi.mock("@/features/scene/sequence/visitBlock", () => ({ visitBlock }));
 const { __resetQueryHistoryForTest, redo, undo } = await import("@/features/interaction/state/queryHistoryStore");
 const { orderTimelineByField, orderableFields, refreshOrderedTimelines, setOrderMode, stopOrdering } = await import("./orderByField");
 const { applyEffectors, resolveSource } = await import("@/features/scene/derivation/pipelineResolver");
+// Boot-time registration, as main.tsx does it: the vault below comes in through the real import.
+await import("@/entities/query/lib/connectors");
+const { importVaultBundle } = await import("@/features/obsidian-connector/obsidianDataset");
 const { createGraphologyBrain } = await import("@/entities/brain/model/graphologyBrain");
 const { useGraphStore } = await import("@/entities/brain/store/graphStore");
 const { useNamedQueryStore } = await import("@/entities/query/store/namedQueryStore");
@@ -107,6 +111,42 @@ describe("orderableFields", () => {
 
     expect(orderableFields().map((entry) => entry.field)).toEqual(["modified", "count"]);
   });
+
+  it("lists a vault's created with the dates when only some notes write it, and steps it by calendar (ticket 365)", async () => {
+    // The real reader and the real import: core gives `created` as the file's epoch time, or as the note's own text.
+    const files = [
+      { path: "notes/a.md", text: "---\ncreated: 2026-01-05\n---\none", created: Date.UTC(2026, 5, 1) },
+      { path: "notes/b.md", text: "one two", created: Date.UTC(2026, 0, 5, 9) },
+      { path: "notes/c.md", text: "one two three", created: Date.UTC(2026, 1, 10) },
+      { path: "notes/d.md", text: "---\ncreated: 2026-03-20\n---\none two three four", created: Date.UTC(2026, 5, 1) },
+    ].map((file) => ({ ...file, modified: Date.UTC(2026, 6, 1), size: file.text.length }));
+    useGraphStore.setState({ brain: createGraphologyBrain() });
+    await importVaultBundle(
+      readObsidianIndex({ name: "V", notes: files.map((file) => ({ ...file, refs: [], tags: [] })) }),
+      undefined,
+      { reveal: false },
+    );
+    await vi.waitFor(() => expect(orderableFields().map((entry) => entry.field)).toContain("words"));
+    const { brain } = useGraphStore.getState();
+    const forms = new Set<string>();
+    brain.graph.forEachNode((_id, attrs) => {
+      if (attrs.properties?.created != null) forms.add(typeof attrs.properties.created);
+    });
+    expect(forms).toEqual(new Set(["string", "number"]));
+
+    const fields = orderableFields().map((entry) => entry.field);
+    expect(fields.slice(0, 2).sort()).toEqual(["created", "modified"]);
+    expect(fields.indexOf("words")).toBeGreaterThan(1);
+
+    expect(orderTimelineByField("created")).toEqual({ ok: true, steps: 3 });
+    expect(timelines()[0]!.blocks.map((block) => block.label)).toEqual(["5 Jan 2026", "10 Feb 2026", "20 Mar 2026"]);
+    // What each step's real hide query hides: the later notes only, in both forms.
+    const hidden = hideQueries().map(({ producer }) => {
+      if (producer.kind !== "pipeline") throw new Error("a step's hide is a pipeline");
+      return [...applyEffectors(brain, resolveSource(brain, producer.source), producer.effectors).nodes].length;
+    });
+    expect(hidden).toEqual([2, 1, 0]);
+  });
 });
 
 describe("stopOrdering (ticket 365)", () => {
@@ -152,6 +192,42 @@ describe("stopOrdering (ticket 365)", () => {
     expect(await undo()).toBe(true);
     expect(timelines()).toHaveLength(1);
     expect(live().producer.keys).toEqual([{ kind: "order", field: "created" }, { kind: "algorithm", algorithm: "louvain" }]);
+  });
+
+  it("leaves no order on after two in a row, and one undo brings both back with the same one active", async () => {
+    setLiveGrouping({ keys: [{ kind: "algorithm", algorithm: "louvain" }] });
+    await settle();
+    orderTimelineByField("created");
+    await settle();
+    orderTimelineByField("tag");
+    await settle();
+    const live = () => liveGroupingLine(useNamedQueryStore.getState().queries)!;
+    // The Timeline Panel lets a person go back to the first one, so the active one need not be the last made.
+    for (const active of timelines().map((sequence) => sequence.id).reverse()) {
+      useSequenceStore.getState().setActiveSequenceId(active);
+      const hides = hideQueries().length;
+
+      expect(stopOrdering()).toBe(true);
+      await settle();
+      expect(timelines()).toEqual([]);
+      expect(useSequenceStore.getState().activeSequenceId).toBeUndefined();
+      expect(hideQueries()).toEqual([]);
+      expect(live().producer.keys).toEqual([{ kind: "algorithm", algorithm: "louvain" }]);
+
+      expect(await undo()).toBe(true);
+      expect(timelines()).toHaveLength(2);
+      expect(useSequenceStore.getState().activeSequenceId).toBe(active);
+      expect(hideQueries()).toHaveLength(hides);
+      expect(live().producer.keys[0]).toEqual({ kind: "order", field: "tag" });
+    }
+  });
+
+  it("keeps a Timeline made by hand", async () => {
+    const byHand = { id: "mine", title: "Mine", blocks: [{ id: "b", enables: [] }] };
+    useSequenceStore.getState().addSequence(byHand, { activate: true });
+    orderTimelineByField("created");
+    expect(stopOrdering()).toBe(true);
+    expect(timelines()).toEqual([byHand]);
   });
 
   it("returns false and changes nothing when no order is active", () => {

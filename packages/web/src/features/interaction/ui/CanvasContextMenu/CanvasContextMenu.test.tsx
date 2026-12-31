@@ -110,6 +110,22 @@ describe("placeBesidePoint", () => {
     expect(lower.top).toBeGreaterThanOrEqual(8);
   });
 
+  it("clears the whole circle and long name when the far end of the name is clicked", () => {
+    const anchor = { left: 32, right: 235, top: 90, bottom: 270 };
+    const size = { width: 276, height: 220 };
+    const pane = { width: 300, height: 660 };
+    const result = placeBesidePoint({ x: 230, y: 100 }, size, pane, 8, 8, anchor);
+    expect(result.top).toBeGreaterThanOrEqual(anchor.bottom + 8);
+    expect(result.top + size.height).toBeLessThanOrEqual(pane.height - 8);
+  });
+
+  it("clears the name's full width when the editor fits beside it", () => {
+    const anchor = { left: 360, right: 610, top: 120, bottom: 260 };
+    const size = { width: 280, height: 220 };
+    const result = placeBesidePoint({ x: 365, y: 140 }, size, { width: 1200, height: 700 }, 8, 8, anchor);
+    expect(result.left).toBeGreaterThanOrEqual(anchor.right + 8);
+  });
+
   it("stays inside an offset 300 px sidebar pane without covering the magnet", () => {
     const size = { width: 280, height: 200 };
     const pane = { left: 600, top: 40, width: 300, height: 660 };

@@ -54,6 +54,7 @@ export interface ActionBinding {
     hops?: number;
     /** Projection mode driving the binding action ("dim" | "hide" | "off"). */
     mode?: string;
+    ranked?: boolean;
   };
   /** Non-destructive toggle to enable/disable the binding. */
   enabled: boolean;
