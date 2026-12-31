@@ -124,4 +124,26 @@ describe("OrderControl", () => {
       { kind: "algorithm", algorithm: "louvain" },
     ]);
   });
+
+  it("Stop ordering after two orders in a row leaves the button unpressed, and one undo presses it again (ticket 365)", async () => {
+    orderTimelineByField("assembly");
+    await settle();
+    orderTimelineByField("type");
+    await settle();
+    render(<OrderControl />);
+    fireEvent.click(within(openMenu()).getByRole("button", { name: "Stop ordering" }));
+    await settle();
+
+    const button = () => screen.getByRole("button", { name: "Order by" });
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+    expect(timelineOf()).toEqual([]);
+    expect(within(openMenu()).queryByRole("button", { name: "Stop ordering" })).toBeNull();
+
+    await act(async () => {
+      expect(await undo()).toBe(true);
+    });
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    expect(button().textContent).toContain("type");
+    expect(timelineOf()).toHaveLength(2);
+  });
 });
