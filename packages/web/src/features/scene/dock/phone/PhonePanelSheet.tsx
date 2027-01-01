@@ -11,11 +11,11 @@ import { TAB_TITLES, tabIcon } from "../tabTitles";
 import { usePhoneSheetStore } from "./phoneSheetStore";
 
 import { useDatasetsDrawerStore } from "@/features/datasets/drawer/datasetsDrawerStore";
-import { SCENE_OBSTRUCTION_ATTR } from "@/shared/ui/sceneObstructionAttr";
 import { cn } from "@/shared/lib/utils";
 import { IconButton } from "@/shared/ui/primitives/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/primitives/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/primitives/tabs";
+import { SCENE_OBSTRUCTION_ATTR } from "@/shared/ui/sceneObstructionAttr";
 
 /** A swipe down on the handle hides the sheet past this distance, or faster than this (spec §10). */
 const HIDE_DISTANCE_PX = 80;

@@ -6,9 +6,9 @@ import { useDatasetsDrawerStore, type DrawerFace } from "./datasetsDrawerStore";
 import { usePaneId } from "./paneId";
 import type { PanePlacement } from "./panePlacement";
 
-import { SCENE_OBSTRUCTION_ATTR } from "@/shared/ui/sceneObstructionAttr";
 import { cn } from "@/shared/lib/utils";
 import { EscapeFrame, ScrollRegion } from "@/shared/ui/EscapeFrame";
+import { SCENE_OBSTRUCTION_ATTR } from "@/shared/ui/sceneObstructionAttr";
 
 const ICON_BUTTON =
   "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-primary/[0.06] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:h-10 max-sm:w-10";
