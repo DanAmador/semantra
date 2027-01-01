@@ -2,8 +2,10 @@
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SCENE_OBSTRUCTION_ATTR, useSceneObstructionsStore } from "./sceneObstructions";
+import { useSceneObstructionsStore } from "./sceneObstructions";
 import { useSceneObstructionsPublisher } from "./useSceneObstructionsPublisher";
+
+import { SCENE_OBSTRUCTION_ATTR } from "@/shared/ui/sceneObstructionAttr";
 
 /** jsdom lays nothing out: an element's box is what its `data-rect` ("x,y,width,height") says. */
 const RECT_ATTR = "data-rect";

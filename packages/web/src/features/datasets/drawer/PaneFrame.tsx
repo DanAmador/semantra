@@ -6,7 +6,7 @@ import { useDatasetsDrawerStore, type DrawerFace } from "./datasetsDrawerStore";
 import { usePaneId } from "./paneId";
 import type { PanePlacement } from "./panePlacement";
 
-import { SCENE_OBSTRUCTION_ATTR } from "@/features/shell/obstructions/sceneObstructions";
+import { SCENE_OBSTRUCTION_ATTR } from "@/shared/ui/sceneObstructionAttr";
 import { cn } from "@/shared/lib/utils";
 import { EscapeFrame, ScrollRegion } from "@/shared/ui/EscapeFrame";
 

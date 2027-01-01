@@ -11,7 +11,7 @@ import { TAB_TITLES, tabIcon } from "../tabTitles";
 import { usePhoneSheetStore } from "./phoneSheetStore";
 
 import { useDatasetsDrawerStore } from "@/features/datasets/drawer/datasetsDrawerStore";
-import { SCENE_OBSTRUCTION_ATTR } from "@/features/shell/obstructions/sceneObstructions";
+import { SCENE_OBSTRUCTION_ATTR } from "@/shared/ui/sceneObstructionAttr";
 import { cn } from "@/shared/lib/utils";
 import { IconButton } from "@/shared/ui/primitives/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/primitives/popover";
