@@ -1,7 +1,7 @@
 {
   "id": "semantra",
   "name": "Semantra",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "minAppVersion": "1.13.0",
   "description": "Explore connected data as a graph you can shape. Start with your notes, then add JSON, RDF, GitHub or Wikidata. Set your own physics, groups and topic magnets.",
   "author": "Dan Amador",
